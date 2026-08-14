@@ -1,0 +1,16 @@
+[project]
+name = "varna"
+version = "0.1.0"
+description = "Python implementation for the Telegram Bot API (asynchronous)"
+authors = [{ name = "David256", email = "wasterdavid@gmail.com" }]
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = []
+
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src/"]
