@@ -241,6 +241,32 @@ class TestVarnaMessageSending:
 
         asyncio.run(run())
 
+    def test_delete_returns_true(self):
+        async def run():
+            calls = []
+
+            class FakeClient:
+                async def delete_message(self, chat_id, message_id):
+                    calls.append((chat_id, message_id))
+                    return True
+
+            message = self._message(FakeClient())
+
+            result = await message.delete()
+
+            assert result is True
+            assert calls == [(111111, 1234)]
+
+        asyncio.run(run())
+
+    def test_delete_without_client_raises(self):
+        async def run():
+            message = self._message()
+            with pytest.raises(RuntimeError, match='no client attached'):
+                await message.delete()
+
+        asyncio.run(run())
+
 
 class TestSupportsCaption:
     @pytest.mark.parametrize(

@@ -128,6 +128,25 @@ class VarnaMessage(VarnaObject):
             reply_to_message_id=self.message_id,
         )
 
+    async def delete(self) -> bool:
+        """Delete this message.
+
+        Returns:
+            ``True`` if the message was deleted.
+
+        Raises:
+            RuntimeError: If this message has no client attached.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot delete: this VarnaMessage has no client attached'
+            )
+
+        return await self.client.delete_message(
+            chat_id=self.chat.id,
+            message_id=self.message_id,
+        )
+
     async def edit_text(self, text: str, **kwargs: Any) -> VarnaMessage:
         """Edit the text of this message.
 

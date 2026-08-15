@@ -270,6 +270,25 @@ class TestEditMessage:
         asyncio.run(run())
 
 
+class TestDeleteMessage:
+    def test_delete_message_returns_result(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={'ok': True, 'result': True}
+            )
+
+            result = await client.delete_message(5, 8)
+
+            assert result is True
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': 5,
+                'message_id': 8,
+            }
+
+        asyncio.run(run())
+
+
 class TestTelegramError:
     def test_from_response_with_code(self):
         error = TelegramError.from_response(

@@ -248,6 +248,18 @@ class VarnaClient:
         )
         return response['result']
 
+    async def delete_message(self, chat_id: int, message_id: int) -> bool:
+        """Delete a message.
+
+        See: https://core.telegram.org/bots/api#deletemessage
+        """
+        response = await self.api_request(
+            'deleteMessage',
+            chat_id=chat_id,
+            message_id=message_id,
+        )
+        return response['result']
+
     async def get_me(self) -> dict[str, Any]:
         """Return information about the bot itself.
 
