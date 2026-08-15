@@ -5,6 +5,7 @@ See: https://core.telegram.org/bots/api#message
 
 from typing import Any, Optional
 
+from varna.client import VarnaClient
 from varna.command import VarnaCommand
 
 from .base import VarnaObject
@@ -15,7 +16,11 @@ from .user import VarnaUser
 class VarnaMessage(VarnaObject):
     """Represents a Telegram message."""
 
-    def __init__(self, data: dict[str, Any], client: Optional[Any] = None) -> None:
+    def __init__(
+        self,
+        data: dict[str, Any],
+        client: Optional[VarnaClient] = None,
+    ) -> None:
         super().__init__(data)
 
         # Required fields.
@@ -39,7 +44,7 @@ class VarnaMessage(VarnaObject):
 
         # Object used to send messages back. It must provide an async
         # ``send_message(chat_id, text, reply_to_message_id=None)`` method.
-        self.client: Optional[Any] = client
+        self.client: Optional[VarnaClient] = client
 
     @property
     def urls(self) -> list[str]:
@@ -72,7 +77,7 @@ class VarnaMessage(VarnaObject):
         text: str,
         *,
         reply_to_message_id: Optional[int] = None,
-    ) -> Any:
+    ) -> dict[str, Any]:
         """Send a text message to this message's chat.
 
         Args:
@@ -98,7 +103,7 @@ class VarnaMessage(VarnaObject):
             **kwargs,
         )
 
-    async def reply(self, text: str) -> Any:
+    async def reply(self, text: str) -> dict[str, Any]:
         """Reply to this message in its chat."""
         return await self.send_text(
             text,

@@ -1,4 +1,4 @@
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Coroutine, Optional
 
 from varna.models import VarnaMessage
 
@@ -13,8 +13,11 @@ class FilterForCommand:
         self.__command = command
         self.__alias = alias
 
-    def __call__(self, function: Callable) -> Any:
-        async def pseudo_function(parent, message: VarnaMessage):
+    def __call__(
+        self,
+        function: Callable[..., Coroutine[Any, Any, Any]],
+    ) -> Callable[..., Coroutine[Any, Any, Any]]:
+        async def pseudo_function(parent: Any, message: VarnaMessage) -> Any:
             if message.command:
                 if message.command.command == self.__command:
                     return await function(parent, message)

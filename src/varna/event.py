@@ -60,7 +60,7 @@ class EventListener:
             EventType.CHOSEN_INLINE_RESULT: {}
         }
 
-    def register_listener(self, cls: Type):
+    def register_listener(self, cls: Type[Any]) -> None:
         """Register listener class"""
         instance = cls(self.varna)
         for name in dir(instance):
@@ -82,7 +82,10 @@ class EventHandler:
         """Set values"""
         self.type = event_type
 
-    def __call__(self, function: Callable[..., Coroutine[Any, Any, None]]):
+    def __call__(
+        self,
+        function: Callable[..., Coroutine[Any, Any, None]],
+    ) -> Callable[..., Coroutine[Any, Any, None]]:
         """Register the function"""
         setattr(function, EventListener.EVENT_TYPE_PROPERTY, self.type)
         return function

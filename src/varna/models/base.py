@@ -14,10 +14,6 @@ class VarnaObject:
         """
         self._raw: dict[str, Any] = data
 
-    def _get(self, key: str, default: Any = None) -> Any:
-        """Return an optional field from the raw payload."""
-        return self._raw.get(key, default)
-
     @property
     def raw(self) -> dict[str, Any]:
         """Return the raw JSON payload backing this object."""

@@ -346,7 +346,7 @@ class TestVarnaCallback:
             class FakeClient:
                 async def answer_callback_query(self, **kwargs):
                     calls.append(kwargs)
-                    return {'ok': True, 'result': True}
+                    return True
 
             callback = VarnaCallback(
                 {
@@ -359,7 +359,7 @@ class TestVarnaCallback:
 
             result = await callback.answer('OK', show_alert=True)
 
-            assert result == {'ok': True, 'result': True}
+            assert result is True
             assert calls == [
                 {
                     'callback_query_id': 'cb1',

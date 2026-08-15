@@ -20,7 +20,7 @@ class VarnaBot:
         *,
         client: Optional[VarnaClient] = None,
         base_url: Optional[str] = None,
-        listeners: Optional[list[Type]] = None,
+        listeners: Optional[list[Type[Any]]] = None,
     ) -> None:
         """Create a bot.
 
@@ -35,6 +35,7 @@ class VarnaBot:
         """
         self.event_listener = EventListener(self)
 
+        self.client: VarnaClient
         if client is not None:
             self.client = client
         elif token:
@@ -45,7 +46,7 @@ class VarnaBot:
         else:
             raise ValueError('a token or a client is required')
 
-        self.listener_classes: list[Type] = []
+        self.listener_classes: list[Type[Any]] = []
         for listener in listeners or []:
             self.add_listener(listener)
 
@@ -53,7 +54,7 @@ class VarnaBot:
     # Listener registration                                               #
     # ------------------------------------------------------------------ #
 
-    def add_listener(self, cls: Type) -> None:
+    def add_listener(self, cls: Type[Any]) -> None:
         """Register a listener class.
 
         The class is instantiated with the bot itself and every method

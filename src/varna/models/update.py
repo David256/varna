@@ -5,6 +5,8 @@ See: https://core.telegram.org/bots/api#update
 
 from typing import Any, Optional
 
+from varna.client import VarnaClient
+
 from .base import VarnaObject
 from .callback import VarnaCallback
 from .message import VarnaMessage
@@ -13,13 +15,17 @@ from .message import VarnaMessage
 class VarnaUpdate(VarnaObject):
     """Represents an incoming update."""
 
-    def __init__(self, data: dict[str, Any], client: Optional[Any] = None) -> None:
+    def __init__(
+        self,
+        data: dict[str, Any],
+        client: Optional[VarnaClient] = None,
+    ) -> None:
         super().__init__(data)
 
         # Required field.
         self.update_id: int = data['update_id']
 
-        self.client: Optional[Any] = client
+        self.client: Optional[VarnaClient] = client
         self.message: Optional[VarnaMessage] = self._build_message('message')
         self.edited_message: Optional[VarnaMessage] = self._build_message(
             'edited_message'

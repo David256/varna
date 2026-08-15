@@ -193,7 +193,7 @@ class VarnaClient:
         show_alert: Optional[bool] = None,
         url: Optional[str] = None,
         cache_time: Optional[int] = None,
-    ) -> dict[str, Any]:
+    ) -> bool:
         """Answer a callback query.
 
         See: https://core.telegram.org/bots/api#answercallbackquery

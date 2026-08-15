@@ -5,6 +5,8 @@ See: https://core.telegram.org/bots/api#callbackquery
 
 from typing import Any, Optional
 
+from varna.client import VarnaClient
+
 from .base import VarnaObject
 from .message import VarnaMessage
 from .user import VarnaUser
@@ -13,7 +15,11 @@ from .user import VarnaUser
 class VarnaCallback(VarnaObject):
     """Represents a callback query from an inline keyboard button."""
 
-    def __init__(self, data: dict[str, Any], client: Optional[Any] = None) -> None:
+    def __init__(
+        self,
+        data: dict[str, Any],
+        client: Optional[VarnaClient] = None,
+    ) -> None:
         super().__init__(data)
 
         # Required fields.
@@ -33,7 +39,7 @@ class VarnaCallback(VarnaObject):
 
         # Object used to answer the callback; it must provide an async
         # ``answer_callback_query(...)`` method.
-        self.client: Optional[Any] = client
+        self.client: Optional[VarnaClient] = client
 
     async def answer(
         self,
@@ -42,7 +48,7 @@ class VarnaCallback(VarnaObject):
         show_alert: bool = False,
         url: Optional[str] = None,
         cache_time: Optional[int] = None,
-    ) -> Any:
+    ) -> bool:
         """Answer this callback query.
 
         See: https://core.telegram.org/bots/api#answercallbackquery
