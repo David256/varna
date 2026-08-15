@@ -386,3 +386,156 @@ class TestVarnaCallback:
                 await callback.answer('OK')
 
         asyncio.run(run())
+
+    def test_show_notification_calls_answer_without_alert(self):
+        async def run():
+            calls = []
+
+            class FakeClient:
+                async def answer_callback_query(self, **kwargs):
+                    calls.append(kwargs)
+                    return True
+
+            callback = VarnaCallback(
+                {
+                    'id': 'cb1',
+                    'from': {'id': 2, 'first_name': 'X'},
+                    'chat_instance': 'c',
+                },
+                client=FakeClient(),
+            )
+
+            result = await callback.show_notification('saved')
+
+            assert result is True
+            assert calls == [
+                {
+                    'callback_query_id': 'cb1',
+                    'text': 'saved',
+                    'show_alert': False,
+                    'url': None,
+                    'cache_time': None,
+                }
+            ]
+
+        asyncio.run(run())
+
+    def test_show_popup_calls_answer_with_alert(self):
+        async def run():
+            calls = []
+
+            class FakeClient:
+                async def answer_callback_query(self, **kwargs):
+                    calls.append(kwargs)
+                    return True
+
+            callback = VarnaCallback(
+                {
+                    'id': 'cb1',
+                    'from': {'id': 2, 'first_name': 'X'},
+                    'chat_instance': 'c',
+                },
+                client=FakeClient(),
+            )
+
+            result = await callback.show_popup('oops')
+
+            assert result is True
+            assert calls == [
+                {
+                    'callback_query_id': 'cb1',
+                    'text': 'oops',
+                    'show_alert': True,
+                    'url': None,
+                    'cache_time': None,
+                }
+            ]
+
+        asyncio.run(run())
+
+    def test_open_url_calls_answer_with_url(self):
+        async def run():
+            calls = []
+
+            class FakeClient:
+                async def answer_callback_query(self, **kwargs):
+                    calls.append(kwargs)
+                    return True
+
+            callback = VarnaCallback(
+                {
+                    'id': 'cb1',
+                    'from': {'id': 2, 'first_name': 'X'},
+                    'chat_instance': 'c',
+                },
+                client=FakeClient(),
+            )
+
+            result = await callback.open_url('https://example.com')
+
+            assert result is True
+            assert calls == [
+                {
+                    'callback_query_id': 'cb1',
+                    'text': None,
+                    'show_alert': False,
+                    'url': 'https://example.com',
+                    'cache_time': None,
+                }
+            ]
+
+        asyncio.run(run())
+
+    def test_remove_edits_reply_markup(self):
+        async def run():
+            calls = []
+
+            class FakeClient:
+                async def edit_message_reply_markup(self, **kwargs):
+                    calls.append(kwargs)
+                    return {
+                        'message_id': 55,
+                        'date': 1600000000,
+                        'chat': {'id': 42, 'type': 'private'},
+                        'text': 'Choose:',
+                    }
+
+            callback = VarnaCallback(
+                {
+                    'id': 'cb1',
+                    'from': {'id': 42, 'first_name': 'Ada'},
+                    'chat_instance': 'abc',
+                    'data': 'go',
+                    'message': {
+                        'message_id': 55,
+                        'date': 1600000000,
+                        'chat': {'id': 42, 'type': 'private'},
+                        'text': 'Choose:',
+                    },
+                },
+                client=FakeClient(),
+            )
+
+            result = await callback.remove()
+
+            assert result is True
+            assert calls == [
+                {'chat_id': 42, 'message_id': 55, 'reply_markup': None}
+            ]
+
+        asyncio.run(run())
+
+    def test_remove_without_message_raises(self):
+        async def run():
+            callback = VarnaCallback(
+                {
+                    'id': 'cb1',
+                    'from': {'id': 2, 'first_name': 'X'},
+                    'chat_instance': 'c',
+                }
+            )
+
+            with pytest.raises(RuntimeError, match='no message'):
+                await callback.remove()
+
+        asyncio.run(run())

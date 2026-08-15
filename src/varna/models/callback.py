@@ -65,3 +65,44 @@ class VarnaCallback(VarnaObject):
             url=url,
             cache_time=cache_time,
         )
+
+    async def show_notification(self, text: str) -> bool:
+        """Answer the callback with a non-intrusive notification."""
+        return await self.answer(text, show_alert=False)
+
+    async def show_popup(self, text: str) -> bool:
+        """Answer the callback with an alert popup."""
+        return await self.answer(text, show_alert=True)
+
+    async def open_url(self, url: str) -> bool:
+        """Answer the callback by opening ``url`` for the user."""
+        return await self.answer(url=url)
+
+    async def remove(self) -> bool:
+        """Remove the inline keyboard from this callback's message.
+
+        Returns:
+            ``True`` when the reply markup was removed.
+
+        Raises:
+            RuntimeError: If there is no message to edit and no inline
+                message id, or if the callback has no client attached.
+        """
+        if self.message is not None:
+            await self.message.edit_reply_markup()
+            return True
+
+        if self.inline_message_id is not None:
+            if self.client is None:
+                raise RuntimeError(
+                    'cannot remove buttons: this VarnaCallback has no client attached'
+                )
+            await self.client.edit_message_reply_markup(
+                inline_message_id=self.inline_message_id,
+                reply_markup=None,
+            )
+            return True
+
+        raise RuntimeError(
+            'cannot remove buttons: this callback has no message or inline_message_id'
+        )
