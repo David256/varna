@@ -1,0 +1,54 @@
+# Varna
+
+Python implementation for the Telegram Bot API (asynchronous).
+
+Varna provides a small, standard-library-only client and a listener-based bot
+that dispatches Telegram updates to decorated methods.
+
+## Features
+
+- Asynchronous, standard-library-only HTTP client.
+- Listener classes registered with `@EventHandler`.
+- Built-in filters such as `@FilterForCommand`.
+- Models for messages, chats, users, callback queries and inline queries.
+- Inline keyboard and inline query result helpers.
+- Offline-friendly models that can be parsed without touching the network.
+
+## Installation
+
+```bash
+pip install .
+```
+
+## Quick start
+
+```python
+import asyncio
+
+from varna import EventHandler, EventType, VarnaBot
+
+
+class Welcome:
+    def __init__(self, varna):
+        self.varna = varna
+
+    @EventHandler(EventType.TEXT)
+    async def on_text(self, message):
+        await message.reply(f'You said: {message.text}')
+
+
+async def main():
+    bot = VarnaBot(token='YOUR_BOT_TOKEN')
+    bot.add_listener(Welcome)
+    await bot.run()
+
+
+asyncio.run(main())
+```
+
+## Documentation index
+
+- [API reference](api.md)
+- [Events and filters](events.md)
+- [Inline mode](inline-mode.md)
+- [Examples](examples.md)

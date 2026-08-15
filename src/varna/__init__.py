@@ -1,6 +1,7 @@
 from varna.bot import VarnaBot
 from varna.client import TelegramError, VarnaClient
 from varna.command import VarnaCommand
+from varna.docs import docs_path, list_docs, read_doc
 from varna.event import EventHandler, EventListener, EventType
 from varna.filters import FilterForCommand
 from varna.models import (
@@ -87,4 +88,7 @@ __all__ = [
     'EventHandler',
     'EventListener',
     'FilterForCommand',
+    'docs_path',
+    'list_docs',
+    'read_doc',
 ]
