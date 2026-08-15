@@ -1,0 +1,24 @@
+"""Telegram Bot API object models.
+
+Every class wraps the raw JSON dictionary returned by the API and exposes its
+fields as regular attributes. Optional fields default to ``None`` (or ``False``
+for boolean flags) when they are absent.
+
+Reference: https://core.telegram.org/bots/api
+"""
+
+from .base import VarnaObject
+from .callback import VarnaCallback
+from .chat import VarnaChat
+from .message import VarnaMessage
+from .update import VarnaUpdate
+from .user import VarnaUser
+
+__all__ = [
+    'VarnaObject',
+    'VarnaUser',
+    'VarnaChat',
+    'VarnaMessage',
+    'VarnaCallback',
+    'VarnaUpdate',
+]

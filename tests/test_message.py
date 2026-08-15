@@ -1,0 +1,231 @@
+"""Tests for VarnaMessage (offline parsing and outbound helpers)."""
+
+import asyncio
+
+import pytest
+
+from varna.models import VarnaChat, VarnaMessage, VarnaUser
+
+
+FULL_MESSAGE_JSON = {
+    'message_id': 1234,
+    'date': 1600000000,
+    'from': {
+        'id': 42,
+        'is_bot': False,
+        'first_name': 'Ada',
+        'last_name': 'Lovelace',
+        'username': 'ada',
+    },
+    'chat': {
+        'id': 111111,
+        'type': 'private',
+        'first_name': 'Ada',
+        'last_name': 'Lovelace',
+        'username': 'ada',
+    },
+    'text': '/start hello world',
+    'entities': [
+        {'type': 'bot_command', 'offset': 0, 'length': 6},
+    ],
+}
+
+
+class FakeClient:
+    """Records calls to ``send_message`` without touching the network."""
+
+    def __init__(self):
+        self.calls = []
+
+    async def send_message(self, chat_id, text, **kwargs):
+        self.calls.append((chat_id, text, kwargs))
+        return {'ok': True}
+
+
+class TestVarnaMessageParsing:
+    def test_parses_full_message(self):
+        message = VarnaMessage(FULL_MESSAGE_JSON)
+
+        assert message.message_id == 1234
+        assert message.date == 1600000000
+        assert message.text == '/start hello world'
+
+        assert isinstance(message.chat, VarnaChat)
+        assert message.chat.id == 111111
+
+        assert isinstance(message.from_user, VarnaUser)
+        assert message.from_user.id == 42
+        assert message.from_user.username == 'ada'
+
+    def test_parses_minimal_message_without_sender(self):
+        message = VarnaMessage(
+            {
+                'message_id': 1,
+                'date': 1600000000,
+                'chat': {'id': 1, 'type': 'private'},
+                'text': 'hello',
+            }
+        )
+
+        assert message.from_user is None
+        assert message.text == 'hello'
+        assert message.entities == []
+        assert message.command is None
+
+    def test_entities_default_to_empty_list(self):
+        message = VarnaMessage(
+            {
+                'message_id': 1,
+                'date': 1600000000,
+                'chat': {'id': 1, 'type': 'private'},
+            }
+        )
+        assert message.entities == []
+        assert message.text is None
+
+    def test_message_id_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaMessage(
+                {'date': 1, 'chat': {'id': 1, 'type': 'private'}}
+            )
+
+    def test_chat_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaMessage({'message_id': 1, 'date': 1})
+
+
+class TestVarnaMessageCommand:
+    def test_builds_command_from_text(self):
+        message = VarnaMessage(
+            {
+                'message_id': 1,
+                'date': 1600000000,
+                'chat': {'id': 1, 'type': 'private'},
+                'text': '/start arg1',
+            }
+        )
+
+        assert message.command is not None
+        assert message.command.command == 'start'
+        assert message.command.args == ['arg1']
+
+    def test_no_command_for_plain_text(self):
+        message = VarnaMessage(
+            {
+                'message_id': 1,
+                'date': 1600000000,
+                'chat': {'id': 1, 'type': 'private'},
+                'text': 'hello',
+            }
+        )
+        assert message.command is None
+
+
+class TestVarnaMessageUrls:
+    def _message(self, text, entities):
+        return VarnaMessage(
+            {
+                'message_id': 1,
+                'date': 1600000000,
+                'chat': {'id': 1, 'type': 'private'},
+                'text': text,
+                'entities': entities,
+            }
+        )
+
+    def test_extracts_url_entities(self):
+        message = self._message(
+            'visit https://example.com now',
+            [
+                {'type': 'url', 'offset': 6, 'length': 19},
+            ],
+        )
+        assert message.urls == ['https://example.com']
+
+    def test_extracts_multiple_urls(self):
+        message = self._message(
+            'a https://a.com b https://b.com',
+            [
+                {'type': 'url', 'offset': 2, 'length': 13},
+                {'type': 'url', 'offset': 18, 'length': 13},
+            ],
+        )
+        assert message.urls == ['https://a.com', 'https://b.com']
+
+    def test_extracts_text_link_entities(self):
+        message = self._message(
+            'click here',
+            [
+                {'type': 'text_link', 'offset': 0, 'length': 10, 'url': 'https://example.com'},
+            ],
+        )
+        assert message.urls == ['https://example.com']
+
+    def test_no_entities_returns_empty_list(self):
+        message = self._message('no links here', [])
+        assert message.urls == []
+
+    def test_no_text_returns_empty_list(self):
+        message = VarnaMessage(
+            {
+                'message_id': 1,
+                'date': 1600000000,
+                'chat': {'id': 1, 'type': 'private'},
+                'entities': [{'type': 'url', 'offset': 0, 'length': 10}],
+            }
+        )
+        assert message.urls == []
+
+
+class TestVarnaMessageSending:
+    def _message(self, client=None):
+        return VarnaMessage(
+            {
+                'message_id': 1234,
+                'date': 1600000000,
+                'chat': {'id': 111111, 'type': 'private'},
+                'text': 'hello',
+            },
+            client=client,
+        )
+
+    def test_send_text_uses_chat_id(self):
+        async def run():
+            client = FakeClient()
+            message = self._message(client)
+
+            result = await message.send_text('hola')
+
+            assert result == {'ok': True}
+            assert client.calls == [(111111, 'hola', {})]
+
+        asyncio.run(run())
+
+    def test_reply_passes_reply_to_message_id(self):
+        async def run():
+            client = FakeClient()
+            message = self._message(client)
+
+            await message.reply('hola')
+
+            assert client.calls == [
+                (111111, 'hola', {'reply_to_message_id': 1234})
+            ]
+
+        asyncio.run(run())
+
+    def test_send_text_without_client_raises(self):
+        async def run():
+            message = self._message()
+            with pytest.raises(RuntimeError, match='no client attached'):
+                await message.send_text('hola')
+
+        asyncio.run(run())
+
+    def test_reply_without_client_raises(self):
+        async def run():
+            message = self._message()
+            with pytest.raises(RuntimeError, match='no client attached'):
+                await message.reply('hola')
+
+        asyncio.run(run())

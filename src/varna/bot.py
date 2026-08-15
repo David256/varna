@@ -1,0 +1,145 @@
+"""VarnaBot: ties together the client and the event listeners."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any, Optional, Type
+
+from varna.client import TelegramError, VarnaClient
+from varna.event import EventListener, EventType
+from varna.log import logger
+from varna.models import VarnaCallback, VarnaMessage, VarnaUpdate
+
+
+class VarnaBot:
+    """Poll updates from Telegram and dispatch them to registered listeners."""
+
+    def __init__(
+        self,
+        token: Optional[str] = None,
+        *,
+        client: Optional[VarnaClient] = None,
+        base_url: Optional[str] = None,
+        listeners: Optional[list[Type]] = None,
+    ) -> None:
+        """Create a bot.
+
+        Args:
+            token: Bot token. Required unless ``client`` is provided.
+            client: An existing :class:`VarnaClient` to reuse.
+            base_url: API base URL used when creating a client from ``token``.
+            listeners: Listener classes to register upfront.
+
+        Raises:
+            ValueError: If neither ``token`` nor ``client`` is provided.
+        """
+        self.event_listener = EventListener(self)
+
+        if client is not None:
+            self.client = client
+        elif token:
+            if base_url is not None:
+                self.client = VarnaClient(token, base_url=base_url)
+            else:
+                self.client = VarnaClient(token)
+        else:
+            raise ValueError('a token or a client is required')
+
+        self.listener_classes: list[Type] = []
+        for listener in listeners or []:
+            self.add_listener(listener)
+
+    # ------------------------------------------------------------------ #
+    # Listener registration                                               #
+    # ------------------------------------------------------------------ #
+
+    def add_listener(self, cls: Type) -> None:
+        """Register a listener class.
+
+        The class is instantiated with the bot itself and every method
+        decorated with :class:`EventHandler` is collected.
+        """
+        self.listener_classes.append(cls)
+        self.event_listener.register_listener(cls)
+
+    # ------------------------------------------------------------------ #
+    # Dispatch                                                            #
+    # ------------------------------------------------------------------ #
+
+    def _event_types_for(self, message: VarnaMessage) -> list[EventType]:
+        """Return the event types that match a message's content."""
+        raw = message.raw
+
+        media_types = (
+            ('photo', EventType.PHOTO),
+            ('video', EventType.VIDEO),
+            ('audio', EventType.AUDIO),
+            ('voice', EventType.VOICE),
+            ('sticker', EventType.STICKER),
+            ('dice', EventType.DICE),
+            ('new_chat_members', EventType.NEW_CHAT_MEMBERS),
+        )
+        for key, event_type in media_types:
+            if key in raw:
+                return [event_type]
+
+        if message.command is not None:
+            return [EventType.COMMAND]
+
+        if message.text is not None:
+            if message.text.startswith('#'):
+                return [EventType.HASHTAG]
+            return [EventType.TEXT]
+
+        return []
+
+    async def process_message(self, message: VarnaMessage) -> None:
+        """Dispatch a single message to every matching listener."""
+        for event_type in self._event_types_for(message):
+            for handler in self.event_listener.listeners.get(
+                event_type, {}
+            ).values():
+                await handler(message)
+
+    async def process_callback(self, callback: VarnaCallback) -> None:
+        """Dispatch a callback query to every matching listener."""
+        for handler in self.event_listener.listeners.get(
+            EventType.CALLBACK_QUERY, {}
+        ).values():
+            await handler(callback)
+
+    async def process_update(self, raw_update: dict) -> None:
+        """Build a :class:`VarnaUpdate` and dispatch its contents."""
+        update = VarnaUpdate(raw_update, client=self.client)
+        for message in update.messages():
+            await self.process_message(message)
+        if update.callback_query is not None:
+            await self.process_callback(update.callback_query)
+
+    # ------------------------------------------------------------------ #
+    # Polling                                                             #
+    # ------------------------------------------------------------------ #
+
+    async def run(self, *, timeout: int = 10, limit: int = 100) -> None:
+        """Start long polling and process updates forever."""
+        offset: Optional[int] = None
+        logger.info('starting long polling')
+
+        while True:
+            try:
+                updates = await self.client.get_updates(
+                    offset=offset,
+                    limit=limit,
+                    timeout=timeout,
+                )
+            except TelegramError as exc:
+                logger.error(f'getUpdates failed: {exc}')
+                await asyncio.sleep(1)
+                continue
+
+            for raw_update in updates:
+                offset = raw_update['update_id'] + 1
+                try:
+                    await self.process_update(raw_update)
+                except Exception:
+                    logger.exception('error while processing update')

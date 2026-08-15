@@ -1,0 +1,308 @@
+"""Tests for VarnaBot listener registration and dispatch (offline)."""
+
+import asyncio
+
+import pytest
+
+from varna.bot import VarnaBot
+from varna.client import VarnaClient
+from varna.event import EventHandler, EventType
+from varna.filters import FilterForCommand
+from varna.models import VarnaMessage
+
+
+def make_message(text=None, **extra):
+    data = {'message_id': 1, 'date': 1, 'chat': {'id': 1, 'type': 'private'}}
+    if text is not None:
+        data['text'] = text
+    data.update(extra)
+    return VarnaMessage(data)
+
+
+class TestVarnaBotInit:
+    def test_creates_client_from_token(self):
+        bot = VarnaBot(token='TOKEN')
+        assert isinstance(bot.client, VarnaClient)
+        assert bot.client.token == 'TOKEN'
+
+    def test_accepts_existing_client(self):
+        client = VarnaClient('OTHER')
+        bot = VarnaBot(client=client)
+        assert bot.client is client
+
+    def test_requires_token_or_client(self):
+        with pytest.raises(ValueError, match='token or a client'):
+            VarnaBot()
+
+    def test_registers_listeners_from_constructor(self):
+        class Listener:
+            def __init__(self, varna):
+                self.varna = varna
+
+            @EventHandler(EventType.TEXT)
+            async def on_text(self, message):
+                pass
+
+        bot = VarnaBot(token='TOKEN', listeners=[Listener])
+
+        assert bot.listener_classes == [Listener]
+        assert any(
+            'on_text' in key
+            for key in bot.event_listener.listeners[EventType.TEXT]
+        )
+
+
+class TestDispatch:
+    def test_text_listener_receives_text(self):
+        async def main():
+            received = []
+
+            class Listener:
+                def __init__(self, varna):
+                    self.varna = varna
+
+                @EventHandler(EventType.TEXT)
+                async def on_text(self, message):
+                    received.append(message.text)
+
+            bot = VarnaBot(token='TOKEN')
+            bot.add_listener(Listener)
+
+            await bot.process_message(make_message('hola'))
+
+            assert received == ['hola']
+
+        asyncio.run(main())
+
+    def test_command_filter_dispatches_matching_command(self):
+        async def main():
+            received = []
+
+            class Listener:
+                def __init__(self, varna):
+                    self.varna = varna
+
+                @EventHandler(EventType.COMMAND)
+                @FilterForCommand(command='start', alias=['iniciar'])
+                async def on_start(self, message):
+                    received.append(message.command.command)
+
+            bot = VarnaBot(token='TOKEN')
+            bot.add_listener(Listener)
+
+            await bot.process_message(make_message('/start hola'))
+
+            assert received == ['start']
+
+        asyncio.run(main())
+
+    def test_command_filter_matches_alias(self):
+        async def main():
+            received = []
+
+            class Listener:
+                def __init__(self, varna):
+                    self.varna = varna
+
+                @EventHandler(EventType.COMMAND)
+                @FilterForCommand(command='start', alias=['iniciar'])
+                async def on_start(self, message):
+                    received.append(message.command.command)
+
+            bot = VarnaBot(token='TOKEN')
+            bot.add_listener(Listener)
+
+            await bot.process_message(make_message('/iniciar'))
+
+            assert received == ['iniciar']
+
+        asyncio.run(main())
+
+    def test_command_filter_ignores_non_matching(self):
+        async def main():
+            received = []
+
+            class Listener:
+                def __init__(self, varna):
+                    self.varna = varna
+
+                @EventHandler(EventType.COMMAND)
+                @FilterForCommand(command='start')
+                async def on_start(self, message):
+                    received.append(message.command.command)
+
+            bot = VarnaBot(token='TOKEN')
+            bot.add_listener(Listener)
+
+            await bot.process_message(make_message('/help'))
+
+            assert received == []
+
+        asyncio.run(main())
+
+    def test_command_not_dispatched_as_text(self):
+        async def main():
+            received = []
+
+            class Listener:
+                def __init__(self, varna):
+                    self.varna = varna
+
+                @EventHandler(EventType.TEXT)
+                async def on_text(self, message):
+                    received.append(message.text)
+
+            bot = VarnaBot(token='TOKEN')
+            bot.add_listener(Listener)
+
+            await bot.process_message(make_message('/start'))
+
+            assert received == []
+
+        asyncio.run(main())
+
+
+class TestEventTypes:
+    @pytest.mark.parametrize(
+        'message,expected',
+        [
+            (make_message('/start'), [EventType.COMMAND]),
+            (make_message('hola'), [EventType.TEXT]),
+            (make_message('#hola'), [EventType.HASHTAG]),
+            (make_message(photo=[{'file_id': 'x'}]), [EventType.PHOTO]),
+            (make_message(video=[{'file_id': 'x'}]), [EventType.VIDEO]),
+            (make_message(audio=[{'file_id': 'x'}]), [EventType.AUDIO]),
+            (make_message(voice=[{'file_id': 'x'}]), [EventType.VOICE]),
+            (make_message(sticker={'file_id': 'x'}), [EventType.STICKER]),
+            (make_message(dice={'emoji': '🎲'}), [EventType.DICE]),
+            (
+                make_message(new_chat_members=[{'id': 1}]),
+                [EventType.NEW_CHAT_MEMBERS],
+            ),
+        ],
+    )
+    def test_event_types_for(self, message, expected):
+        bot = VarnaBot(token='TOKEN')
+        assert bot._event_types_for(message) == expected
+
+    def test_no_content_returns_no_events(self):
+        bot = VarnaBot(token='TOKEN')
+        assert bot._event_types_for(make_message()) == []
+
+
+class TestProcessUpdate:
+    def test_dispatches_update_message(self):
+        async def main():
+            received = []
+
+            class Listener:
+                def __init__(self, varna):
+                    self.varna = varna
+
+                @EventHandler(EventType.TEXT)
+                async def on_text(self, message):
+                    received.append(message.text)
+
+            bot = VarnaBot(token='TOKEN')
+            bot.add_listener(Listener)
+
+            await bot.process_update(
+                {
+                    'update_id': 1,
+                    'message': {
+                        'message_id': 1,
+                        'date': 1,
+                        'chat': {'id': 1, 'type': 'private'},
+                        'text': 'hi',
+                    },
+                }
+            )
+
+            assert received == ['hi']
+
+        asyncio.run(main())
+
+    def test_dispatches_callback_query(self):
+        async def main():
+            received = []
+
+            class Listener:
+                def __init__(self, varna):
+                    self.varna = varna
+
+                @EventHandler(EventType.CALLBACK_QUERY)
+                async def on_callback(self, callback):
+                    received.append(callback.data)
+
+            bot = VarnaBot(token='TOKEN')
+            bot.add_listener(Listener)
+
+            await bot.process_update(
+                {
+                    'update_id': 2,
+                    'callback_query': {
+                        'id': 'cb1',
+                        'from': {'id': 1, 'first_name': 'X'},
+                        'chat_instance': 'c',
+                        'data': 'go',
+                    },
+                }
+            )
+
+            assert received == ['go']
+
+        asyncio.run(main())
+
+
+class TestRun:
+    def test_run_polls_and_advances_offset(self):
+        async def main():
+            received = []
+            processed = asyncio.Event()
+
+            class Listener:
+                def __init__(self, varna):
+                    self.varna = varna
+
+                @EventHandler(EventType.TEXT)
+                async def on_text(self, message):
+                    received.append(message.text)
+                    processed.set()
+
+            bot = VarnaBot(token='TOKEN')
+            bot.add_listener(Listener)
+
+            class FakeClient:
+                def __init__(self):
+                    self.calls = []
+
+                async def get_updates(self, **kwargs):
+                    self.calls.append(kwargs)
+                    if len(self.calls) == 1:
+                        return [
+                            {
+                                'update_id': 1,
+                                'message': {
+                                    'message_id': 1,
+                                    'date': 1,
+                                    'chat': {'id': 1, 'type': 'private'},
+                                    'text': 'hi',
+                                },
+                            }
+                        ]
+                    await asyncio.Event().wait()
+                    return []
+
+            bot.client = FakeClient()
+
+            task = asyncio.create_task(bot.run(timeout=0))
+            await asyncio.wait_for(processed.wait(), timeout=2)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+
+            assert received == ['hi']
+            assert bot.client.calls[0]['offset'] is None
+            assert bot.client.calls[1]['offset'] == 2
+
+        asyncio.run(main())

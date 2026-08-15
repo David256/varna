@@ -1,0 +1,388 @@
+"""Tests for the Telegram API object models (offline parsing)."""
+
+import asyncio
+
+import pytest
+
+from varna.models import VarnaCallback, VarnaChat, VarnaUpdate, VarnaUser
+
+
+FULL_USER_JSON = {
+    'id': 123456789,
+    'is_bot': False,
+    'first_name': 'Ada',
+    'last_name': 'Lovelace',
+    'username': 'ada',
+    'language_code': 'en',
+    'is_premium': True,
+    'added_to_attachment_menu': False,
+    'can_join_groups': True,
+    'can_read_all_group_messages': True,
+    'supports_inline_queries': True,
+    'can_connect_to_business': False,
+    'has_main_web_app': True,
+}
+
+
+class TestVarnaUser:
+    def test_parses_full_user(self):
+        user = VarnaUser(FULL_USER_JSON)
+
+        assert user.id == 123456789
+        assert user.is_bot is False
+        assert user.first_name == 'Ada'
+        assert user.last_name == 'Lovelace'
+        assert user.username == 'ada'
+        assert user.language_code == 'en'
+        assert user.is_premium is True
+        assert user.added_to_attachment_menu is False
+        assert user.can_join_groups is True
+        assert user.can_read_all_group_messages is True
+        assert user.supports_inline_queries is True
+        assert user.can_connect_to_business is False
+        assert user.has_main_web_app is True
+
+    def test_parses_minimal_user_with_defaults(self):
+        user = VarnaUser({'id': 42, 'is_bot': True, 'first_name': 'Bot'})
+
+        assert user.id == 42
+        assert user.is_bot is True
+        assert user.first_name == 'Bot'
+        assert user.last_name is None
+        assert user.username is None
+        assert user.language_code is None
+        assert user.is_premium is None
+        assert user.added_to_attachment_menu is None
+
+    def test_is_bot_defaults_to_false_when_missing(self):
+        user = VarnaUser({'id': 1, 'first_name': 'Alice'})
+        assert user.is_bot is False
+
+    def test_id_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaUser({'first_name': 'Alice'})
+
+    @pytest.mark.parametrize(
+        'payload,expected',
+        [
+            ({'id': 1, 'first_name': 'Ada', 'last_name': 'Lovelace'}, 'Ada Lovelace'),
+            ({'id': 1, 'first_name': 'Ada'}, 'Ada'),
+            ({'id': 1}, '1'),
+        ],
+    )
+    def test_full_name(self, payload, expected):
+        user = VarnaUser(payload)
+        assert user.full_name == expected
+
+    @pytest.mark.parametrize(
+        'payload,expected',
+        [
+            ({'id': 1, 'first_name': 'Ada', 'username': 'ada'}, '@ada'),
+            ({'id': 1, 'first_name': 'Ada', 'last_name': 'Lovelace'}, 'Ada Lovelace'),
+        ],
+    )
+    def test_mention(self, payload, expected):
+        user = VarnaUser(payload)
+        assert user.mention == expected
+
+
+PRIVATE_CHAT_JSON = {
+    'id': 111111,
+    'type': 'private',
+    'username': 'ada',
+    'first_name': 'Ada',
+    'last_name': 'Lovelace',
+}
+
+GROUP_CHAT_JSON = {
+    'id': -100222222,
+    'type': 'group',
+    'title': 'Varna Devs',
+}
+
+SUPERGROUP_CHAT_JSON = {
+    'id': -100333333,
+    'type': 'supergroup',
+    'title': 'Varna Community',
+    'is_forum': True,
+}
+
+CHANNEL_CHAT_JSON = {
+    'id': -100444444,
+    'type': 'channel',
+    'title': 'Varna News',
+    'username': 'varnanews',
+}
+
+
+class TestVarnaChat:
+    def test_parses_private_chat(self):
+        chat = VarnaChat(PRIVATE_CHAT_JSON)
+
+        assert chat.id == 111111
+        assert chat.type == 'private'
+        assert chat.username == 'ada'
+        assert chat.first_name == 'Ada'
+        assert chat.last_name == 'Lovelace'
+        assert chat.title is None
+        assert chat.is_forum is None
+
+    def test_parses_supergroup_chat(self):
+        chat = VarnaChat(SUPERGROUP_CHAT_JSON)
+
+        assert chat.id == -100333333
+        assert chat.type == 'supergroup'
+        assert chat.title == 'Varna Community'
+        assert chat.is_forum is True
+
+    def test_id_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaChat({'type': 'private'})
+
+    def test_type_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaChat({'id': 1})
+
+    @pytest.mark.parametrize(
+        'payload,expected',
+        [
+            (PRIVATE_CHAT_JSON, True),
+            (GROUP_CHAT_JSON, False),
+            (SUPERGROUP_CHAT_JSON, False),
+            (CHANNEL_CHAT_JSON, False),
+        ],
+    )
+    def test_is_private(self, payload, expected):
+        assert VarnaChat(payload).is_private is expected
+
+    @pytest.mark.parametrize(
+        'payload,expected',
+        [
+            (PRIVATE_CHAT_JSON, False),
+            (GROUP_CHAT_JSON, True),
+            (SUPERGROUP_CHAT_JSON, False),
+            (CHANNEL_CHAT_JSON, False),
+        ],
+    )
+    def test_is_group(self, payload, expected):
+        assert VarnaChat(payload).is_group is expected
+
+    @pytest.mark.parametrize(
+        'payload,expected',
+        [
+            (PRIVATE_CHAT_JSON, False),
+            (GROUP_CHAT_JSON, False),
+            (SUPERGROUP_CHAT_JSON, True),
+            (CHANNEL_CHAT_JSON, False),
+        ],
+    )
+    def test_is_supergroup(self, payload, expected):
+        assert VarnaChat(payload).is_supergroup is expected
+
+    @pytest.mark.parametrize(
+        'payload,expected',
+        [
+            (PRIVATE_CHAT_JSON, False),
+            (GROUP_CHAT_JSON, False),
+            (SUPERGROUP_CHAT_JSON, False),
+            (CHANNEL_CHAT_JSON, True),
+        ],
+    )
+    def test_is_channel(self, payload, expected):
+        assert VarnaChat(payload).is_channel is expected
+
+    @pytest.mark.parametrize(
+        'payload,expected',
+        [
+            (PRIVATE_CHAT_JSON, 'Ada Lovelace'),
+            (GROUP_CHAT_JSON, 'Varna Devs'),
+            ({'id': 1, 'type': 'private'}, '1'),
+        ],
+    )
+    def test_full_name(self, payload, expected):
+        assert VarnaChat(payload).full_name == expected
+
+
+class TestVarnaUpdate:
+    def test_parses_message(self):
+        update = VarnaUpdate(
+            {
+                'update_id': 7,
+                'message': {
+                    'message_id': 1,
+                    'date': 1600000000,
+                    'chat': {'id': 1, 'type': 'private'},
+                    'text': 'hi',
+                },
+            }
+        )
+
+        assert update.update_id == 7
+        assert update.message is not None
+        assert update.message.text == 'hi'
+        assert update.edited_message is None
+        assert update.channel_post is None
+        assert update.messages() == [update.message]
+
+    def test_parses_edited_message_and_channel_post(self):
+        update = VarnaUpdate(
+            {
+                'update_id': 8,
+                'edited_message': {
+                    'message_id': 2,
+                    'date': 1600000000,
+                    'chat': {'id': 1, 'type': 'private'},
+                    'text': 'edited',
+                },
+                'channel_post': {
+                    'message_id': 3,
+                    'date': 1600000000,
+                    'chat': {'id': -100, 'type': 'channel', 'title': 'News'},
+                    'text': 'post',
+                },
+            }
+        )
+
+        assert update.message is None
+        assert len(update.messages()) == 2
+        assert [m.text for m in update.messages()] == ['edited', 'post']
+
+    def test_update_id_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaUpdate({})
+
+    def test_no_messages(self):
+        update = VarnaUpdate({'update_id': 9})
+        assert update.messages() == []
+
+    def test_client_is_passed_to_messages(self):
+        client = object()
+        update = VarnaUpdate(
+            {
+                'update_id': 10,
+                'message': {
+                    'message_id': 1,
+                    'date': 1600000000,
+                    'chat': {'id': 1, 'type': 'private'},
+                    'text': 'hi',
+                },
+            },
+            client=client,
+        )
+
+        assert update.message.client is client
+
+    def test_parses_callback_query(self):
+        update = VarnaUpdate(
+            {
+                'update_id': 11,
+                'callback_query': {
+                    'id': 'cb1',
+                    'from': {'id': 1, 'first_name': 'X'},
+                    'chat_instance': 'c',
+                    'data': 'go',
+                },
+            }
+        )
+
+        assert update.callback_query is not None
+        assert update.callback_query.id == 'cb1'
+        assert update.callback_query.data == 'go'
+        assert update.messages() == []
+
+
+class TestVarnaCallback:
+    def test_parses_full_callback(self):
+        callback = VarnaCallback(
+            {
+                'id': 'cb1',
+                'from': {'id': 42, 'is_bot': False, 'first_name': 'Ada'},
+                'chat_instance': 'abc',
+                'data': 'menu:settings',
+                'message': {
+                    'message_id': 55,
+                    'date': 1600000000,
+                    'chat': {'id': 42, 'type': 'private'},
+                    'text': 'Choose:',
+                },
+            }
+        )
+
+        assert callback.id == 'cb1'
+        assert callback.from_user.id == 42
+        assert callback.chat_instance == 'abc'
+        assert callback.data == 'menu:settings'
+        assert callback.message is not None
+        assert callback.message.message_id == 55
+        assert callback.inline_message_id is None
+        assert callback.game_short_name is None
+
+    def test_parses_minimal_callback(self):
+        callback = VarnaCallback(
+            {
+                'id': '1',
+                'from': {'id': 2, 'first_name': 'X'},
+                'chat_instance': 'c',
+            }
+        )
+
+        assert callback.data is None
+        assert callback.message is None
+
+    def test_id_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaCallback(
+                {'from': {'id': 1, 'first_name': 'X'}, 'chat_instance': 'c'}
+            )
+
+    def test_from_user_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaCallback({'id': '1', 'chat_instance': 'c'})
+
+    def test_answer_calls_client(self):
+        async def run():
+            calls = []
+
+            class FakeClient:
+                async def answer_callback_query(self, **kwargs):
+                    calls.append(kwargs)
+                    return {'ok': True, 'result': True}
+
+            callback = VarnaCallback(
+                {
+                    'id': 'cb1',
+                    'from': {'id': 2, 'first_name': 'X'},
+                    'chat_instance': 'c',
+                },
+                client=FakeClient(),
+            )
+
+            result = await callback.answer('OK', show_alert=True)
+
+            assert result == {'ok': True, 'result': True}
+            assert calls == [
+                {
+                    'callback_query_id': 'cb1',
+                    'text': 'OK',
+                    'show_alert': True,
+                    'url': None,
+                    'cache_time': None,
+                }
+            ]
+
+        asyncio.run(run())
+
+    def test_answer_without_client_raises(self):
+        async def run():
+            callback = VarnaCallback(
+                {
+                    'id': 'cb1',
+                    'from': {'id': 2, 'first_name': 'X'},
+                    'chat_instance': 'c',
+                }
+            )
+
+            with pytest.raises(RuntimeError, match='no client'):
+                await callback.answer('OK')
+
+        asyncio.run(run())

@@ -1,0 +1,89 @@
+import enum
+from typing import TYPE_CHECKING, Any, Callable, Coroutine, Type, Union
+
+from varna.models import VarnaCallback, VarnaMessage
+
+if TYPE_CHECKING:
+    from varna.bot import VarnaBot
+
+
+EventHandlerMethodType = Callable[
+    [Union[VarnaMessage, VarnaCallback]],
+    Coroutine[Any, Any, None],
+]
+
+
+class EventType(enum.Enum):
+    """Event type"""
+    TEXT = 'TEXT'
+    COMMAND = 'COMMAND'
+    HASHTAG = 'HASHTAG'
+    WEB_APP_DATA = 'WEB_APP_DATA'
+    SUCCESSFUL_PAYMENT = 'SUCCESSFUL_PAYMENT'
+    REFUNDED_PAYMENT = 'REFUNDED_PAYMENT'
+    PRE_CHECKOUT_QUERY = 'PRE_CHECKOUT_QUERY'
+    CALLBACK_QUERY = 'CALLBACK_QUERY'
+    PHOTO = 'PHOTO'
+    VIDEO = 'VIDEO'
+    AUDIO = 'AUDIO'
+    VOICE = 'VOICE'
+    STICKER = 'STICKER'
+    DICE = 'DICE'
+    NEW_CHAT_MEMBERS = 'NEW_CHAT_MEMBERS'
+    INLINE_QUERY = 'INLINE_QUERY'
+    CHOSEN_INLINE_RESULT = 'CHOSEN_INLINE_RESULT'
+
+
+class EventListener:
+    """Event listener"""
+    EVENT_TYPE_PROPERTY = '__event_type'
+
+    def __init__(self, varna: 'VarnaBot') -> None:
+        self.varna = varna
+        self.listeners: dict[EventType, dict[str, EventHandlerMethodType]] = {
+            EventType.TEXT: {},
+            EventType.COMMAND: {},
+            EventType.HASHTAG: {},
+            EventType.WEB_APP_DATA: {},
+            EventType.SUCCESSFUL_PAYMENT: {},
+            EventType.REFUNDED_PAYMENT: {},
+            EventType.PRE_CHECKOUT_QUERY: {},
+            EventType.PHOTO: {},
+            EventType.VIDEO: {},
+            EventType.CALLBACK_QUERY: {},
+            EventType.AUDIO: {},
+            EventType.VOICE: {},
+            EventType.STICKER: {},
+            EventType.DICE: {},
+            EventType.NEW_CHAT_MEMBERS: {},
+            EventType.INLINE_QUERY: {},
+            EventType.CHOSEN_INLINE_RESULT: {}
+        }
+
+    def register_listener(self, cls: Type):
+        """Register listener class"""
+        instance = cls(self.varna)
+        for name in dir(instance):
+            method: EventHandlerMethodType = getattr(instance, name)
+            if hasattr(method, EventListener.EVENT_TYPE_PROPERTY):
+                event_type: tuple[EventType, ...] = getattr(
+                    method,
+                    EventListener.EVENT_TYPE_PROPERTY,
+                )
+                key = f'{cls.__name__}.{method.__name__}'
+                # self.listeners[event_type][cls.__name__] = method
+                for each in event_type:
+                    self.listeners[each][key] = method
+
+
+class EventHandler:
+    """Event handler"""
+    def __init__(self, *event_type: EventType) -> None:
+        """Set values"""
+        self.type = event_type
+
+    def __call__(self, function: Callable[..., Coroutine[Any, Any, None]]):
+        """Register the function"""
+        setattr(function, EventListener.EVENT_TYPE_PROPERTY, self.type)
+        return function
+
