@@ -8,7 +8,12 @@ from typing import Any, Optional, Type
 from varna.client import TelegramError, VarnaClient
 from varna.event import EventListener, EventType
 from varna.log import logger
-from varna.models import VarnaCallback, VarnaInline, VarnaMessage, VarnaUpdate
+from varna.models import (
+    VarnaCallbackQuery,
+    VarnaInlineQuery,
+    VarnaMessage,
+    VarnaUpdate,
+)
 
 
 class VarnaBot:
@@ -102,14 +107,20 @@ class VarnaBot:
             ).values():
                 await handler(message)
 
-    async def process_callback(self, callback: VarnaCallback) -> None:
+    async def process_callback_query(
+        self,
+        callback_query: VarnaCallbackQuery,
+    ) -> None:
         """Dispatch a callback query to every matching listener."""
         for handler in self.event_listener.listeners.get(
             EventType.CALLBACK_QUERY, {}
         ).values():
-            await handler(callback)
+            await handler(callback_query)
 
-    async def process_inline_query(self, inline_query: VarnaInline) -> None:
+    async def process_inline_query(
+        self,
+        inline_query: VarnaInlineQuery,
+    ) -> None:
         """Dispatch an inline query to every matching listener."""
         for handler in self.event_listener.listeners.get(
             EventType.INLINE_QUERY, {}
@@ -122,7 +133,7 @@ class VarnaBot:
         for message in update.messages():
             await self.process_message(message)
         if update.callback_query is not None:
-            await self.process_callback(update.callback_query)
+            await self.process_callback_query(update.callback_query)
         if update.inline_query is not None:
             await self.process_inline_query(update.inline_query)
 

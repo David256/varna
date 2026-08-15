@@ -1,4 +1,4 @@
-"""Telegram inline mode models.
+"""Telegram inline query models.
 
 See: https://core.telegram.org/bots/api#inline-mode
 """
@@ -24,7 +24,7 @@ def _serialize_value(value: Any) -> Any:
     return value
 
 
-class VarnaInline(VarnaObject):
+class VarnaInlineQuery(VarnaObject):
     """Represents an incoming inline query.
 
     See: https://core.telegram.org/bots/api#inlinequery
@@ -79,7 +79,7 @@ class VarnaInline(VarnaObject):
         """
         if self.client is None:
             raise RuntimeError(
-                'cannot answer: this VarnaInline has no client attached'
+                'cannot answer: this VarnaInlineQuery has no client attached'
             )
 
         return await self.client.answer_inline_query(

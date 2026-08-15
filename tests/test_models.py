@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from varna.models import VarnaCallback, VarnaChat, VarnaUpdate, VarnaUser
+from varna.models import VarnaCallbackQuery, VarnaChat, VarnaUpdate, VarnaUser
 
 
 FULL_USER_JSON = {
@@ -291,9 +291,9 @@ class TestVarnaUpdate:
         assert update.messages() == []
 
 
-class TestVarnaCallback:
-    def test_parses_full_callback(self):
-        callback = VarnaCallback(
+class TestVarnaCallbackQuery:
+    def test_parses_full_callback_query(self):
+        callback_query = VarnaCallbackQuery(
             {
                 'id': 'cb1',
                 'from': {'id': 42, 'is_bot': False, 'first_name': 'Ada'},
@@ -308,17 +308,17 @@ class TestVarnaCallback:
             }
         )
 
-        assert callback.id == 'cb1'
-        assert callback.from_user.id == 42
-        assert callback.chat_instance == 'abc'
-        assert callback.data == 'menu:settings'
-        assert callback.message is not None
-        assert callback.message.message_id == 55
-        assert callback.inline_message_id is None
-        assert callback.game_short_name is None
+        assert callback_query.id == 'cb1'
+        assert callback_query.from_user.id == 42
+        assert callback_query.chat_instance == 'abc'
+        assert callback_query.data == 'menu:settings'
+        assert callback_query.message is not None
+        assert callback_query.message.message_id == 55
+        assert callback_query.inline_message_id is None
+        assert callback_query.game_short_name is None
 
-    def test_parses_minimal_callback(self):
-        callback = VarnaCallback(
+    def test_parses_minimal_callback_query(self):
+        callback_query = VarnaCallbackQuery(
             {
                 'id': '1',
                 'from': {'id': 2, 'first_name': 'X'},
@@ -326,18 +326,18 @@ class TestVarnaCallback:
             }
         )
 
-        assert callback.data is None
-        assert callback.message is None
+        assert callback_query.data is None
+        assert callback_query.message is None
 
     def test_id_is_required(self):
         with pytest.raises(KeyError):
-            VarnaCallback(
+            VarnaCallbackQuery(
                 {'from': {'id': 1, 'first_name': 'X'}, 'chat_instance': 'c'}
             )
 
     def test_from_user_is_required(self):
         with pytest.raises(KeyError):
-            VarnaCallback({'id': '1', 'chat_instance': 'c'})
+            VarnaCallbackQuery({'id': '1', 'chat_instance': 'c'})
 
     def test_answer_calls_client(self):
         async def run():
@@ -348,7 +348,7 @@ class TestVarnaCallback:
                     calls.append(kwargs)
                     return True
 
-            callback = VarnaCallback(
+            callback_query = VarnaCallbackQuery(
                 {
                     'id': 'cb1',
                     'from': {'id': 2, 'first_name': 'X'},
@@ -357,7 +357,7 @@ class TestVarnaCallback:
                 client=FakeClient(),
             )
 
-            result = await callback.answer('OK', show_alert=True)
+            result = await callback_query.answer('OK', show_alert=True)
 
             assert result is True
             assert calls == [
@@ -374,7 +374,7 @@ class TestVarnaCallback:
 
     def test_answer_without_client_raises(self):
         async def run():
-            callback = VarnaCallback(
+            callback_query = VarnaCallbackQuery(
                 {
                     'id': 'cb1',
                     'from': {'id': 2, 'first_name': 'X'},
@@ -383,7 +383,7 @@ class TestVarnaCallback:
             )
 
             with pytest.raises(RuntimeError, match='no client'):
-                await callback.answer('OK')
+                await callback_query.answer('OK')
 
         asyncio.run(run())
 
@@ -396,7 +396,7 @@ class TestVarnaCallback:
                     calls.append(kwargs)
                     return True
 
-            callback = VarnaCallback(
+            callback_query = VarnaCallbackQuery(
                 {
                     'id': 'cb1',
                     'from': {'id': 2, 'first_name': 'X'},
@@ -405,7 +405,7 @@ class TestVarnaCallback:
                 client=FakeClient(),
             )
 
-            result = await callback.show_notification('saved')
+            result = await callback_query.show_notification('saved')
 
             assert result is True
             assert calls == [
@@ -429,7 +429,7 @@ class TestVarnaCallback:
                     calls.append(kwargs)
                     return True
 
-            callback = VarnaCallback(
+            callback_query = VarnaCallbackQuery(
                 {
                     'id': 'cb1',
                     'from': {'id': 2, 'first_name': 'X'},
@@ -438,7 +438,7 @@ class TestVarnaCallback:
                 client=FakeClient(),
             )
 
-            result = await callback.show_popup('oops')
+            result = await callback_query.show_popup('oops')
 
             assert result is True
             assert calls == [
@@ -462,7 +462,7 @@ class TestVarnaCallback:
                     calls.append(kwargs)
                     return True
 
-            callback = VarnaCallback(
+            callback_query = VarnaCallbackQuery(
                 {
                     'id': 'cb1',
                     'from': {'id': 2, 'first_name': 'X'},
@@ -471,7 +471,7 @@ class TestVarnaCallback:
                 client=FakeClient(),
             )
 
-            result = await callback.open_url('https://example.com')
+            result = await callback_query.open_url('https://example.com')
 
             assert result is True
             assert calls == [
@@ -500,7 +500,7 @@ class TestVarnaCallback:
                         'text': 'Choose:',
                     }
 
-            callback = VarnaCallback(
+            callback_query = VarnaCallbackQuery(
                 {
                     'id': 'cb1',
                     'from': {'id': 42, 'first_name': 'Ada'},
@@ -516,7 +516,7 @@ class TestVarnaCallback:
                 client=FakeClient(),
             )
 
-            result = await callback.remove()
+            result = await callback_query.remove()
 
             assert result is True
             assert calls == [
@@ -527,7 +527,7 @@ class TestVarnaCallback:
 
     def test_remove_without_message_raises(self):
         async def run():
-            callback = VarnaCallback(
+            callback_query = VarnaCallbackQuery(
                 {
                     'id': 'cb1',
                     'from': {'id': 2, 'first_name': 'X'},
@@ -536,6 +536,6 @@ class TestVarnaCallback:
             )
 
             with pytest.raises(RuntimeError, match='no message'):
-                await callback.remove()
+                await callback_query.remove()
 
         asyncio.run(run())

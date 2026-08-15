@@ -8,8 +8,8 @@ from typing import Any, Optional
 from varna.client import VarnaClient
 
 from .base import VarnaObject
-from .callback import VarnaCallback
-from .inline import VarnaInline
+from .callback_query import VarnaCallbackQuery
+from .inline_query import VarnaInlineQuery
 from .message import VarnaMessage
 
 
@@ -37,8 +37,8 @@ class VarnaUpdate(VarnaObject):
         self.edited_channel_post: Optional[VarnaMessage] = self._build_message(
             'edited_channel_post'
         )
-        self.callback_query: Optional[VarnaCallback] = self._build_callback()
-        self.inline_query: Optional[VarnaInline] = self._build_inline_query()
+        self.callback_query: Optional[VarnaCallbackQuery] = self._build_callback_query()
+        self.inline_query: Optional[VarnaInlineQuery] = self._build_inline_query()
 
     def _build_message(self, key: str) -> Optional[VarnaMessage]:
         payload = self._raw.get(key)
@@ -46,17 +46,17 @@ class VarnaUpdate(VarnaObject):
             return None
         return VarnaMessage(payload, client=self.client)
 
-    def _build_callback(self) -> Optional[VarnaCallback]:
+    def _build_callback_query(self) -> Optional[VarnaCallbackQuery]:
         payload = self._raw.get('callback_query')
         if payload is None:
             return None
-        return VarnaCallback(payload, client=self.client)
+        return VarnaCallbackQuery(payload, client=self.client)
 
-    def _build_inline_query(self) -> Optional[VarnaInline]:
+    def _build_inline_query(self) -> Optional[VarnaInlineQuery]:
         payload = self._raw.get('inline_query')
         if payload is None:
             return None
-        return VarnaInline(payload, client=self.client)
+        return VarnaInlineQuery(payload, client=self.client)
 
     def messages(self) -> list[VarnaMessage]:
         """Return every message carried by this update."""

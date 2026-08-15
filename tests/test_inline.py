@@ -1,4 +1,4 @@
-"""Tests for inline mode models and dispatch (offline)."""
+"""Tests for inline query models and dispatch (offline)."""
 
 import asyncio
 from unittest.mock import AsyncMock
@@ -31,7 +31,7 @@ from varna.models import (
     InlineQueryResultVideo,
     InlineQueryResultVoice,
     InlineQueryResultsButton,
-    VarnaInline,
+    VarnaInlineQuery,
     VarnaUpdate,
 )
 
@@ -51,20 +51,20 @@ FULL_INLINE_JSON = {
 }
 
 
-class TestVarnaInline:
+class TestVarnaInlineQuery:
     def test_parses_full_inline_query(self):
-        inline = VarnaInline(FULL_INLINE_JSON)
+        inline_query = VarnaInlineQuery(FULL_INLINE_JSON)
 
-        assert inline.id == 'iq1'
-        assert inline.from_user.id == 42
-        assert inline.from_user.username == 'ada'
-        assert inline.query == 'varna'
-        assert inline.offset == ''
-        assert inline.chat_type == 'private'
-        assert inline.location == {'latitude': 1.0, 'longitude': 2.0}
+        assert inline_query.id == 'iq1'
+        assert inline_query.from_user.id == 42
+        assert inline_query.from_user.username == 'ada'
+        assert inline_query.query == 'varna'
+        assert inline_query.offset == ''
+        assert inline_query.chat_type == 'private'
+        assert inline_query.location == {'latitude': 1.0, 'longitude': 2.0}
 
     def test_parses_minimal_inline_query(self):
-        inline = VarnaInline(
+        inline_query = VarnaInlineQuery(
             {
                 'id': 'iq2',
                 'from': {'id': 1, 'first_name': 'X'},
@@ -73,12 +73,12 @@ class TestVarnaInline:
             }
         )
 
-        assert inline.chat_type is None
-        assert inline.location is None
+        assert inline_query.chat_type is None
+        assert inline_query.location is None
 
     def test_id_is_required(self):
         with pytest.raises(KeyError):
-            VarnaInline(
+            VarnaInlineQuery(
                 {
                     'from': {'id': 1, 'first_name': 'X'},
                     'query': '',
@@ -88,11 +88,11 @@ class TestVarnaInline:
 
     def test_from_user_is_required(self):
         with pytest.raises(KeyError):
-            VarnaInline({'id': 'iq', 'query': '', 'offset': ''})
+            VarnaInlineQuery({'id': 'iq', 'query': '', 'offset': ''})
 
     def test_query_is_required(self):
         with pytest.raises(KeyError):
-            VarnaInline(
+            VarnaInlineQuery(
                 {
                     'id': 'iq',
                     'from': {'id': 1, 'first_name': 'X'},
@@ -102,7 +102,7 @@ class TestVarnaInline:
 
     def test_offset_is_required(self):
         with pytest.raises(KeyError):
-            VarnaInline(
+            VarnaInlineQuery(
                 {
                     'id': 'iq',
                     'from': {'id': 1, 'first_name': 'X'},
@@ -119,7 +119,7 @@ class TestVarnaInline:
                     calls.append(kwargs)
                     return True
 
-            inline = VarnaInline(
+            inline_query = VarnaInlineQuery(
                 FULL_INLINE_JSON,
                 client=FakeClient(),
             )
@@ -130,7 +130,7 @@ class TestVarnaInline:
             )]
             button = InlineQueryResultsButton('Go', start_parameter='s')
 
-            result = await inline.answer(
+            result = await inline_query.answer(
                 results,
                 cache_time=10,
                 is_personal=True,
@@ -154,10 +154,10 @@ class TestVarnaInline:
 
     def test_answer_without_client_raises(self):
         async def run():
-            inline = VarnaInline(FULL_INLINE_JSON)
+            inline_query = VarnaInlineQuery(FULL_INLINE_JSON)
 
             with pytest.raises(RuntimeError, match='no client'):
-                await inline.answer([])
+                await inline_query.answer([])
 
         asyncio.run(run())
 
@@ -312,14 +312,14 @@ class TestBotInlineDispatch:
                 self.varna = varna
 
             @EventHandler(EventType.INLINE_QUERY)
-            async def on_inline(self, inline):
+            async def on_inline_query(self, inline_query):
                 pass
 
         bot = VarnaBot(token='TOKEN')
         bot.add_listener(Listener)
 
         assert any(
-            'on_inline' in key
+            'on_inline_query' in key
             for key in bot.event_listener.listeners[EventType.INLINE_QUERY]
         )
 
@@ -332,8 +332,8 @@ class TestBotInlineDispatch:
                     self.varna = varna
 
                 @EventHandler(EventType.INLINE_QUERY)
-                async def on_inline(self, inline):
-                    received.append(inline.query)
+                async def on_inline_query(self, inline_query):
+                    received.append(inline_query.query)
 
             bot = VarnaBot(token='TOKEN')
             bot.add_listener(Listener)

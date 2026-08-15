@@ -1,14 +1,14 @@
 import enum
 from typing import TYPE_CHECKING, Any, Callable, Coroutine, Type, Union
 
-from varna.models import VarnaCallback, VarnaInline, VarnaMessage
+from varna.models import VarnaCallbackQuery, VarnaInlineQuery, VarnaMessage
 
 if TYPE_CHECKING:
     from varna.bot import VarnaBot
 
 
 EventHandlerMethodType = Callable[
-    [Union[VarnaMessage, VarnaCallback, VarnaInline]],
+    [Union[VarnaMessage, VarnaCallbackQuery, VarnaInlineQuery]],
     Coroutine[Any, Any, None],
 ]
 

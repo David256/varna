@@ -8,10 +8,10 @@ Reference: https://core.telegram.org/bots/api
 """
 
 from .base import VarnaObject
-from .callback import VarnaCallback
+from .callback_query import VarnaCallbackQuery
 from .chat import VarnaChat
 from .chat_action import VarnaChatAction
-from .inline import (
+from .inline_query import (
     InlineQueryResult,
     InlineQueryResultArticle,
     InlineQueryResultAudio,
@@ -34,7 +34,7 @@ from .inline import (
     InlineQueryResultVideo,
     InlineQueryResultVoice,
     InlineQueryResultsButton,
-    VarnaInline,
+    VarnaInlineQuery,
 )
 from .keyboard import (
     InlineKeyboardBuilder,
@@ -53,9 +53,9 @@ __all__ = [
     'VarnaChat',
     'VarnaChatAction',
     'VarnaMessage',
-    'VarnaCallback',
+    'VarnaCallbackQuery',
     'VarnaUpdate',
-    'VarnaInline',
+    'VarnaInlineQuery',
     'InlineQueryResult',
     'InlineQueryResultArticle',
     'InlineQueryResultAudio',

@@ -231,8 +231,8 @@ class TestProcessUpdate:
                     self.varna = varna
 
                 @EventHandler(EventType.CALLBACK_QUERY)
-                async def on_callback(self, callback):
-                    received.append(callback.data)
+                async def on_callback_query(self, callback_query):
+                    received.append(callback_query.data)
 
             bot = VarnaBot(token='TOKEN')
             bot.add_listener(Listener)
