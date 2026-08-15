@@ -8,7 +8,7 @@ from typing import Any, Optional, Type
 from varna.client import TelegramError, VarnaClient
 from varna.event import EventListener, EventType
 from varna.log import logger
-from varna.models import VarnaCallback, VarnaMessage, VarnaUpdate
+from varna.models import VarnaCallback, VarnaInline, VarnaMessage, VarnaUpdate
 
 
 class VarnaBot:
@@ -109,6 +109,13 @@ class VarnaBot:
         ).values():
             await handler(callback)
 
+    async def process_inline_query(self, inline_query: VarnaInline) -> None:
+        """Dispatch an inline query to every matching listener."""
+        for handler in self.event_listener.listeners.get(
+            EventType.INLINE_QUERY, {}
+        ).values():
+            await handler(inline_query)
+
     async def process_update(self, raw_update: dict) -> None:
         """Build a :class:`VarnaUpdate` and dispatch its contents."""
         update = VarnaUpdate(raw_update, client=self.client)
@@ -116,6 +123,8 @@ class VarnaBot:
             await self.process_message(message)
         if update.callback_query is not None:
             await self.process_callback(update.callback_query)
+        if update.inline_query is not None:
+            await self.process_inline_query(update.inline_query)
 
     # ------------------------------------------------------------------ #
     # Polling                                                             #

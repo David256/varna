@@ -9,6 +9,7 @@ from varna.client import VarnaClient
 
 from .base import VarnaObject
 from .callback import VarnaCallback
+from .inline import VarnaInline
 from .message import VarnaMessage
 
 
@@ -37,6 +38,7 @@ class VarnaUpdate(VarnaObject):
             'edited_channel_post'
         )
         self.callback_query: Optional[VarnaCallback] = self._build_callback()
+        self.inline_query: Optional[VarnaInline] = self._build_inline_query()
 
     def _build_message(self, key: str) -> Optional[VarnaMessage]:
         payload = self._raw.get(key)
@@ -49,6 +51,12 @@ class VarnaUpdate(VarnaObject):
         if payload is None:
             return None
         return VarnaCallback(payload, client=self.client)
+
+    def _build_inline_query(self) -> Optional[VarnaInline]:
+        payload = self._raw.get('inline_query')
+        if payload is None:
+            return None
+        return VarnaInline(payload, client=self.client)
 
     def messages(self) -> list[VarnaMessage]:
         """Return every message carried by this update."""

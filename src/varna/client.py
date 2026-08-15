@@ -243,6 +243,31 @@ class VarnaClient:
         )
         return response['result']
 
+    async def answer_inline_query(
+        self,
+        inline_query_id: str,
+        results: list[Any],
+        *,
+        cache_time: Optional[int] = None,
+        is_personal: Optional[bool] = None,
+        next_offset: Optional[str] = None,
+        button: Optional[Any] = None,
+    ) -> bool:
+        """Answer an inline query.
+
+        See: https://core.telegram.org/bots/api#answerinlinequery
+        """
+        response = await self.api_request(
+            'answerInlineQuery',
+            inline_query_id=inline_query_id,
+            results=results,
+            cache_time=cache_time,
+            is_personal=is_personal,
+            next_offset=next_offset,
+            button=button,
+        )
+        return response['result']
+
     async def edit_message_text(
         self,
         chat_id: int,
