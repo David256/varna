@@ -226,6 +226,50 @@ class TestAnswerCallbackQuery:
         asyncio.run(run())
 
 
+class TestEditMessage:
+    def test_edit_message_text_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={'ok': True, 'result': {'message_id': 9}}
+            )
+
+            result = await client.edit_message_text(
+                5,
+                8,
+                'nuevo',
+                parse_mode='HTML',
+            )
+
+            assert result == {'message_id': 9}
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': 5,
+                'message_id': 8,
+                'text': 'nuevo',
+                'parse_mode': 'HTML',
+            }
+
+        asyncio.run(run())
+
+    def test_edit_message_caption_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={'ok': True, 'result': {'message_id': 9}}
+            )
+
+            result = await client.edit_message_caption(5, 8, 'caption')
+
+            assert result == {'message_id': 9}
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': 5,
+                'message_id': 8,
+                'caption': 'caption',
+            }
+
+        asyncio.run(run())
+
+
 class TestTelegramError:
     def test_from_response_with_code(self):
         error = TelegramError.from_response(

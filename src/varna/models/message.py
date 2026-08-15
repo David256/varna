@@ -18,6 +18,16 @@ from .user import VarnaUser
 class VarnaMessage(VarnaObject):
     """Represents a Telegram message."""
 
+    _CAPTION_MEDIA_TYPES = frozenset({
+        'animation',
+        'audio',
+        'document',
+        'photo',
+        'video',
+        'video_note',
+        'voice',
+    })
+
     def __init__(
         self,
         data: dict[str, Any],
@@ -47,6 +57,11 @@ class VarnaMessage(VarnaObject):
         # Object used to send messages back. It must provide an async
         # ``send_message(chat_id, text, reply_to_message_id=None)`` method.
         self.client: Optional[VarnaClient] = client
+
+    @property
+    def supports_caption(self) -> bool:
+        """True if this message is a media type that can carry a caption."""
+        return any(key in self.raw for key in self._CAPTION_MEDIA_TYPES)
 
     @property
     def urls(self) -> list[str]:
@@ -112,3 +127,63 @@ class VarnaMessage(VarnaObject):
             text,
             reply_to_message_id=self.message_id,
         )
+
+    async def edit_text(self, text: str, **kwargs: Any) -> VarnaMessage:
+        """Edit the text of this message.
+
+        Args:
+            text: The new text.
+            **kwargs: Extra parameters for ``editMessageText``.
+
+        Returns:
+            The edited message as a :class:`VarnaMessage`.
+
+        Raises:
+            TypeError: If this message has no text.
+            RuntimeError: If this message has no client attached.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot edit: this VarnaMessage has no client attached'
+            )
+        if self.text is None:
+            raise TypeError('cannot edit text: this message has no text')
+
+        result = await self.client.edit_message_text(
+            chat_id=self.chat.id,
+            message_id=self.message_id,
+            text=text,
+            **kwargs,
+        )
+        return VarnaMessage(result, client=self.client)
+
+    async def edit_caption(self, caption: str, **kwargs: Any) -> VarnaMessage:
+        """Edit the caption of this media message.
+
+        Args:
+            caption: The new caption.
+            **kwargs: Extra parameters for ``editMessageCaption``.
+
+        Returns:
+            The edited message as a :class:`VarnaMessage`.
+
+        Raises:
+            TypeError: If this message does not support captions.
+            RuntimeError: If this message has no client attached.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot edit: this VarnaMessage has no client attached'
+            )
+        if not self.supports_caption:
+            raise TypeError(
+                'cannot edit caption: this message does not support captions'
+            )
+
+        result = await self.client.edit_message_caption(
+            chat_id=self.chat.id,
+            message_id=self.message_id,
+            caption=caption,
+            **kwargs,
+        )
+        return VarnaMessage(result, client=self.client)

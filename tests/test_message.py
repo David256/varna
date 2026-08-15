@@ -240,3 +240,159 @@ class TestVarnaMessageSending:
                 await message.reply('hola')
 
         asyncio.run(run())
+
+
+class TestSupportsCaption:
+    @pytest.mark.parametrize(
+        'key',
+        ['photo', 'video', 'animation', 'audio', 'document', 'voice', 'video_note'],
+    )
+    def test_media_types_support_caption(self, key):
+        message = VarnaMessage(
+            {
+                'message_id': 1,
+                'date': 1600000000,
+                'chat': {'id': 1, 'type': 'private'},
+                key: {},
+            }
+        )
+        assert message.supports_caption is True
+
+    @pytest.mark.parametrize('key', ['sticker', 'dice', 'contact', 'location'])
+    def test_non_caption_types_do_not_support_caption(self, key):
+        message = VarnaMessage(
+            {
+                'message_id': 1,
+                'date': 1600000000,
+                'chat': {'id': 1, 'type': 'private'},
+                key: {},
+            }
+        )
+        assert message.supports_caption is False
+
+    def test_text_message_does_not_support_caption(self):
+        message = VarnaMessage(
+            {
+                'message_id': 1,
+                'date': 1600000000,
+                'chat': {'id': 1, 'type': 'private'},
+                'text': 'hi',
+            }
+        )
+        assert message.supports_caption is False
+
+
+class TestVarnaMessageEditing:
+    def _text_message(self, client=None):
+        return VarnaMessage(
+            {
+                'message_id': 55,
+                'date': 1600000000,
+                'chat': {'id': 10, 'type': 'private'},
+                'text': 'original',
+            },
+            client=client,
+        )
+
+    def _photo_message(self, client=None):
+        return VarnaMessage(
+            {
+                'message_id': 56,
+                'date': 1600000000,
+                'chat': {'id': 10, 'type': 'private'},
+                'caption': 'old',
+                'photo': [{'file_id': 'x'}],
+            },
+            client=client,
+        )
+
+    def _edit_client(self):
+        class FakeClient:
+            def __init__(self):
+                self.calls = []
+
+            async def edit_message_text(self, chat_id, message_id, text, **kwargs):
+                self.calls.append(('text', chat_id, message_id, text, kwargs))
+                return {
+                    'message_id': 99,
+                    'date': 1600000000,
+                    'chat': {'id': chat_id, 'type': 'private'},
+                    'text': text,
+                }
+
+            async def edit_message_caption(self, chat_id, message_id, caption, **kwargs):
+                self.calls.append(('caption', chat_id, message_id, caption, kwargs))
+                return {
+                    'message_id': 99,
+                    'date': 1600000000,
+                    'chat': {'id': chat_id, 'type': 'private'},
+                    'caption': caption,
+                    'photo': [{'file_id': 'x'}],
+                }
+
+        return FakeClient()
+
+    def test_edit_text_returns_message(self):
+        async def run():
+            client = self._edit_client()
+            message = self._text_message(client)
+
+            result = await message.edit_text('nuevo')
+
+            assert isinstance(result, VarnaMessage)
+            assert result.message_id == 99
+            assert result.text == 'nuevo'
+            assert result.client is client
+            assert client.calls == [
+                ('text', 10, 55, 'nuevo', {}),
+            ]
+
+        asyncio.run(run())
+
+    def test_edit_text_raises_for_media_message(self):
+        async def run():
+            message = self._photo_message(self._edit_client())
+            with pytest.raises(TypeError, match='has no text'):
+                await message.edit_text('nuevo')
+
+        asyncio.run(run())
+
+    def test_edit_text_raises_without_client(self):
+        async def run():
+            message = self._text_message()
+            with pytest.raises(RuntimeError, match='no client attached'):
+                await message.edit_text('nuevo')
+
+        asyncio.run(run())
+
+    def test_edit_caption_returns_message(self):
+        async def run():
+            client = self._edit_client()
+            message = self._photo_message(client)
+
+            result = await message.edit_caption('nuevo caption')
+
+            assert isinstance(result, VarnaMessage)
+            assert result.message_id == 99
+            assert result.client is client
+            assert client.calls == [
+                ('caption', 10, 56, 'nuevo caption', {}),
+            ]
+
+        asyncio.run(run())
+
+    def test_edit_caption_raises_for_text_message(self):
+        async def run():
+            message = self._text_message(self._edit_client())
+            with pytest.raises(TypeError, match='does not support captions'):
+                await message.edit_caption('nuevo')
+
+        asyncio.run(run())
+
+    def test_edit_caption_raises_without_client(self):
+        async def run():
+            message = self._photo_message()
+            with pytest.raises(RuntimeError, match='no client attached'):
+                await message.edit_caption('nuevo')
+
+        asyncio.run(run())

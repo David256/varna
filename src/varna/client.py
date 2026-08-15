@@ -208,6 +208,46 @@ class VarnaClient:
         )
         return response['result']
 
+    async def edit_message_text(
+        self,
+        chat_id: int,
+        message_id: int,
+        text: str,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        """Edit the text of a message.
+
+        See: https://core.telegram.org/bots/api#editmessagetext
+        """
+        response = await self.api_request(
+            'editMessageText',
+            chat_id=chat_id,
+            message_id=message_id,
+            text=text,
+            **kwargs,
+        )
+        return response['result']
+
+    async def edit_message_caption(
+        self,
+        chat_id: int,
+        message_id: int,
+        caption: str,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        """Edit the caption of a media message.
+
+        See: https://core.telegram.org/bots/api#editmessagecaption
+        """
+        response = await self.api_request(
+            'editMessageCaption',
+            chat_id=chat_id,
+            message_id=message_id,
+            caption=caption,
+            **kwargs,
+        )
+        return response['result']
+
     async def get_me(self) -> dict[str, Any]:
         """Return information about the bot itself.
 
