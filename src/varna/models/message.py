@@ -12,6 +12,7 @@ from varna.command import VarnaCommand
 
 from .base import VarnaObject
 from .chat import VarnaChat
+from .chat_action import VarnaChatAction
 from .keyboard import InlineKeyboardMarkup
 from .user import VarnaUser
 
@@ -58,6 +59,12 @@ class VarnaMessage(VarnaObject):
         # Object used to send messages back. It must provide an async
         # ``send_message(chat_id, text, reply_to_message_id=None)`` method.
         self.client: Optional[VarnaClient] = client
+
+        # Helper bound to this chat that can broadcast chat actions.
+        self.action: VarnaChatAction = VarnaChatAction(
+            self.chat.id,
+            self.client,
+        )
 
     @property
     def supports_caption(self) -> bool:

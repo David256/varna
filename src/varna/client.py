@@ -202,6 +202,24 @@ class VarnaClient:
         )
         return response['result']
 
+    async def send_chat_action(
+        self,
+        chat_id: int,
+        action: str,
+        **kwargs: Any,
+    ) -> bool:
+        """Tell the user that something is happening on the bot's side.
+
+        See: https://core.telegram.org/bots/api#sendchataction
+        """
+        response = await self.api_request(
+            'sendChatAction',
+            chat_id=chat_id,
+            action=action,
+            **kwargs,
+        )
+        return response['result']
+
     async def answer_callback_query(
         self,
         callback_query_id: str,

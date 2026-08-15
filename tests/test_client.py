@@ -183,6 +183,25 @@ class TestSendMessage:
         asyncio.run(run())
 
 
+class TestSendChatAction:
+    def test_returns_result_and_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={'ok': True, 'result': True}
+            )
+
+            result = await client.send_chat_action(123, 'typing')
+
+            assert result is True
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': 123,
+                'action': 'typing',
+            }
+
+        asyncio.run(run())
+
+
 class TestGetMe:
     def test_returns_result(self):
         async def run():
