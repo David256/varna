@@ -3,6 +3,8 @@
 See: https://core.telegram.org/bots/api#message
 """
 
+from __future__ import annotations
+
 from typing import Any, Optional
 
 from varna.client import VarnaClient
@@ -77,7 +79,7 @@ class VarnaMessage(VarnaObject):
         text: str,
         *,
         reply_to_message_id: Optional[int] = None,
-    ) -> dict[str, Any]:
+    ) -> VarnaMessage:
         """Send a text message to this message's chat.
 
         Args:
@@ -86,7 +88,7 @@ class VarnaMessage(VarnaObject):
                 that message id.
 
         Returns:
-            The response returned by the attached client.
+            The sent message as a :class:`VarnaMessage`.
         """
         if self.client is None:
             raise RuntimeError(
@@ -97,13 +99,14 @@ class VarnaMessage(VarnaObject):
         if reply_to_message_id is not None:
             kwargs['reply_to_message_id'] = reply_to_message_id
 
-        return await self.client.send_message(
+        result = await self.client.send_message(
             chat_id=self.chat.id,
             text=text,
             **kwargs,
         )
+        return VarnaMessage(result, client=self.client)
 
-    async def reply(self, text: str) -> dict[str, Any]:
+    async def reply(self, text: str) -> VarnaMessage:
         """Reply to this message in its chat."""
         return await self.send_text(
             text,

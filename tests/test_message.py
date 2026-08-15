@@ -39,7 +39,12 @@ class FakeClient:
 
     async def send_message(self, chat_id, text, **kwargs):
         self.calls.append((chat_id, text, kwargs))
-        return {'ok': True}
+        return {
+            'message_id': 999,
+            'date': 1600000000,
+            'chat': {'id': chat_id, 'type': 'private'},
+            'text': text,
+        }
 
 
 class TestVarnaMessageParsing:
@@ -196,7 +201,11 @@ class TestVarnaMessageSending:
 
             result = await message.send_text('hola')
 
-            assert result == {'ok': True}
+            assert isinstance(result, VarnaMessage)
+            assert result.message_id == 999
+            assert result.text == 'hola'
+            assert result.chat.id == 111111
+            assert result.client is client
             assert client.calls == [(111111, 'hola', {})]
 
         asyncio.run(run())
@@ -206,8 +215,10 @@ class TestVarnaMessageSending:
             client = FakeClient()
             message = self._message(client)
 
-            await message.reply('hola')
+            result = await message.reply('hola')
 
+            assert isinstance(result, VarnaMessage)
+            assert result.message_id == 999
             assert client.calls == [
                 (111111, 'hola', {'reply_to_message_id': 1234})
             ]
