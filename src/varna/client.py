@@ -19,6 +19,21 @@ DEFAULT_BASE_URL = 'https://api.telegram.org'
 DEFAULT_REQUEST_TIMEOUT = 60.0
 
 
+def _to_jsonable(value: Any) -> Any:
+    """Convert a value into JSON-native data.
+
+    Objects with a ``to_dict`` method (such as the inline keyboard helpers)
+    are serialized recursively.
+    """
+    if hasattr(value, 'to_dict'):
+        return value.to_dict()
+    if isinstance(value, dict):
+        return {key: _to_jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_to_jsonable(item) for item in value]
+    return value
+
+
 class TelegramError(Exception):
     """Raised when the Telegram API returns an error response."""
 
@@ -136,7 +151,9 @@ class VarnaClient:
         """
         url = self._method_url(method)
         filtered = {
-            key: value for key, value in params.items() if value is not None
+            key: _to_jsonable(value)
+            for key, value in params.items()
+            if value is not None
         }
         body = json.dumps(filtered).encode('utf-8')
 
@@ -225,6 +242,29 @@ class VarnaClient:
             message_id=message_id,
             text=text,
             **kwargs,
+        )
+        return response['result']
+
+    async def edit_message_reply_markup(
+        self,
+        *,
+        chat_id: Optional[int] = None,
+        message_id: Optional[int] = None,
+        inline_message_id: Optional[str] = None,
+        reply_markup: Optional[Any] = None,
+    ) -> dict[str, Any]:
+        """Edit only the reply markup of a message.
+
+        Passing ``reply_markup=None`` removes the current inline keyboard.
+
+        See: https://core.telegram.org/bots/api#editmessagereplymarkup
+        """
+        response = await self.api_request(
+            'editMessageReplyMarkup',
+            chat_id=chat_id,
+            message_id=message_id,
+            inline_message_id=inline_message_id,
+            reply_markup=reply_markup,
         )
         return response['result']
 

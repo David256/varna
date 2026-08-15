@@ -70,6 +70,37 @@ class TestApiRequest:
 
         asyncio.run(run())
 
+    def test_serializes_to_dict_objects(self):
+        async def run():
+            class Markup:
+                def to_dict(self):
+                    return {
+                        'inline_keyboard': [
+                            [{'text': 'A', 'callback_data': 'a'}]
+                        ]
+                    }
+
+            client = self._client()
+            client._post = MagicMock(
+                return_value=(200, '{"ok": true, "result": {}}')
+            )
+
+            await client.api_request(
+                'sendMessage',
+                chat_id=1,
+                text='x',
+                reply_markup=Markup(),
+            )
+
+            body = json.loads(client._post.call_args[0][1].decode('utf-8'))
+            assert body['reply_markup'] == {
+                'inline_keyboard': [
+                    [{'text': 'A', 'callback_data': 'a'}]
+                ]
+            }
+
+        asyncio.run(run())
+
     def test_raises_on_telegram_error_response(self):
         async def run():
             client = self._client()

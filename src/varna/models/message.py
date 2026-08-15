@@ -12,6 +12,7 @@ from varna.command import VarnaCommand
 
 from .base import VarnaObject
 from .chat import VarnaChat
+from .keyboard import InlineKeyboardMarkup
 from .user import VarnaUser
 
 
@@ -94,6 +95,7 @@ class VarnaMessage(VarnaObject):
         text: str,
         *,
         reply_to_message_id: Optional[int] = None,
+        reply_markup: Optional[InlineKeyboardMarkup] = None,
     ) -> VarnaMessage:
         """Send a text message to this message's chat.
 
@@ -101,6 +103,7 @@ class VarnaMessage(VarnaObject):
             text: The message text.
             reply_to_message_id: If set, the message is sent as a reply to
                 that message id.
+            reply_markup: Optional inline keyboard to attach to the message.
 
         Returns:
             The sent message as a :class:`VarnaMessage`.
@@ -113,6 +116,8 @@ class VarnaMessage(VarnaObject):
         kwargs: dict[str, Any] = {}
         if reply_to_message_id is not None:
             kwargs['reply_to_message_id'] = reply_to_message_id
+        if reply_markup is not None:
+            kwargs['reply_markup'] = reply_markup
 
         result = await self.client.send_message(
             chat_id=self.chat.id,
@@ -121,11 +126,17 @@ class VarnaMessage(VarnaObject):
         )
         return VarnaMessage(result, client=self.client)
 
-    async def reply(self, text: str) -> VarnaMessage:
+    async def reply(
+        self,
+        text: str,
+        *,
+        reply_markup: Optional[InlineKeyboardMarkup] = None,
+    ) -> VarnaMessage:
         """Reply to this message in its chat."""
         return await self.send_text(
             text,
             reply_to_message_id=self.message_id,
+            reply_markup=reply_markup,
         )
 
     async def delete(self) -> bool:
@@ -173,6 +184,36 @@ class VarnaMessage(VarnaObject):
             message_id=self.message_id,
             text=text,
             **kwargs,
+        )
+        return VarnaMessage(result, client=self.client)
+
+    async def edit_reply_markup(
+        self,
+        reply_markup: Optional[InlineKeyboardMarkup] = None,
+    ) -> VarnaMessage:
+        """Edit only this message's reply markup.
+
+        Passing ``None`` (or omitting the argument) removes the current
+        inline keyboard.
+
+        Args:
+            reply_markup: Optional inline keyboard.
+
+        Returns:
+            The edited message as a :class:`VarnaMessage`.
+
+        Raises:
+            RuntimeError: If this message has no client attached.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot edit reply markup: this VarnaMessage has no client attached'
+            )
+
+        result = await self.client.edit_message_reply_markup(
+            chat_id=self.chat.id,
+            message_id=self.message_id,
+            reply_markup=reply_markup,
         )
         return VarnaMessage(result, client=self.client)
 

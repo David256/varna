@@ -4,7 +4,13 @@ import asyncio
 
 import pytest
 
-from varna.models import VarnaChat, VarnaMessage, VarnaUser
+from varna.models import (
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    VarnaChat,
+    VarnaMessage,
+    VarnaUser,
+)
 
 
 FULL_MESSAGE_JSON = {
@@ -420,5 +426,103 @@ class TestVarnaMessageEditing:
             message = self._photo_message()
             with pytest.raises(RuntimeError, match='no client attached'):
                 await message.edit_caption('nuevo')
+
+        asyncio.run(run())
+
+
+class TestVarnaMessageReplyMarkup:
+    def _message(self, client=None):
+        return VarnaMessage(
+            {
+                'message_id': 55,
+                'date': 1600000000,
+                'chat': {'id': 10, 'type': 'private'},
+                'text': 'original',
+            },
+            client=client,
+        )
+
+    def test_edit_reply_markup_returns_message(self):
+        async def run():
+            calls = []
+
+            class FakeClient:
+                async def edit_message_reply_markup(
+                    self, chat_id, message_id, reply_markup
+                ):
+                    calls.append((chat_id, message_id, reply_markup))
+                    return {
+                        'message_id': 99,
+                        'date': 1600000000,
+                        'chat': {'id': chat_id, 'type': 'private'},
+                        'text': 'original',
+                    }
+
+            message = self._message(FakeClient())
+
+            result = await message.edit_reply_markup()
+
+            assert isinstance(result, VarnaMessage)
+            assert result.message_id == 99
+            assert result.client is message.client
+            assert calls == [(10, 55, None)]
+
+        asyncio.run(run())
+
+    def test_edit_reply_markup_accepts_keyboard(self):
+        async def run():
+            calls = []
+            markup = InlineKeyboardMarkup(
+                [[InlineKeyboardButton('A', callback_data='a')]]
+            )
+
+            class FakeClient:
+                async def edit_message_reply_markup(
+                    self, chat_id, message_id, reply_markup
+                ):
+                    calls.append((chat_id, message_id, reply_markup))
+                    return {
+                        'message_id': 99,
+                        'date': 1600000000,
+                        'chat': {'id': chat_id, 'type': 'private'},
+                        'text': 'original',
+                    }
+
+            message = self._message(FakeClient())
+
+            await message.edit_reply_markup(markup)
+
+            assert calls[0][2] is markup
+
+        asyncio.run(run())
+
+    def test_edit_reply_markup_without_client_raises(self):
+        async def run():
+            message = self._message()
+            with pytest.raises(RuntimeError, match='no client attached'):
+                await message.edit_reply_markup()
+
+        asyncio.run(run())
+
+    def test_send_text_passes_reply_markup(self):
+        async def run():
+            calls = []
+
+            class FakeClient:
+                async def send_message(self, chat_id, text, **kwargs):
+                    calls.append((chat_id, text, kwargs))
+                    return {
+                        'message_id': 999,
+                        'date': 1600000000,
+                        'chat': {'id': chat_id, 'type': 'private'},
+                        'text': text,
+                    }
+
+            message = self._message(FakeClient())
+            markup = InlineKeyboardMarkup()
+
+            await message.send_text('hola', reply_markup=markup)
+
+            assert calls == [(10, 'hola', {'reply_markup': markup})]
 
         asyncio.run(run())

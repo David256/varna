@@ -10,6 +10,13 @@ Reference: https://core.telegram.org/bots/api
 from .base import VarnaObject
 from .callback import VarnaCallback
 from .chat import VarnaChat
+from .keyboard import (
+    InlineKeyboardBuilder,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    button,
+    keyboard,
+)
 from .message import VarnaMessage
 from .update import VarnaUpdate
 from .user import VarnaUser
@@ -21,4 +28,9 @@ __all__ = [
     'VarnaMessage',
     'VarnaCallback',
     'VarnaUpdate',
+    'InlineKeyboardButton',
+    'InlineKeyboardMarkup',
+    'InlineKeyboardBuilder',
+    'button',
+    'keyboard',
 ]
