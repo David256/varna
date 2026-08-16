@@ -36,6 +36,7 @@ class EventType(enum.Enum):
     PRE_CHECKOUT_QUERY = 'PRE_CHECKOUT_QUERY'
     CALLBACK_QUERY = 'CALLBACK_QUERY'
     PHOTO = 'PHOTO'
+    DOCUMENT = 'DOCUMENT'
     VIDEO = 'VIDEO'
     AUDIO = 'AUDIO'
     VOICE = 'VOICE'
@@ -62,6 +63,7 @@ class EventListener:
             EventType.REFUNDED_PAYMENT: {},
             EventType.PRE_CHECKOUT_QUERY: {},
             EventType.PHOTO: {},
+            EventType.DOCUMENT: {},
             EventType.VIDEO: {},
             EventType.CALLBACK_QUERY: {},
             EventType.AUDIO: {},

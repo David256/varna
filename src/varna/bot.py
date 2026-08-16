@@ -79,6 +79,7 @@ class VarnaBot:
 
         media_types = (
             ('photo', EventType.PHOTO),
+            ('document', EventType.DOCUMENT),
             ('video', EventType.VIDEO),
             ('audio', EventType.AUDIO),
             ('voice', EventType.VOICE),

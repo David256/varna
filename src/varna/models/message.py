@@ -13,6 +13,7 @@ from varna.command import VarnaCommand
 from .base import VarnaObject
 from .chat import VarnaChat
 from .chat_action import VarnaChatAction
+from .document import VarnaDocument
 from .keyboard import InlineKeyboardMarkup
 from .message_entity import VarnaMessageEntities
 from .photo import VarnaPhotoSize
@@ -78,6 +79,9 @@ class VarnaMessage(VarnaObject):
         # be downloaded.
         self.photo: Optional[list[VarnaPhotoSize]] = self._build_photo()
 
+        # Document messages carry a single VarnaDocument.
+        self.document: Optional[VarnaDocument] = self._build_document()
+
         # Helper bound to this chat that can broadcast chat actions.
         self.action: VarnaChatAction = VarnaChatAction(
             self.chat.id,
@@ -91,10 +95,22 @@ class VarnaMessage(VarnaObject):
             return None
         return [VarnaPhotoSize(item, client=self.client) for item in payload]
 
+    def _build_document(self) -> Optional[VarnaDocument]:
+        """Build a VarnaDocument from the raw ``document`` field."""
+        payload = self._raw.get('document')
+        if not payload:
+            return None
+        return VarnaDocument(payload, client=self.client)
+
     @property
     def is_photo(self) -> bool:
         """True if this message contains a photo."""
         return bool(self.photo)
+
+    @property
+    def is_document(self) -> bool:
+        """True if this message contains a document."""
+        return self.document is not None
 
     @property
     def largest_photo(self) -> Optional[VarnaPhotoSize]:
@@ -208,6 +224,54 @@ class VarnaMessage(VarnaObject):
             raise TypeError('cannot download photo: this message has no photo')
 
         return await photo.download()
+
+    async def send_document(self, document: Any, **kwargs: Any) -> VarnaMessage:
+        """Send a document to this message's chat.
+
+        Args:
+            document: A ``file_id``, an HTTP URL, or an :class:`InputFile`.
+            **kwargs: Extra parameters forwarded to
+                :meth:`VarnaClient.send_document`.
+
+        Returns:
+            The sent message as a :class:`VarnaMessage`.
+
+        Raises:
+            RuntimeError: If this message has no client attached.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot send a document: this VarnaMessage has no client attached'
+            )
+
+        result = await self.client.send_document(
+            chat_id=self.chat.id,
+            document=document,
+            **kwargs,
+        )
+        return VarnaMessage(result, client=self.client)
+
+    async def reply_document(
+        self,
+        document: Any,
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Reply with a document to this message in its chat."""
+        kwargs.setdefault('reply_parameters', {'message_id': self.message_id})
+        return await self.send_document(document, **kwargs)
+
+    async def download_document(self) -> bytes:
+        """Download this message's document as ``bytes``.
+
+        Raises:
+            TypeError: If this message does not contain a document.
+        """
+        if self.document is None:
+            raise TypeError(
+                'cannot download document: this message has no document'
+            )
+
+        return await self.document.download()
 
     async def delete(self) -> bool:
         """Delete this message.

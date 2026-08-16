@@ -35,6 +35,7 @@ Available convenience methods include:
 
 - `send_message`
 - `send_photo`
+- `send_document`
 - `send_chat_action`
 - `answer_callback_query`
 - `answer_inline_query`
@@ -78,6 +79,18 @@ contents = await client.download_file(file['file_path'])
 `InputFile` wraps a filesystem path, raw `bytes`, or a binary file-like
 object and exposes the `filename` and `content_type` sent to Telegram.
 
+`send_document` works the same way for general files and also accepts a
+`thumbnail`:
+
+```python
+await client.send_document(
+    chat_id=123,
+    document=InputFile('/tmp/report.pdf'),
+    thumbnail=InputFile('/tmp/cover.jpg'),
+    caption='Monthly report',
+)
+```
+
 ## Models
 
 Every model wraps the raw JSON dictionary returned by the API and exposes its
@@ -95,6 +108,7 @@ fields as attributes.
 - `VarnaChatAction`
 - `VarnaPhotoSize`
 - `VarnaFile`
+- `VarnaDocument`
 
 Models such as `VarnaMessage`, `VarnaCallbackQuery` and `VarnaInlineQuery`
 also expose outbound helpers (`.reply`, `.answer`, etc.) when a client is
@@ -121,6 +135,23 @@ result of `getFile`) exposes `file_id`, `file_unique_id`, `file_size`,
 
 `VarnaMessage` also provides `send_photo()` and `reply_photo()` when a client
 is attached.
+
+### Documents
+
+Document messages expose `message.document` as a `VarnaDocument` and
+`message.is_document` as a boolean.
+
+```python
+if message.is_document:
+    print(message.document.file_name)
+    print(message.document.mime_type)
+    contents = await message.download_document()
+```
+
+`VarnaDocument` exposes `file_id`, `file_unique_id`, `thumbnail`,
+`file_name`, `mime_type` and `file_size`, plus `get_file()` and
+`download()`. `VarnaMessage` also provides `send_document()`,
+`reply_document()` and `download_document()` when a client is attached.
 
 ### Message entities
 
