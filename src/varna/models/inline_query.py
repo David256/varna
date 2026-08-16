@@ -52,12 +52,12 @@ class VarnaInlineQuery(VarnaObject):
 
     async def answer(
         self,
-        results: list[Any],
+        results: list[InlineQueryResult],
         *,
         cache_time: Optional[int] = None,
         is_personal: Optional[bool] = None,
         next_offset: Optional[str] = None,
-        button: Optional[Any] = None,
+        button: Optional[InlineQueryResultsButton] = None,
     ) -> bool:
         """Answer this inline query.
 

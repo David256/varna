@@ -5,10 +5,11 @@ See: https://core.telegram.org/bots/api#message
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Optional, Union
 
 from varna.client import VarnaClient
 from varna.command import VarnaCommand
+from varna.input_file import InputFile
 
 from .animation import VarnaAnimation
 from .audio import VarnaAudio
@@ -58,9 +59,9 @@ class VarnaMessage(VarnaObject):
 
         # Optional fields.
         self.text: Optional[str] = data.get('text')
-        self.entities: list[dict[str, Any] | Any] = data.get('entities', [])
+        self.entities: list[dict[str, Any]] = data.get('entities', [])
         self.caption: Optional[str] = data.get('caption')
-        self.caption_entities: list[dict[str, Any] | Any] = data.get(
+        self.caption_entities: list[dict[str, Any]] = data.get(
             'caption_entities', []
         )
         self.media_group_id: Optional[str] = data.get('media_group_id')
@@ -246,7 +247,11 @@ class VarnaMessage(VarnaObject):
             reply_markup=reply_markup,
         )
 
-    async def send_photo(self, photo: Any, **kwargs: Any) -> VarnaMessage:
+    async def send_photo(
+        self,
+        photo: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
         """Send a photo to this message's chat.
 
         Args:
@@ -272,7 +277,11 @@ class VarnaMessage(VarnaObject):
         )
         return VarnaMessage(result, client=self.client)
 
-    async def reply_photo(self, photo: Any, **kwargs: Any) -> VarnaMessage:
+    async def reply_photo(
+        self,
+        photo: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
         """Reply with a photo to this message in its chat."""
         kwargs.setdefault('reply_parameters', {'message_id': self.message_id})
         return await self.send_photo(photo, **kwargs)
@@ -289,7 +298,11 @@ class VarnaMessage(VarnaObject):
 
         return await photo.download()
 
-    async def send_document(self, document: Any, **kwargs: Any) -> VarnaMessage:
+    async def send_document(
+        self,
+        document: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
         """Send a document to this message's chat.
 
         Args:
@@ -317,7 +330,7 @@ class VarnaMessage(VarnaObject):
 
     async def reply_document(
         self,
-        document: Any,
+        document: Union[str, InputFile],
         **kwargs: Any,
     ) -> VarnaMessage:
         """Reply with a document to this message in its chat."""
@@ -337,7 +350,11 @@ class VarnaMessage(VarnaObject):
 
         return await self.document.download()
 
-    async def send_audio(self, audio: Any, **kwargs: Any) -> VarnaMessage:
+    async def send_audio(
+        self,
+        audio: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
         """Send an audio file to this message's chat.
 
         Args:
@@ -363,7 +380,11 @@ class VarnaMessage(VarnaObject):
         )
         return VarnaMessage(result, client=self.client)
 
-    async def reply_audio(self, audio: Any, **kwargs: Any) -> VarnaMessage:
+    async def reply_audio(
+        self,
+        audio: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
         """Reply with an audio file to this message in its chat."""
         kwargs.setdefault('reply_parameters', {'message_id': self.message_id})
         return await self.send_audio(audio, **kwargs)
@@ -379,7 +400,11 @@ class VarnaMessage(VarnaObject):
 
         return await self.audio.download()
 
-    async def send_video(self, video: Any, **kwargs: Any) -> VarnaMessage:
+    async def send_video(
+        self,
+        video: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
         """Send a video to this message's chat.
 
         Args:
@@ -405,7 +430,11 @@ class VarnaMessage(VarnaObject):
         )
         return VarnaMessage(result, client=self.client)
 
-    async def reply_video(self, video: Any, **kwargs: Any) -> VarnaMessage:
+    async def reply_video(
+        self,
+        video: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
         """Reply with a video to this message in its chat."""
         kwargs.setdefault('reply_parameters', {'message_id': self.message_id})
         return await self.send_video(video, **kwargs)
@@ -421,7 +450,11 @@ class VarnaMessage(VarnaObject):
 
         return await self.video.download()
 
-    async def send_voice(self, voice: Any, **kwargs: Any) -> VarnaMessage:
+    async def send_voice(
+        self,
+        voice: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
         """Send a voice note to this message's chat.
 
         Args:
@@ -447,7 +480,11 @@ class VarnaMessage(VarnaObject):
         )
         return VarnaMessage(result, client=self.client)
 
-    async def reply_voice(self, voice: Any, **kwargs: Any) -> VarnaMessage:
+    async def reply_voice(
+        self,
+        voice: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
         """Reply with a voice note to this message in its chat."""
         kwargs.setdefault('reply_parameters', {'message_id': self.message_id})
         return await self.send_voice(voice, **kwargs)
@@ -465,7 +502,7 @@ class VarnaMessage(VarnaObject):
 
     async def send_animation(
         self,
-        animation: Any,
+        animation: Union[str, InputFile],
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send an animation (GIF) to this message's chat.
@@ -495,7 +532,7 @@ class VarnaMessage(VarnaObject):
 
     async def reply_animation(
         self,
-        animation: Any,
+        animation: Union[str, InputFile],
         **kwargs: Any,
     ) -> VarnaMessage:
         """Reply with an animation (GIF) to this message in its chat."""

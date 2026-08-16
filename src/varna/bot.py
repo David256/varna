@@ -9,6 +9,8 @@ from varna.client import TelegramError, VarnaClient
 from varna.event import EventListener, EventType
 from varna.log import logger
 from varna.models import (
+    VarnaBotCommand,
+    VarnaBotCommandScope,
     VarnaCallbackQuery,
     VarnaChatJoinRequest,
     VarnaInlineQuery,
@@ -158,9 +160,9 @@ class VarnaBot:
 
     async def set_my_commands(
         self,
-        commands: list[Any],
+        commands: list[VarnaBotCommand],
         *,
-        scope: Optional[Any] = None,
+        scope: Optional[VarnaBotCommandScope] = None,
         language_code: Optional[str] = None,
     ) -> bool:
         """Set the bot's command menu, globally or for a scope.
@@ -176,7 +178,7 @@ class VarnaBot:
     async def delete_my_commands(
         self,
         *,
-        scope: Optional[Any] = None,
+        scope: Optional[VarnaBotCommandScope] = None,
         language_code: Optional[str] = None,
     ) -> bool:
         """Delete the bot's command menu for a scope and language.
@@ -191,7 +193,7 @@ class VarnaBot:
     async def get_my_commands(
         self,
         *,
-        scope: Optional[Any] = None,
+        scope: Optional[VarnaBotCommandScope] = None,
         language_code: Optional[str] = None,
     ) -> list[dict[str, Any]]:
         """Return the bot's command menu for a scope and language.
