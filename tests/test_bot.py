@@ -170,7 +170,18 @@ class TestEventTypes:
             (make_message('hola'), [EventType.TEXT]),
             (make_message('#hola'), [EventType.HASHTAG]),
             (make_message(photo=[{'file_id': 'x'}]), [EventType.PHOTO]),
-            (make_message(video=[{'file_id': 'x'}]), [EventType.VIDEO]),
+            (
+                make_message(
+                    video={
+                        'file_id': 'x',
+                        'file_unique_id': 'u',
+                        'width': 1280,
+                        'height': 720,
+                        'duration': 10,
+                    }
+                ),
+                [EventType.VIDEO],
+            ),
             (
                 make_message(
                     audio={

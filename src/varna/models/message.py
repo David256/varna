@@ -19,6 +19,7 @@ from .keyboard import InlineKeyboardMarkup
 from .message_entity import VarnaMessageEntities
 from .photo import VarnaPhotoSize
 from .user import VarnaUser
+from .video import VarnaVideo
 
 
 class VarnaMessage(VarnaObject):
@@ -86,6 +87,9 @@ class VarnaMessage(VarnaObject):
         # Audio messages carry a single VarnaAudio.
         self.audio: Optional[VarnaAudio] = self._build_audio()
 
+        # Video messages carry a single VarnaVideo.
+        self.video: Optional[VarnaVideo] = self._build_video()
+
         # Helper bound to this chat that can broadcast chat actions.
         self.action: VarnaChatAction = VarnaChatAction(
             self.chat.id,
@@ -113,6 +117,13 @@ class VarnaMessage(VarnaObject):
             return None
         return VarnaAudio(payload, client=self.client)
 
+    def _build_video(self) -> Optional[VarnaVideo]:
+        """Build a VarnaVideo from the raw ``video`` field."""
+        payload = self._raw.get('video')
+        if not payload:
+            return None
+        return VarnaVideo(payload, client=self.client)
+
     @property
     def is_photo(self) -> bool:
         """True if this message contains a photo."""
@@ -127,6 +138,11 @@ class VarnaMessage(VarnaObject):
     def is_audio(self) -> bool:
         """True if this message contains an audio file."""
         return self.audio is not None
+
+    @property
+    def is_video(self) -> bool:
+        """True if this message contains a video."""
+        return self.video is not None
 
     @property
     def largest_photo(self) -> Optional[VarnaPhotoSize]:
@@ -330,6 +346,48 @@ class VarnaMessage(VarnaObject):
             raise TypeError('cannot download audio: this message has no audio')
 
         return await self.audio.download()
+
+    async def send_video(self, video: Any, **kwargs: Any) -> VarnaMessage:
+        """Send a video to this message's chat.
+
+        Args:
+            video: A ``file_id``, an HTTP URL, or an :class:`InputFile`.
+            **kwargs: Extra parameters forwarded to
+                :meth:`VarnaClient.send_video`.
+
+        Returns:
+            The sent message as a :class:`VarnaMessage`.
+
+        Raises:
+            RuntimeError: If this message has no client attached.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot send a video: this VarnaMessage has no client attached'
+            )
+
+        result = await self.client.send_video(
+            chat_id=self.chat.id,
+            video=video,
+            **kwargs,
+        )
+        return VarnaMessage(result, client=self.client)
+
+    async def reply_video(self, video: Any, **kwargs: Any) -> VarnaMessage:
+        """Reply with a video to this message in its chat."""
+        kwargs.setdefault('reply_parameters', {'message_id': self.message_id})
+        return await self.send_video(video, **kwargs)
+
+    async def download_video(self) -> bytes:
+        """Download this message's video file as ``bytes``.
+
+        Raises:
+            TypeError: If this message does not contain a video.
+        """
+        if self.video is None:
+            raise TypeError('cannot download video: this message has no video')
+
+        return await self.video.download()
 
     async def delete(self) -> bool:
         """Delete this message.

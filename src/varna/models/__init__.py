@@ -53,6 +53,7 @@ from .message_entity import VarnaMessageEntities, VarnaMessageEntity
 from .photo import VarnaPhotoSize
 from .update import VarnaUpdate
 from .user import VarnaUser
+from .video import VarnaVideo
 
 __all__ = [
     'VarnaAudio',
@@ -71,6 +72,7 @@ __all__ = [
     'VarnaFile',
     'VarnaPhotoSize',
     'VarnaUpdate',
+    'VarnaVideo',
     'VarnaInlineQuery',
     'InlineQueryResult',
     'InlineQueryResultArticle',

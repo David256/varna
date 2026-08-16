@@ -37,6 +37,7 @@ Available convenience methods include:
 - `send_photo`
 - `send_document`
 - `send_audio`
+- `send_video`
 - `send_chat_action`
 - `answer_callback_query`
 - `answer_inline_query`
@@ -108,6 +109,20 @@ await client.send_audio(
 )
 ```
 
+`send_video` sends video files and accepts `duration`, `width`, `height`,
+`thumbnail`, `cover`, `start_timestamp`, `supports_streaming`,
+`has_spoiler` and the common caption/notification options:
+
+```python
+await client.send_video(
+    chat_id=123,
+    video=InputFile('/tmp/movie.mp4'),
+    thumbnail=InputFile('/tmp/cover.jpg'),
+    caption='Trailer',
+    supports_streaming=True,
+)
+```
+
 ### Bot command menu
 
 Use `set_my_commands` to define the commands shown in the bot's menu. The
@@ -157,6 +172,7 @@ fields as attributes.
 - `VarnaFile`
 - `VarnaDocument`
 - `VarnaAudio`
+- `VarnaVideo`
 - `VarnaBotCommand`
 - `VarnaBotCommandScope`
 
@@ -218,6 +234,23 @@ if message.is_audio:
 `title`, `file_name`, `mime_type`, `file_size` and `thumbnail`, plus
 `get_file()` and `download()`. `VarnaMessage` also provides `send_audio()`,
 `reply_audio()` and `download_audio()` when a client is attached.
+
+### Videos
+
+Video messages expose `message.video` as a `VarnaVideo` and
+`message.is_video` as a boolean.
+
+```python
+if message.is_video:
+    print(message.video.width, message.video.height, message.video.duration)
+    contents = await message.download_video()
+```
+
+`VarnaVideo` exposes `file_id`, `file_unique_id`, `width`, `height`,
+`duration`, `thumbnail`, `cover`, `start_timestamp`, `file_name`,
+`mime_type` and `file_size`, plus `get_file()` and `download()`.
+`VarnaMessage` also provides `send_video()`, `reply_video()` and
+`download_video()` when a client is attached.
 
 ### Message entities
 
