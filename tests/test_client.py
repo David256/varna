@@ -276,6 +276,42 @@ class TestAnswerCallbackQuery:
         asyncio.run(run())
 
 
+class TestChatJoinRequest:
+    def test_approve_chat_join_request_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={'ok': True, 'result': True}
+            )
+
+            result = await client.approve_chat_join_request(-100, 42)
+
+            assert result is True
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': -100,
+                'user_id': 42,
+            }
+
+        asyncio.run(run())
+
+    def test_decline_chat_join_request_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={'ok': True, 'result': True}
+            )
+
+            result = await client.decline_chat_join_request(-100, 42)
+
+            assert result is True
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': -100,
+                'user_id': 42,
+            }
+
+        asyncio.run(run())
+
+
 class TestEditMessage:
     def test_edit_message_text_forwards_params(self):
         async def run():

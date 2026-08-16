@@ -37,6 +37,8 @@ Available convenience methods include:
 - `send_chat_action`
 - `answer_callback_query`
 - `answer_inline_query`
+- `approve_chat_join_request`
+- `decline_chat_join_request`
 - `edit_message_text`
 - `edit_message_reply_markup`
 - `edit_message_caption`
@@ -55,6 +57,7 @@ fields as attributes.
 - `VarnaUser`
 - `VarnaCallbackQuery`
 - `VarnaInlineQuery`
+- `VarnaChatJoinRequest`
 - `VarnaChatAction`
 
 Models such as `VarnaMessage`, `VarnaCallbackQuery` and `VarnaInlineQuery`

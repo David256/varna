@@ -10,6 +10,7 @@ from varna.event import EventListener, EventType
 from varna.log import logger
 from varna.models import (
     VarnaCallbackQuery,
+    VarnaChatJoinRequest,
     VarnaInlineQuery,
     VarnaMessage,
     VarnaUpdate,
@@ -127,6 +128,16 @@ class VarnaBot:
         ).values():
             await handler(inline_query)
 
+    async def process_chat_join_request(
+        self,
+        chat_join_request: VarnaChatJoinRequest,
+    ) -> None:
+        """Dispatch a chat join request to every matching listener."""
+        for handler in self.event_listener.listeners.get(
+            EventType.CHAT_JOIN_REQUEST, {}
+        ).values():
+            await handler(chat_join_request)
+
     async def process_update(self, raw_update: dict) -> None:
         """Build a :class:`VarnaUpdate` and dispatch its contents."""
         update = VarnaUpdate(raw_update, client=self.client)
@@ -136,6 +147,8 @@ class VarnaBot:
             await self.process_callback_query(update.callback_query)
         if update.inline_query is not None:
             await self.process_inline_query(update.inline_query)
+        if update.chat_join_request is not None:
+            await self.process_chat_join_request(update.chat_join_request)
 
     # ------------------------------------------------------------------ #
     # Polling                                                             #

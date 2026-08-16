@@ -4,7 +4,13 @@ import asyncio
 
 import pytest
 
-from varna.models import VarnaCallbackQuery, VarnaChat, VarnaUpdate, VarnaUser
+from varna.models import (
+    VarnaCallbackQuery,
+    VarnaChat,
+    VarnaChatJoinRequest,
+    VarnaUpdate,
+    VarnaUser,
+)
 
 
 FULL_USER_JSON = {
@@ -290,6 +296,25 @@ class TestVarnaUpdate:
         assert update.callback_query.data == 'go'
         assert update.messages() == []
 
+    def test_parses_chat_join_request(self):
+        update = VarnaUpdate(
+            {
+                'update_id': 12,
+                'chat_join_request': {
+                    'chat': {'id': -100123, 'type': 'supergroup', 'title': 'Devs'},
+                    'from': {'id': 42, 'first_name': 'Ada'},
+                    'user_chat_id': 999,
+                    'date': 1600000000,
+                },
+            }
+        )
+
+        assert update.chat_join_request is not None
+        assert update.chat_join_request.chat.id == -100123
+        assert update.chat_join_request.from_user.id == 42
+        assert update.chat_join_request.user_chat_id == 999
+        assert update.messages() == []
+
 
 class TestVarnaCallbackQuery:
     def test_parses_full_callback_query(self):
@@ -537,5 +562,166 @@ class TestVarnaCallbackQuery:
 
             with pytest.raises(RuntimeError, match='no message'):
                 await callback_query.remove()
+
+        asyncio.run(run())
+
+
+class TestVarnaChatJoinRequest:
+    def test_parses_full_chat_join_request(self):
+        chat_join_request = VarnaChatJoinRequest(
+            {
+                'chat': {'id': -100123, 'type': 'supergroup', 'title': 'Devs'},
+                'from': {'id': 42, 'is_bot': False, 'first_name': 'Ada'},
+                'user_chat_id': 999,
+                'date': 1600000000,
+                'bio': 'hello',
+                'invite_link': {
+                    'invite_link': 'https://t.me/+abc',
+                    'creator': {'id': 1, 'first_name': 'Admin'},
+                    'creates_join_request': True,
+                    'is_primary': True,
+                    'is_revoked': False,
+                },
+            }
+        )
+
+        assert chat_join_request.chat.id == -100123
+        assert chat_join_request.chat.title == 'Devs'
+        assert chat_join_request.from_user.id == 42
+        assert chat_join_request.user_chat_id == 999
+        assert chat_join_request.date == 1600000000
+        assert chat_join_request.bio == 'hello'
+        assert chat_join_request.invite_link == {
+            'invite_link': 'https://t.me/+abc',
+            'creator': {'id': 1, 'first_name': 'Admin'},
+            'creates_join_request': True,
+            'is_primary': True,
+            'is_revoked': False,
+        }
+
+    def test_parses_minimal_chat_join_request(self):
+        chat_join_request = VarnaChatJoinRequest(
+            {
+                'chat': {'id': -100123, 'type': 'group', 'title': 'Devs'},
+                'from': {'id': 42, 'first_name': 'Ada'},
+                'user_chat_id': 999,
+                'date': 1600000000,
+            }
+        )
+
+        assert chat_join_request.bio is None
+        assert chat_join_request.invite_link is None
+
+    def test_chat_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaChatJoinRequest(
+                {
+                    'from': {'id': 42, 'first_name': 'Ada'},
+                    'user_chat_id': 999,
+                    'date': 1600000000,
+                }
+            )
+
+    def test_from_user_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaChatJoinRequest(
+                {
+                    'chat': {'id': -100123, 'type': 'group', 'title': 'Devs'},
+                    'user_chat_id': 999,
+                    'date': 1600000000,
+                }
+            )
+
+    def test_user_chat_id_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaChatJoinRequest(
+                {
+                    'chat': {'id': -100123, 'type': 'group', 'title': 'Devs'},
+                    'from': {'id': 42, 'first_name': 'Ada'},
+                    'date': 1600000000,
+                }
+            )
+
+    def test_approve_calls_client(self):
+        async def run():
+            calls = []
+
+            class FakeClient:
+                async def approve_chat_join_request(self, **kwargs):
+                    calls.append(kwargs)
+                    return True
+
+            chat_join_request = VarnaChatJoinRequest(
+                {
+                    'chat': {'id': -100123, 'type': 'group', 'title': 'Devs'},
+                    'from': {'id': 42, 'first_name': 'Ada'},
+                    'user_chat_id': 999,
+                    'date': 1600000000,
+                },
+                client=FakeClient(),
+            )
+
+            result = await chat_join_request.approve()
+
+            assert result is True
+            assert calls == [{'chat_id': -100123, 'user_id': 42}]
+
+        asyncio.run(run())
+
+    def test_decline_calls_client(self):
+        async def run():
+            calls = []
+
+            class FakeClient:
+                async def decline_chat_join_request(self, **kwargs):
+                    calls.append(kwargs)
+                    return True
+
+            chat_join_request = VarnaChatJoinRequest(
+                {
+                    'chat': {'id': -100123, 'type': 'group', 'title': 'Devs'},
+                    'from': {'id': 42, 'first_name': 'Ada'},
+                    'user_chat_id': 999,
+                    'date': 1600000000,
+                },
+                client=FakeClient(),
+            )
+
+            result = await chat_join_request.decline()
+
+            assert result is True
+            assert calls == [{'chat_id': -100123, 'user_id': 42}]
+
+        asyncio.run(run())
+
+    def test_approve_without_client_raises(self):
+        async def run():
+            chat_join_request = VarnaChatJoinRequest(
+                {
+                    'chat': {'id': -100123, 'type': 'group', 'title': 'Devs'},
+                    'from': {'id': 42, 'first_name': 'Ada'},
+                    'user_chat_id': 999,
+                    'date': 1600000000,
+                }
+            )
+
+            with pytest.raises(RuntimeError, match='no client'):
+                await chat_join_request.approve()
+
+        asyncio.run(run())
+
+    def test_decline_without_client_raises(self):
+        async def run():
+            chat_join_request = VarnaChatJoinRequest(
+                {
+                    'chat': {'id': -100123, 'type': 'group', 'title': 'Devs'},
+                    'from': {'id': 42, 'first_name': 'Ada'},
+                    'user_chat_id': 999,
+                    'date': 1600000000,
+                }
+            )
+
+            with pytest.raises(RuntimeError, match='no client'):
+                await chat_join_request.decline()
 
         asyncio.run(run())

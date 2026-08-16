@@ -268,6 +268,38 @@ class VarnaClient:
         )
         return response['result']
 
+    async def approve_chat_join_request(
+        self,
+        chat_id: int,
+        user_id: int,
+    ) -> bool:
+        """Approve a chat join request.
+
+        See: https://core.telegram.org/bots/api#approvechatjoinrequest
+        """
+        response = await self.api_request(
+            'approveChatJoinRequest',
+            chat_id=chat_id,
+            user_id=user_id,
+        )
+        return response['result']
+
+    async def decline_chat_join_request(
+        self,
+        chat_id: int,
+        user_id: int,
+    ) -> bool:
+        """Decline a chat join request.
+
+        See: https://core.telegram.org/bots/api#declinechatjoinrequest
+        """
+        response = await self.api_request(
+            'declineChatJoinRequest',
+            chat_id=chat_id,
+            user_id=user_id,
+        )
+        return response['result']
+
     async def edit_message_text(
         self,
         chat_id: int,

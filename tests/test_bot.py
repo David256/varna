@@ -253,6 +253,37 @@ class TestProcessUpdate:
 
         asyncio.run(main())
 
+    def test_dispatches_chat_join_request(self):
+        async def main():
+            received = []
+
+            class Listener:
+                def __init__(self, varna):
+                    self.varna = varna
+
+                @EventHandler(EventType.CHAT_JOIN_REQUEST)
+                async def on_chat_join_request(self, chat_join_request):
+                    received.append(chat_join_request.from_user.id)
+
+            bot = VarnaBot(token='TOKEN')
+            bot.add_listener(Listener)
+
+            await bot.process_update(
+                {
+                    'update_id': 3,
+                    'chat_join_request': {
+                        'chat': {'id': -100123, 'type': 'supergroup', 'title': 'Devs'},
+                        'from': {'id': 42, 'first_name': 'Ada'},
+                        'user_chat_id': 999,
+                        'date': 1600000000,
+                    },
+                }
+            )
+
+            assert received == [42]
+
+        asyncio.run(main())
+
 
 class TestRun:
     def test_run_polls_and_advances_offset(self):

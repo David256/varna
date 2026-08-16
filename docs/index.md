@@ -10,7 +10,8 @@ that dispatches Telegram updates to decorated methods.
 - Asynchronous, standard-library-only HTTP client.
 - Listener classes registered with `@EventHandler`.
 - Built-in filters such as `@FilterForCommand`.
-- Models for messages, chats, users, callback queries and inline queries.
+- Models for messages, chats, users, callback queries, inline queries and
+  chat join requests.
 - Inline keyboard and inline query result helpers.
 - Offline-friendly models that can be parsed without touching the network.
 

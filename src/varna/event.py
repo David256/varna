@@ -1,14 +1,26 @@
 import enum
 from typing import TYPE_CHECKING, Any, Callable, Coroutine, Type, Union
 
-from varna.models import VarnaCallbackQuery, VarnaInlineQuery, VarnaMessage
+from varna.models import (
+    VarnaCallbackQuery,
+    VarnaChatJoinRequest,
+    VarnaInlineQuery,
+    VarnaMessage,
+)
 
 if TYPE_CHECKING:
     from varna.bot import VarnaBot
 
 
 EventHandlerMethodType = Callable[
-    [Union[VarnaMessage, VarnaCallbackQuery, VarnaInlineQuery]],
+    [
+        Union[
+            VarnaMessage,
+            VarnaCallbackQuery,
+            VarnaInlineQuery,
+            VarnaChatJoinRequest,
+        ]
+    ],
     Coroutine[Any, Any, None],
 ]
 
@@ -32,6 +44,7 @@ class EventType(enum.Enum):
     NEW_CHAT_MEMBERS = 'NEW_CHAT_MEMBERS'
     INLINE_QUERY = 'INLINE_QUERY'
     CHOSEN_INLINE_RESULT = 'CHOSEN_INLINE_RESULT'
+    CHAT_JOIN_REQUEST = 'CHAT_JOIN_REQUEST'
 
 
 class EventListener:
@@ -57,7 +70,8 @@ class EventListener:
             EventType.DICE: {},
             EventType.NEW_CHAT_MEMBERS: {},
             EventType.INLINE_QUERY: {},
-            EventType.CHOSEN_INLINE_RESULT: {}
+            EventType.CHOSEN_INLINE_RESULT: {},
+            EventType.CHAT_JOIN_REQUEST: {}
         }
 
     def register_listener(self, cls: Type[Any]) -> None:

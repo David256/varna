@@ -11,6 +11,7 @@ from .base import VarnaObject
 from .callback_query import VarnaCallbackQuery
 from .chat import VarnaChat
 from .chat_action import VarnaChatAction
+from .chat_join_request import VarnaChatJoinRequest
 from .inline_query import (
     InlineQueryResult,
     InlineQueryResultArticle,
@@ -54,6 +55,7 @@ __all__ = [
     'VarnaChatAction',
     'VarnaMessage',
     'VarnaCallbackQuery',
+    'VarnaChatJoinRequest',
     'VarnaUpdate',
     'VarnaInlineQuery',
     'InlineQueryResult',

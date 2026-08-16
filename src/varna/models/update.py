@@ -9,6 +9,7 @@ from varna.client import VarnaClient
 
 from .base import VarnaObject
 from .callback_query import VarnaCallbackQuery
+from .chat_join_request import VarnaChatJoinRequest
 from .inline_query import VarnaInlineQuery
 from .message import VarnaMessage
 
@@ -39,6 +40,9 @@ class VarnaUpdate(VarnaObject):
         )
         self.callback_query: Optional[VarnaCallbackQuery] = self._build_callback_query()
         self.inline_query: Optional[VarnaInlineQuery] = self._build_inline_query()
+        self.chat_join_request: Optional[VarnaChatJoinRequest] = (
+            self._build_chat_join_request()
+        )
 
     def _build_message(self, key: str) -> Optional[VarnaMessage]:
         payload = self._raw.get(key)
@@ -57,6 +61,12 @@ class VarnaUpdate(VarnaObject):
         if payload is None:
             return None
         return VarnaInlineQuery(payload, client=self.client)
+
+    def _build_chat_join_request(self) -> Optional[VarnaChatJoinRequest]:
+        payload = self._raw.get('chat_join_request')
+        if payload is None:
+            return None
+        return VarnaChatJoinRequest(payload, client=self.client)
 
     def messages(self) -> list[VarnaMessage]:
         """Return every message carried by this update."""
