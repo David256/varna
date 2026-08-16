@@ -49,6 +49,7 @@ from varna.models import (
     VarnaUpdate,
     VarnaUser,
     VarnaVideo,
+    VarnaVoice,
     button,
     keyboard,
 )
@@ -70,6 +71,7 @@ __all__ = [
     'VarnaPhotoSize',
     'VarnaUpdate',
     'VarnaVideo',
+    'VarnaVoice',
     'VarnaInlineQuery',
     'InlineQueryResult',
     'InlineQueryResultArticle',

@@ -192,7 +192,16 @@ class TestEventTypes:
                 ),
                 [EventType.AUDIO],
             ),
-            (make_message(voice=[{'file_id': 'x'}]), [EventType.VOICE]),
+            (
+                make_message(
+                    voice={
+                        'file_id': 'x',
+                        'file_unique_id': 'u',
+                        'duration': 5,
+                    }
+                ),
+                [EventType.VOICE],
+            ),
             (make_message(sticker={'file_id': 'x'}), [EventType.STICKER]),
             (make_message(dice={'emoji': '🎲'}), [EventType.DICE]),
             (

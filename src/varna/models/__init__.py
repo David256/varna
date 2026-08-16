@@ -54,6 +54,7 @@ from .photo import VarnaPhotoSize
 from .update import VarnaUpdate
 from .user import VarnaUser
 from .video import VarnaVideo
+from .voice import VarnaVoice
 
 __all__ = [
     'VarnaAudio',
@@ -73,6 +74,7 @@ __all__ = [
     'VarnaPhotoSize',
     'VarnaUpdate',
     'VarnaVideo',
+    'VarnaVoice',
     'VarnaInlineQuery',
     'InlineQueryResult',
     'InlineQueryResultArticle',

@@ -38,6 +38,7 @@ Available convenience methods include:
 - `send_document`
 - `send_audio`
 - `send_video`
+- `send_voice`
 - `send_chat_action`
 - `answer_callback_query`
 - `answer_inline_query`
@@ -123,6 +124,17 @@ await client.send_video(
 )
 ```
 
+`send_voice` sends voice notes and accepts `duration` plus the common
+caption/notification options:
+
+```python
+await client.send_voice(
+    chat_id=123,
+    voice=InputFile('/tmp/note.ogg'),
+    duration=12,
+)
+```
+
 ### Bot command menu
 
 Use `set_my_commands` to define the commands shown in the bot's menu. The
@@ -173,6 +185,7 @@ fields as attributes.
 - `VarnaDocument`
 - `VarnaAudio`
 - `VarnaVideo`
+- `VarnaVoice`
 - `VarnaBotCommand`
 - `VarnaBotCommandScope`
 
@@ -251,6 +264,22 @@ if message.is_video:
 `mime_type` and `file_size`, plus `get_file()` and `download()`.
 `VarnaMessage` also provides `send_video()`, `reply_video()` and
 `download_video()` when a client is attached.
+
+### Voice notes
+
+Voice messages expose `message.voice` as a `VarnaVoice` and
+`message.is_voice` as a boolean.
+
+```python
+if message.is_voice:
+    print(message.voice.duration)
+    contents = await message.download_voice()
+```
+
+`VarnaVoice` exposes `file_id`, `file_unique_id`, `duration`, `mime_type`
+and `file_size`, plus `get_file()` and `download()`. `VarnaMessage` also
+provides `send_voice()`, `reply_voice()` and `download_voice()` when a
+client is attached.
 
 ### Message entities
 
