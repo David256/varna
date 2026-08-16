@@ -171,7 +171,16 @@ class TestEventTypes:
             (make_message('#hola'), [EventType.HASHTAG]),
             (make_message(photo=[{'file_id': 'x'}]), [EventType.PHOTO]),
             (make_message(video=[{'file_id': 'x'}]), [EventType.VIDEO]),
-            (make_message(audio=[{'file_id': 'x'}]), [EventType.AUDIO]),
+            (
+                make_message(
+                    audio={
+                        'file_id': 'x',
+                        'file_unique_id': 'u',
+                        'duration': 3,
+                    }
+                ),
+                [EventType.AUDIO],
+            ),
             (make_message(voice=[{'file_id': 'x'}]), [EventType.VOICE]),
             (make_message(sticker={'file_id': 'x'}), [EventType.STICKER]),
             (make_message(dice={'emoji': '🎲'}), [EventType.DICE]),

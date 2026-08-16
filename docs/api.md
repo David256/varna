@@ -36,6 +36,7 @@ Available convenience methods include:
 - `send_message`
 - `send_photo`
 - `send_document`
+- `send_audio`
 - `send_chat_action`
 - `answer_callback_query`
 - `answer_inline_query`
@@ -91,6 +92,19 @@ await client.send_document(
 )
 ```
 
+`send_audio` sends audio files for the music player and accepts the same
+options plus `duration`, `performer`, `title` and `thumbnail`:
+
+```python
+await client.send_audio(
+    chat_id=123,
+    audio=InputFile('/tmp/song.mp3'),
+    title='My Song',
+    performer='My Band',
+    duration=180,
+)
+```
+
 ## Models
 
 Every model wraps the raw JSON dictionary returned by the API and exposes its
@@ -109,6 +123,7 @@ fields as attributes.
 - `VarnaPhotoSize`
 - `VarnaFile`
 - `VarnaDocument`
+- `VarnaAudio`
 
 Models such as `VarnaMessage`, `VarnaCallbackQuery` and `VarnaInlineQuery`
 also expose outbound helpers (`.reply`, `.answer`, etc.) when a client is
@@ -152,6 +167,22 @@ if message.is_document:
 `file_name`, `mime_type` and `file_size`, plus `get_file()` and
 `download()`. `VarnaMessage` also provides `send_document()`,
 `reply_document()` and `download_document()` when a client is attached.
+
+### Audio
+
+Audio messages expose `message.audio` as a `VarnaAudio` and
+`message.is_audio` as a boolean.
+
+```python
+if message.is_audio:
+    print(message.audio.title, message.audio.performer, message.audio.duration)
+    contents = await message.download_audio()
+```
+
+`VarnaAudio` exposes `file_id`, `file_unique_id`, `duration`, `performer`,
+`title`, `file_name`, `mime_type`, `file_size` and `thumbnail`, plus
+`get_file()` and `download()`. `VarnaMessage` also provides `send_audio()`,
+`reply_audio()` and `download_audio()` when a client is attached.
 
 ### Message entities
 

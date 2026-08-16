@@ -10,6 +10,7 @@ from typing import Any, Optional
 from varna.client import VarnaClient
 from varna.command import VarnaCommand
 
+from .audio import VarnaAudio
 from .base import VarnaObject
 from .chat import VarnaChat
 from .chat_action import VarnaChatAction
@@ -82,6 +83,9 @@ class VarnaMessage(VarnaObject):
         # Document messages carry a single VarnaDocument.
         self.document: Optional[VarnaDocument] = self._build_document()
 
+        # Audio messages carry a single VarnaAudio.
+        self.audio: Optional[VarnaAudio] = self._build_audio()
+
         # Helper bound to this chat that can broadcast chat actions.
         self.action: VarnaChatAction = VarnaChatAction(
             self.chat.id,
@@ -102,6 +106,13 @@ class VarnaMessage(VarnaObject):
             return None
         return VarnaDocument(payload, client=self.client)
 
+    def _build_audio(self) -> Optional[VarnaAudio]:
+        """Build a VarnaAudio from the raw ``audio`` field."""
+        payload = self._raw.get('audio')
+        if not payload:
+            return None
+        return VarnaAudio(payload, client=self.client)
+
     @property
     def is_photo(self) -> bool:
         """True if this message contains a photo."""
@@ -111,6 +122,11 @@ class VarnaMessage(VarnaObject):
     def is_document(self) -> bool:
         """True if this message contains a document."""
         return self.document is not None
+
+    @property
+    def is_audio(self) -> bool:
+        """True if this message contains an audio file."""
+        return self.audio is not None
 
     @property
     def largest_photo(self) -> Optional[VarnaPhotoSize]:
@@ -272,6 +288,48 @@ class VarnaMessage(VarnaObject):
             )
 
         return await self.document.download()
+
+    async def send_audio(self, audio: Any, **kwargs: Any) -> VarnaMessage:
+        """Send an audio file to this message's chat.
+
+        Args:
+            audio: A ``file_id``, an HTTP URL, or an :class:`InputFile`.
+            **kwargs: Extra parameters forwarded to
+                :meth:`VarnaClient.send_audio`.
+
+        Returns:
+            The sent message as a :class:`VarnaMessage`.
+
+        Raises:
+            RuntimeError: If this message has no client attached.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot send audio: this VarnaMessage has no client attached'
+            )
+
+        result = await self.client.send_audio(
+            chat_id=self.chat.id,
+            audio=audio,
+            **kwargs,
+        )
+        return VarnaMessage(result, client=self.client)
+
+    async def reply_audio(self, audio: Any, **kwargs: Any) -> VarnaMessage:
+        """Reply with an audio file to this message in its chat."""
+        kwargs.setdefault('reply_parameters', {'message_id': self.message_id})
+        return await self.send_audio(audio, **kwargs)
+
+    async def download_audio(self) -> bytes:
+        """Download this message's audio file as ``bytes``.
+
+        Raises:
+            TypeError: If this message does not contain audio.
+        """
+        if self.audio is None:
+            raise TypeError('cannot download audio: this message has no audio')
+
+        return await self.audio.download()
 
     async def delete(self) -> bool:
         """Delete this message.

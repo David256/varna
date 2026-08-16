@@ -8,6 +8,7 @@ Reference: https://core.telegram.org/bots/api
 """
 
 from .base import VarnaObject
+from .audio import VarnaAudio
 from .callback_query import VarnaCallbackQuery
 from .chat import VarnaChat
 from .chat_action import VarnaChatAction
@@ -53,6 +54,7 @@ from .update import VarnaUpdate
 from .user import VarnaUser
 
 __all__ = [
+    'VarnaAudio',
     'VarnaObject',
     'VarnaUser',
     'VarnaChat',
