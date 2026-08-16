@@ -14,6 +14,7 @@ that dispatches Telegram updates to decorated methods.
   chat join requests.
 - Photo, document and audio upload (by `file_id`, URL, or local file) and
   file download helpers.
+- Bot command menu helpers with global, chat, group and member scopes.
 - Inline keyboard and inline query result helpers.
 - Offline-friendly models that can be parsed without touching the network.
 

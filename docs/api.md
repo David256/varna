@@ -50,6 +50,9 @@ Available convenience methods include:
 - `get_updates`
 - `get_file`
 - `download_file`
+- `set_my_commands`
+- `delete_my_commands`
+- `get_my_commands`
 
 ### Sending and downloading files
 
@@ -105,6 +108,36 @@ await client.send_audio(
 )
 ```
 
+### Bot command menu
+
+Use `set_my_commands` to define the commands shown in the bot's menu. The
+commands apply to everyone by default, or to a specific scope such as a chat:
+
+```python
+from varna import VarnaBotCommand, VarnaBotCommandScope
+
+commands = [
+    VarnaBotCommand('start', 'Start the bot'),
+    VarnaBotCommand('help', 'Show help'),
+]
+
+# For everyone (default scope).
+await client.set_my_commands(commands)
+
+# Only for one chat.
+await client.set_my_commands(
+    commands,
+    scope=VarnaBotCommandScope.chat(-100123),
+    language_code='en',
+)
+```
+
+`VarnaBotCommandScope` also provides `all_private_chats()`,
+`all_group_chats()`, `all_chat_administrators()`, `chat_administrators()`
+and `chat_member()`. `VarnaBot` exposes `set_my_commands`,
+`delete_my_commands` and `get_my_commands` as shortcuts that delegate to its
+client.
+
 ## Models
 
 Every model wraps the raw JSON dictionary returned by the API and exposes its
@@ -124,6 +157,8 @@ fields as attributes.
 - `VarnaFile`
 - `VarnaDocument`
 - `VarnaAudio`
+- `VarnaBotCommand`
+- `VarnaBotCommandScope`
 
 Models such as `VarnaMessage`, `VarnaCallbackQuery` and `VarnaInlineQuery`
 also expose outbound helpers (`.reply`, `.answer`, etc.) when a client is

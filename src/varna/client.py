@@ -742,6 +742,66 @@ class VarnaClient:
         response = await self.api_request('getMe')
         return response['result']
 
+    async def set_my_commands(
+        self,
+        commands: list[Any],
+        *,
+        scope: Optional[Any] = None,
+        language_code: Optional[str] = None,
+    ) -> bool:
+        """Change the list of the bot's commands.
+
+        Args:
+            commands: List of :class:`VarnaBotCommand` objects (or any
+                object with a ``to_dict`` method).
+            scope: Optional :class:`VarnaBotCommandScope`. Defaults to
+                :meth:`VarnaBotCommandScope.default` (everyone).
+            language_code: Optional two-letter ISO 639-1 language code.
+
+        See: https://core.telegram.org/bots/api#setmycommands
+        """
+        response = await self.api_request(
+            'setMyCommands',
+            commands=commands,
+            scope=scope,
+            language_code=language_code,
+        )
+        return response['result']
+
+    async def delete_my_commands(
+        self,
+        *,
+        scope: Optional[Any] = None,
+        language_code: Optional[str] = None,
+    ) -> bool:
+        """Delete the bot's commands for a scope and language.
+
+        See: https://core.telegram.org/bots/api#deletemycommands
+        """
+        response = await self.api_request(
+            'deleteMyCommands',
+            scope=scope,
+            language_code=language_code,
+        )
+        return response['result']
+
+    async def get_my_commands(
+        self,
+        *,
+        scope: Optional[Any] = None,
+        language_code: Optional[str] = None,
+    ) -> list[dict[str, Any]]:
+        """Return the bot's commands for a scope and language.
+
+        See: https://core.telegram.org/bots/api#getmycommands
+        """
+        response = await self.api_request(
+            'getMyCommands',
+            scope=scope,
+            language_code=language_code,
+        )
+        return response['result']
+
     async def get_updates(
         self,
         *,

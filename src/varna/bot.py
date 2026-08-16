@@ -152,6 +152,57 @@ class VarnaBot:
             await self.process_chat_join_request(update.chat_join_request)
 
     # ------------------------------------------------------------------ #
+    # Command menu helpers                                                #
+    # ------------------------------------------------------------------ #
+
+    async def set_my_commands(
+        self,
+        commands: list[Any],
+        *,
+        scope: Optional[Any] = None,
+        language_code: Optional[str] = None,
+    ) -> bool:
+        """Set the bot's command menu, globally or for a scope.
+
+        See: https://core.telegram.org/bots/api#setmycommands
+        """
+        return await self.client.set_my_commands(
+            commands,
+            scope=scope,
+            language_code=language_code,
+        )
+
+    async def delete_my_commands(
+        self,
+        *,
+        scope: Optional[Any] = None,
+        language_code: Optional[str] = None,
+    ) -> bool:
+        """Delete the bot's command menu for a scope and language.
+
+        See: https://core.telegram.org/bots/api#deletemycommands
+        """
+        return await self.client.delete_my_commands(
+            scope=scope,
+            language_code=language_code,
+        )
+
+    async def get_my_commands(
+        self,
+        *,
+        scope: Optional[Any] = None,
+        language_code: Optional[str] = None,
+    ) -> list[dict[str, Any]]:
+        """Return the bot's command menu for a scope and language.
+
+        See: https://core.telegram.org/bots/api#getmycommands
+        """
+        return await self.client.get_my_commands(
+            scope=scope,
+            language_code=language_code,
+        )
+
+    # ------------------------------------------------------------------ #
     # Polling                                                             #
     # ------------------------------------------------------------------ #
 
