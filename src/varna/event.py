@@ -40,6 +40,7 @@ class EventType(enum.Enum):
     VIDEO = 'VIDEO'
     AUDIO = 'AUDIO'
     VOICE = 'VOICE'
+    ANIMATION = 'ANIMATION'
     STICKER = 'STICKER'
     DICE = 'DICE'
     NEW_CHAT_MEMBERS = 'NEW_CHAT_MEMBERS'
@@ -68,6 +69,7 @@ class EventListener:
             EventType.CALLBACK_QUERY: {},
             EventType.AUDIO: {},
             EventType.VOICE: {},
+            EventType.ANIMATION: {},
             EventType.STICKER: {},
             EventType.DICE: {},
             EventType.NEW_CHAT_MEMBERS: {},

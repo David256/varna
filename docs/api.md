@@ -38,6 +38,7 @@ Available convenience methods include:
 - `send_document`
 - `send_audio`
 - `send_video`
+- `send_animation`
 - `send_voice`
 - `send_chat_action`
 - `answer_callback_query`
@@ -124,6 +125,18 @@ await client.send_video(
 )
 ```
 
+`send_animation` sends animation files (GIF or H.264/MPEG-4 AVC video) and
+accepts `duration`, `width`, `height`, `thumbnail`, `has_spoiler` and the
+common caption/notification options:
+
+```python
+await client.send_animation(
+    chat_id=123,
+    animation=InputFile('/tmp/cat.gif'),
+    caption='Meow',
+)
+```
+
 `send_voice` sends voice notes and accepts `duration` plus the common
 caption/notification options:
 
@@ -184,6 +197,7 @@ fields as attributes.
 - `VarnaFile`
 - `VarnaDocument`
 - `VarnaAudio`
+- `VarnaAnimation`
 - `VarnaVideo`
 - `VarnaVoice`
 - `VarnaBotCommand`
@@ -264,6 +278,23 @@ if message.is_video:
 `mime_type` and `file_size`, plus `get_file()` and `download()`.
 `VarnaMessage` also provides `send_video()`, `reply_video()` and
 `download_video()` when a client is attached.
+
+### Animations (GIFs)
+
+Animation messages expose `message.animation` as a `VarnaAnimation` and
+`message.is_animation` as a boolean.
+
+```python
+if message.is_animation:
+    print(message.animation.width, message.animation.height, message.animation.duration)
+    contents = await message.download_animation()
+```
+
+`VarnaAnimation` exposes `file_id`, `file_unique_id`, `width`, `height`,
+`duration`, `thumbnail`, `file_name`, `mime_type` and `file_size`, plus
+`get_file()` and `download()`. `VarnaMessage` also provides
+`send_animation()`, `reply_animation()` and `download_animation()` when a
+client is attached.
 
 ### Voice notes
 

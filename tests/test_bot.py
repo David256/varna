@@ -184,6 +184,18 @@ class TestEventTypes:
             ),
             (
                 make_message(
+                    animation={
+                        'file_id': 'x',
+                        'file_unique_id': 'u',
+                        'width': 640,
+                        'height': 360,
+                        'duration': 3,
+                    }
+                ),
+                [EventType.ANIMATION],
+            ),
+            (
+                make_message(
                     audio={
                         'file_id': 'x',
                         'file_unique_id': 'u',

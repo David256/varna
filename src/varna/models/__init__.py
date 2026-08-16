@@ -7,8 +7,9 @@ for boolean flags) when they are absent.
 Reference: https://core.telegram.org/bots/api
 """
 
-from .base import VarnaObject
+from .animation import VarnaAnimation
 from .audio import VarnaAudio
+from .base import VarnaObject
 from .bot_command import VarnaBotCommand, VarnaBotCommandScope
 from .callback_query import VarnaCallbackQuery
 from .chat import VarnaChat
@@ -57,6 +58,7 @@ from .video import VarnaVideo
 from .voice import VarnaVoice
 
 __all__ = [
+    'VarnaAnimation',
     'VarnaAudio',
     'VarnaBotCommand',
     'VarnaBotCommandScope',

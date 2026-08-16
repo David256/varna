@@ -10,6 +10,7 @@ from typing import Any, Optional
 from varna.client import VarnaClient
 from varna.command import VarnaCommand
 
+from .animation import VarnaAnimation
 from .audio import VarnaAudio
 from .base import VarnaObject
 from .chat import VarnaChat
@@ -94,6 +95,9 @@ class VarnaMessage(VarnaObject):
         # Voice messages carry a single VarnaVoice.
         self.voice: Optional[VarnaVoice] = self._build_voice()
 
+        # Animation messages carry a single VarnaAnimation.
+        self.animation: Optional[VarnaAnimation] = self._build_animation()
+
         # Helper bound to this chat that can broadcast chat actions.
         self.action: VarnaChatAction = VarnaChatAction(
             self.chat.id,
@@ -135,6 +139,13 @@ class VarnaMessage(VarnaObject):
             return None
         return VarnaVoice(payload, client=self.client)
 
+    def _build_animation(self) -> Optional[VarnaAnimation]:
+        """Build a VarnaAnimation from the raw ``animation`` field."""
+        payload = self._raw.get('animation')
+        if not payload:
+            return None
+        return VarnaAnimation(payload, client=self.client)
+
     @property
     def is_photo(self) -> bool:
         """True if this message contains a photo."""
@@ -159,6 +170,11 @@ class VarnaMessage(VarnaObject):
     def is_voice(self) -> bool:
         """True if this message contains a voice note."""
         return self.voice is not None
+
+    @property
+    def is_animation(self) -> bool:
+        """True if this message contains an animation."""
+        return self.animation is not None
 
     @property
     def largest_photo(self) -> Optional[VarnaPhotoSize]:
@@ -446,6 +462,58 @@ class VarnaMessage(VarnaObject):
             raise TypeError('cannot download voice: this message has no voice')
 
         return await self.voice.download()
+
+    async def send_animation(
+        self,
+        animation: Any,
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Send an animation (GIF) to this message's chat.
+
+        Args:
+            animation: A ``file_id``, an HTTP URL, or an :class:`InputFile`.
+            **kwargs: Extra parameters forwarded to
+                :meth:`VarnaClient.send_animation`.
+
+        Returns:
+            The sent message as a :class:`VarnaMessage`.
+
+        Raises:
+            RuntimeError: If this message has no client attached.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot send an animation: this VarnaMessage has no client attached'
+            )
+
+        result = await self.client.send_animation(
+            chat_id=self.chat.id,
+            animation=animation,
+            **kwargs,
+        )
+        return VarnaMessage(result, client=self.client)
+
+    async def reply_animation(
+        self,
+        animation: Any,
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Reply with an animation (GIF) to this message in its chat."""
+        kwargs.setdefault('reply_parameters', {'message_id': self.message_id})
+        return await self.send_animation(animation, **kwargs)
+
+    async def download_animation(self) -> bytes:
+        """Download this message's animation as ``bytes``.
+
+        Raises:
+            TypeError: If this message does not contain an animation.
+        """
+        if self.animation is None:
+            raise TypeError(
+                'cannot download animation: this message has no animation'
+            )
+
+        return await self.animation.download()
 
     async def delete(self) -> bool:
         """Delete this message.

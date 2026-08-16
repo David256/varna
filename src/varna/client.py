@@ -594,6 +594,70 @@ class VarnaClient:
         )
         return response['result']
 
+    async def send_animation(
+        self,
+        chat_id: int,
+        animation: Union[str, InputFile],
+        *,
+        business_connection_id: Optional[str] = None,
+        message_thread_id: Optional[int] = None,
+        direct_messages_topic_id: Optional[int] = None,
+        receiver_user_id: Optional[int] = None,
+        callback_query_id: Optional[str] = None,
+        duration: Optional[int] = None,
+        width: Optional[int] = None,
+        height: Optional[int] = None,
+        thumbnail: Optional[Union[str, InputFile]] = None,
+        caption: Optional[str] = None,
+        parse_mode: Optional[str] = None,
+        caption_entities: Optional[list[Any]] = None,
+        show_caption_above_media: Optional[bool] = None,
+        has_spoiler: Optional[bool] = None,
+        disable_notification: Optional[bool] = None,
+        protect_content: Optional[bool] = None,
+        allow_paid_broadcast: Optional[bool] = None,
+        message_effect_id: Optional[str] = None,
+        suggested_post_parameters: Optional[Any] = None,
+        reply_parameters: Optional[Any] = None,
+        reply_markup: Optional[Any] = None,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        """Send an animation file (GIF or H.264/MPEG-4 AVC video).
+
+        ``animation`` may be a ``file_id``, an HTTP URL, or an
+        :class:`InputFile` for uploading a local file.
+
+        See: https://core.telegram.org/bots/api#sendanimation
+        """
+        response = await self.api_request(
+            'sendAnimation',
+            chat_id=chat_id,
+            animation=animation,
+            business_connection_id=business_connection_id,
+            message_thread_id=message_thread_id,
+            direct_messages_topic_id=direct_messages_topic_id,
+            receiver_user_id=receiver_user_id,
+            callback_query_id=callback_query_id,
+            duration=duration,
+            width=width,
+            height=height,
+            thumbnail=thumbnail,
+            caption=caption,
+            parse_mode=parse_mode,
+            caption_entities=caption_entities,
+            show_caption_above_media=show_caption_above_media,
+            has_spoiler=has_spoiler,
+            disable_notification=disable_notification,
+            protect_content=protect_content,
+            allow_paid_broadcast=allow_paid_broadcast,
+            message_effect_id=message_effect_id,
+            suggested_post_parameters=suggested_post_parameters,
+            reply_parameters=reply_parameters,
+            reply_markup=reply_markup,
+            **kwargs,
+        )
+        return response['result']
+
     async def send_voice(
         self,
         chat_id: int,

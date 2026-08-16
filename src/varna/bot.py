@@ -81,6 +81,7 @@ class VarnaBot:
             ('photo', EventType.PHOTO),
             ('document', EventType.DOCUMENT),
             ('video', EventType.VIDEO),
+            ('animation', EventType.ANIMATION),
             ('audio', EventType.AUDIO),
             ('voice', EventType.VOICE),
             ('sticker', EventType.STICKER),
