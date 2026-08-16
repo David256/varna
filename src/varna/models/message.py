@@ -14,6 +14,7 @@ from .base import VarnaObject
 from .chat import VarnaChat
 from .chat_action import VarnaChatAction
 from .keyboard import InlineKeyboardMarkup
+from .message_entity import VarnaMessageEntities
 from .user import VarnaUser
 
 
@@ -51,7 +52,13 @@ class VarnaMessage(VarnaObject):
 
         # Optional fields.
         self.text: Optional[str] = data.get('text')
-        self.entities: list[dict[str, Any]] = data.get('entities', [])
+        self.entities: list[dict[str, Any] | Any] = data.get('entities', [])
+
+        # Processed view of ``entities``.
+        self.message_entities: VarnaMessageEntities = VarnaMessageEntities(
+            self.entities,
+            text=self.text,
+        )
 
         # A command is only built when the text looks like one.
         self.command: Optional[VarnaCommand] = VarnaCommand.from_text(self.text)
@@ -78,24 +85,7 @@ class VarnaMessage(VarnaObject):
         Handles both ``url`` entities (the URL is part of the text) and
         ``text_link`` entities (the URL is stored in the entity).
         """
-        urls: list[str] = []
-        if not self.text:
-            return urls
-
-        for entity in self.entities:
-            entity_type = entity.get('type')
-            if entity_type == 'url':
-                offset = entity.get('offset', 0)
-                length = entity.get('length', 0)
-                url = self.text[offset:offset + length]
-                if url:
-                    urls.append(url)
-            elif entity_type == 'text_link':
-                url = entity.get('url')
-                if url:
-                    urls.append(url)
-
-        return urls
+        return self.message_entities.urls
 
     async def send_text(
         self,

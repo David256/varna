@@ -45,6 +45,7 @@ from .keyboard import (
     keyboard,
 )
 from .message import VarnaMessage
+from .message_entity import VarnaMessageEntities, VarnaMessageEntity
 from .update import VarnaUpdate
 from .user import VarnaUser
 
@@ -54,6 +55,8 @@ __all__ = [
     'VarnaChat',
     'VarnaChatAction',
     'VarnaMessage',
+    'VarnaMessageEntity',
+    'VarnaMessageEntities',
     'VarnaCallbackQuery',
     'VarnaChatJoinRequest',
     'VarnaUpdate',

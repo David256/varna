@@ -53,6 +53,8 @@ fields as attributes.
 
 - `VarnaUpdate`
 - `VarnaMessage`
+- `VarnaMessageEntity`
+- `VarnaMessageEntities`
 - `VarnaChat`
 - `VarnaUser`
 - `VarnaCallbackQuery`
@@ -63,3 +65,20 @@ fields as attributes.
 Models such as `VarnaMessage`, `VarnaCallbackQuery` and `VarnaInlineQuery`
 also expose outbound helpers (`.reply`, `.answer`, etc.) when a client is
 attached.
+
+### Message entities
+
+`VarnaMessage.entities` holds the raw entity dictionaries, while
+`VarnaMessage.message_entities` exposes them processed as a
+`VarnaMessageEntities` collection of `VarnaMessageEntity` objects.
+
+```python
+for entity in message.message_entities:
+    print(entity.type, entity.text)
+
+message.message_entities.urls          # ['https://...']
+message.message_entities.mentions      # ['ada']
+message.message_entities.hashtags      # ['hola']
+message.message_entities.commands      # [VarnaCommand(...)]
+message.message_entities.of_type('bold')  # list of bold entities
+```
