@@ -12,6 +12,7 @@ from .callback_query import VarnaCallbackQuery
 from .chat import VarnaChat
 from .chat_action import VarnaChatAction
 from .chat_join_request import VarnaChatJoinRequest
+from .file import VarnaFile
 from .inline_query import (
     InlineQueryResult,
     InlineQueryResultArticle,
@@ -46,6 +47,7 @@ from .keyboard import (
 )
 from .message import VarnaMessage
 from .message_entity import VarnaMessageEntities, VarnaMessageEntity
+from .photo import VarnaPhotoSize
 from .update import VarnaUpdate
 from .user import VarnaUser
 
@@ -59,6 +61,8 @@ __all__ = [
     'VarnaMessageEntities',
     'VarnaCallbackQuery',
     'VarnaChatJoinRequest',
+    'VarnaFile',
+    'VarnaPhotoSize',
     'VarnaUpdate',
     'VarnaInlineQuery',
     'InlineQueryResult',

@@ -4,6 +4,7 @@ from varna.command import VarnaCommand
 from varna.docs import docs_path, list_docs, read_doc
 from varna.event import EventHandler, EventListener, EventType
 from varna.filters import FilterForCommand
+from varna.input_file import InputFile
 from varna.models import (
     InlineKeyboardBuilder,
     InlineKeyboardButton,
@@ -34,11 +35,13 @@ from varna.models import (
     VarnaChat,
     VarnaChatAction,
     VarnaChatJoinRequest,
+    VarnaFile,
     VarnaInlineQuery,
     VarnaMessage,
     VarnaMessageEntities,
     VarnaMessageEntity,
     VarnaObject,
+    VarnaPhotoSize,
     VarnaUpdate,
     VarnaUser,
     button,
@@ -57,6 +60,8 @@ __all__ = [
     'VarnaMessageEntities',
     'VarnaCallbackQuery',
     'VarnaChatJoinRequest',
+    'VarnaFile',
+    'VarnaPhotoSize',
     'VarnaUpdate',
     'VarnaInlineQuery',
     'InlineQueryResult',
@@ -94,6 +99,7 @@ __all__ = [
     'EventHandler',
     'EventListener',
     'FilterForCommand',
+    'InputFile',
     'docs_path',
     'list_docs',
     'read_doc',

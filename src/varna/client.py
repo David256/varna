@@ -12,8 +12,11 @@ from __future__ import annotations
 import asyncio
 import http.client
 import json
-from typing import Any, Optional
+import uuid
+from typing import Any, Optional, Union
 from urllib.parse import urlparse
+
+from varna.input_file import InputFile
 
 DEFAULT_BASE_URL = 'https://api.telegram.org'
 DEFAULT_REQUEST_TIMEOUT = 60.0
@@ -32,6 +35,107 @@ def _to_jsonable(value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return [_to_jsonable(item) for item in value]
     return value
+
+
+def _contains_input_file(value: Any) -> bool:
+    """Return True if ``value`` contains an :class:`InputFile` anywhere."""
+    if isinstance(value, InputFile):
+        return True
+    if isinstance(value, dict):
+        return any(_contains_input_file(item) for item in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_contains_input_file(item) for item in value)
+    return False
+
+
+def _multipart_parts(
+    params: dict[str, Any],
+) -> list[tuple[str, Optional[str], Optional[str], bytes]]:
+    """Encode request parameters as multipart/form-data parts.
+
+    Top-level :class:`InputFile` values are sent as file parts using the
+    parameter name. Nested :class:`InputFile` values are sent as file parts
+    named ``<key><n>`` and referenced from their enclosing JSON value with
+    ``attach://<name>``, following the Bot API convention.
+
+    Returns:
+        A list of ``(name, filename, content_type, data)`` tuples. Field
+        parts use ``None`` for ``filename`` and ``content_type``.
+    """
+    parts: list[tuple[str, Optional[str], Optional[str], bytes]] = []
+    attach_counter = 0
+
+    def transform(value: Any, field_prefix: str) -> Any:
+        nonlocal attach_counter
+        if isinstance(value, InputFile):
+            name = f'{field_prefix}{attach_counter}'
+            attach_counter += 1
+            parts.append((name, value.filename, value.content_type, value.read()))
+            return f'attach://{name}'
+        if isinstance(value, dict):
+            return {
+                key: transform(item, field_prefix)
+                for key, item in value.items()
+            }
+        if isinstance(value, (list, tuple)):
+            return [transform(item, field_prefix) for item in value]
+        return _to_jsonable(value)
+
+    for key, value in params.items():
+        if value is None:
+            continue
+        if isinstance(value, InputFile):
+            parts.append((key, value.filename, value.content_type, value.read()))
+        else:
+            transformed = transform(value, key)
+            if isinstance(transformed, bool):
+                data = b'true' if transformed else b'false'
+            elif isinstance(transformed, (int, float)):
+                data = str(transformed).encode('utf-8')
+            elif isinstance(transformed, str):
+                # Simple string fields must be sent verbatim so characters
+                # such as newlines survive the multipart round trip.
+                data = transformed.encode('utf-8')
+            elif transformed is None:
+                data = b''
+            else:
+                data = json.dumps(
+                    transformed, ensure_ascii=False
+                ).encode('utf-8')
+            parts.append((key, None, None, data))
+
+    return parts
+
+
+def _encode_multipart(
+    parts: list[tuple[str, Optional[str], Optional[str], bytes]],
+    boundary: str,
+) -> bytes:
+    """Encode multipart parts into a single request body."""
+    chunks: list[bytes] = []
+
+    for name, filename, content_type, data in parts:
+        chunks.append(f'--{boundary}\r\n'.encode('utf-8'))
+        if filename is not None:
+            chunks.append(
+                (
+                    f'Content-Disposition: form-data; name="{name}"; '
+                    f'filename="{filename}"\r\n'
+                ).encode('utf-8')
+            )
+            chunks.append(
+                f'Content-Type: {content_type}\r\n\r\n'.encode('utf-8')
+            )
+        else:
+            chunks.append(
+                f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+                .encode('utf-8')
+            )
+        chunks.append(data)
+        chunks.append(b'\r\n')
+
+    chunks.append(f'--{boundary}--\r\n'.encode('utf-8'))
+    return b''.join(chunks)
 
 
 class TelegramError(Exception):
@@ -101,7 +205,14 @@ class VarnaClient:
         """Build the URL for a Bot API method."""
         return f'{self.base_url}/bot{self.token}/{method}'
 
-    def _post(self, url: str, body: bytes, timeout: float) -> tuple[int, str]:
+    def _post(
+        self,
+        url: str,
+        body: bytes,
+        timeout: float,
+        *,
+        content_type: str = 'application/json',
+    ) -> tuple[int, str]:
         """Perform a blocking HTTPS POST request.
 
         Returns:
@@ -119,7 +230,7 @@ class VarnaClient:
                 parsed.path,
                 body=body,
                 headers={
-                    'Content-Type': 'application/json',
+                    'Content-Type': content_type,
                     'Connection': 'close',
                 },
             )
@@ -127,6 +238,33 @@ class VarnaClient:
             return response.status, response.read().decode('utf-8')
         finally:
             connection.close()
+
+    def _get(self, url: str, timeout: float) -> tuple[int, bytes]:
+        """Perform a blocking HTTPS GET request.
+
+        Returns:
+            A ``(status_code, response_body)`` tuple.
+        """
+        parsed = urlparse(url)
+        connection = http.client.HTTPSConnection(
+            parsed.hostname or '',
+            parsed.port or 443,
+            timeout=timeout,
+        )
+        try:
+            connection.request(
+                'GET',
+                parsed.path,
+                headers={'Connection': 'close'},
+            )
+            response = connection.getresponse()
+            return response.status, response.read()
+        finally:
+            connection.close()
+
+    def _file_url(self, file_path: str) -> str:
+        """Build the download URL for a ``file_path`` returned by getFile."""
+        return f'{self.base_url}/file/bot{self.token}/{file_path}'
 
     async def api_request(
         self,
@@ -151,15 +289,27 @@ class VarnaClient:
         """
         url = self._method_url(method)
         filtered = {
-            key: _to_jsonable(value)
+            key: value
             for key, value in params.items()
             if value is not None
         }
-        body = json.dumps(filtered).encode('utf-8')
 
-        status, raw = await asyncio.to_thread(
-            self._post, url, body, request_timeout
-        )
+        if _contains_input_file(filtered):
+            boundary = uuid.uuid4().hex
+            parts = _multipart_parts(filtered)
+            body = _encode_multipart(parts, boundary)
+            content_type = f'multipart/form-data; boundary={boundary}'
+            status, raw = await asyncio.to_thread(
+                self._post, url, body, request_timeout,
+                content_type=content_type,
+            )
+        else:
+            body = json.dumps(
+                {key: _to_jsonable(value) for key, value in filtered.items()},
+            ).encode('utf-8')
+            status, raw = await asyncio.to_thread(
+                self._post, url, body, request_timeout
+            )
 
         try:
             data = json.loads(raw)
@@ -201,6 +351,99 @@ class VarnaClient:
             **kwargs,
         )
         return response['result']
+
+    async def send_photo(
+        self,
+        chat_id: int,
+        photo: Union[str, InputFile],
+        *,
+        business_connection_id: Optional[str] = None,
+        message_thread_id: Optional[int] = None,
+        direct_messages_topic_id: Optional[int] = None,
+        receiver_user_id: Optional[int] = None,
+        callback_query_id: Optional[str] = None,
+        caption: Optional[str] = None,
+        parse_mode: Optional[str] = None,
+        caption_entities: Optional[list[Any]] = None,
+        show_caption_above_media: Optional[bool] = None,
+        has_spoiler: Optional[bool] = None,
+        disable_notification: Optional[bool] = None,
+        protect_content: Optional[bool] = None,
+        allow_paid_broadcast: Optional[bool] = None,
+        message_effect_id: Optional[str] = None,
+        suggested_post_parameters: Optional[Any] = None,
+        reply_parameters: Optional[Any] = None,
+        reply_markup: Optional[Any] = None,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        """Send a photo.
+
+        ``photo`` may be a ``file_id``, an HTTP URL, or an
+        :class:`InputFile` for uploading a local file.
+
+        See: https://core.telegram.org/bots/api#sendphoto
+        """
+        response = await self.api_request(
+            'sendPhoto',
+            chat_id=chat_id,
+            photo=photo,
+            business_connection_id=business_connection_id,
+            message_thread_id=message_thread_id,
+            direct_messages_topic_id=direct_messages_topic_id,
+            receiver_user_id=receiver_user_id,
+            callback_query_id=callback_query_id,
+            caption=caption,
+            parse_mode=parse_mode,
+            caption_entities=caption_entities,
+            show_caption_above_media=show_caption_above_media,
+            has_spoiler=has_spoiler,
+            disable_notification=disable_notification,
+            protect_content=protect_content,
+            allow_paid_broadcast=allow_paid_broadcast,
+            message_effect_id=message_effect_id,
+            suggested_post_parameters=suggested_post_parameters,
+            reply_parameters=reply_parameters,
+            reply_markup=reply_markup,
+            **kwargs,
+        )
+        return response['result']
+
+    async def get_file(self, file_id: str) -> dict[str, Any]:
+        """Return basic information about a file.
+
+        See: https://core.telegram.org/bots/api#getfile
+        """
+        response = await self.api_request('getFile', file_id=file_id)
+        return response['result']
+
+    async def download_file(
+        self,
+        file_path: str,
+        *,
+        request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
+    ) -> bytes:
+        """Download a file using the ``file_path`` returned by getFile.
+
+        Args:
+            file_path: The ``file_path`` value from a File object.
+            request_timeout: HTTP timeout in seconds.
+
+        Returns:
+            The file contents as ``bytes``.
+
+        Raises:
+            TelegramError: If the download request fails.
+        """
+        url = self._file_url(file_path)
+        status, data = await asyncio.to_thread(
+            self._get, url, request_timeout
+        )
+        if status != 200:
+            raise TelegramError(
+                f'HTTP {status}: unable to download file',
+                error_code=status,
+            )
+        return data
 
     async def send_chat_action(
         self,

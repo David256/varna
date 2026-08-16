@@ -34,6 +34,7 @@ await client.send_message(chat_id=123, text='hello')
 Available convenience methods include:
 
 - `send_message`
+- `send_photo`
 - `send_chat_action`
 - `answer_callback_query`
 - `answer_inline_query`
@@ -45,6 +46,37 @@ Available convenience methods include:
 - `delete_message`
 - `get_me`
 - `get_updates`
+- `get_file`
+- `download_file`
+
+### Sending and downloading files
+
+Use `send_photo` to send a photo by `file_id`, URL, or by uploading a local
+file. Uploads are encoded automatically as `multipart/form-data`.
+
+```python
+from varna import InputFile
+
+await client.send_photo(chat_id=123, photo='AgAC...')
+await client.send_photo(chat_id=123, photo='https://example.com/photo.jpg')
+await client.send_photo(chat_id=123, photo=InputFile('/tmp/photo.jpg'))
+```
+
+`send_photo` accepts every optional parameter documented by the Bot API
+(`caption`, `parse_mode`, `caption_entities`, `has_spoiler`,
+`disable_notification`, `protect_content`, `reply_parameters`,
+`reply_markup`, and more).
+
+To download a file, request its information with `get_file` and then pass the
+returned `file_path` to `download_file`:
+
+```python
+file = await client.get_file(file_id)
+contents = await client.download_file(file['file_path'])
+```
+
+`InputFile` wraps a filesystem path, raw `bytes`, or a binary file-like
+object and exposes the `filename` and `content_type` sent to Telegram.
 
 ## Models
 
@@ -61,10 +93,34 @@ fields as attributes.
 - `VarnaInlineQuery`
 - `VarnaChatJoinRequest`
 - `VarnaChatAction`
+- `VarnaPhotoSize`
+- `VarnaFile`
 
 Models such as `VarnaMessage`, `VarnaCallbackQuery` and `VarnaInlineQuery`
 also expose outbound helpers (`.reply`, `.answer`, etc.) when a client is
 attached.
+
+### Photos
+
+A photo message exposes its available sizes as `VarnaPhotoSize` objects
+(`message.photo`) and the largest one through `message.largest_photo`.
+
+```python
+if message.is_photo:
+    for size in message.photo:
+        print(size.width, size.height, size.file_size)
+
+    largest = message.largest_photo
+    contents = await largest.download()
+```
+
+`VarnaPhotoSize` exposes `file_id`, `file_unique_id`, `width`, `height` and
+`file_size`, plus `get_file()` and `download()` helpers. `VarnaFile` (the
+result of `getFile`) exposes `file_id`, `file_unique_id`, `file_size`,
+`file_path`, and `download()`.
+
+`VarnaMessage` also provides `send_photo()` and `reply_photo()` when a client
+is attached.
 
 ### Message entities
 

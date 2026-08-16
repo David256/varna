@@ -68,6 +68,35 @@ class Search:
         await inline_query.answer(results)
 ```
 
+## Photo echo
+
+```python
+from varna import EventHandler, EventType
+
+
+class PhotoEcho:
+    def __init__(self, varna):
+        self.varna = varna
+
+    @EventHandler(EventType.PHOTO)
+    async def on_photo(self, message):
+        # ``message.photo`` holds every available PhotoSize.
+        largest = message.largest_photo
+        await message.reply_photo(largest.file_id)
+```
+
+To upload a local file, use `InputFile`:
+
+```python
+from varna import InputFile
+
+await client.send_photo(
+    chat_id=123,
+    photo=InputFile('/tmp/photo.jpg'),
+    caption='Hello from disk',
+)
+```
+
 ## Programmatic documentation access
 
 The documentation shipped with Varna can be read by other packages:

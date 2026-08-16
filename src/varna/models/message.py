@@ -15,6 +15,7 @@ from .chat import VarnaChat
 from .chat_action import VarnaChatAction
 from .keyboard import InlineKeyboardMarkup
 from .message_entity import VarnaMessageEntities
+from .photo import VarnaPhotoSize
 from .user import VarnaUser
 
 
@@ -53,6 +54,15 @@ class VarnaMessage(VarnaObject):
         # Optional fields.
         self.text: Optional[str] = data.get('text')
         self.entities: list[dict[str, Any] | Any] = data.get('entities', [])
+        self.caption: Optional[str] = data.get('caption')
+        self.caption_entities: list[dict[str, Any] | Any] = data.get(
+            'caption_entities', []
+        )
+        self.media_group_id: Optional[str] = data.get('media_group_id')
+
+        # Object used to send messages back. It must provide an async
+        # ``send_message(chat_id, text, reply_to_message_id=None)`` method.
+        self.client: Optional[VarnaClient] = client
 
         # Processed view of ``entities``.
         self.message_entities: VarnaMessageEntities = VarnaMessageEntities(
@@ -63,15 +73,35 @@ class VarnaMessage(VarnaObject):
         # A command is only built when the text looks like one.
         self.command: Optional[VarnaCommand] = VarnaCommand.from_text(self.text)
 
-        # Object used to send messages back. It must provide an async
-        # ``send_message(chat_id, text, reply_to_message_id=None)`` method.
-        self.client: Optional[VarnaClient] = client
+        # Photo messages carry an array of PhotoSize objects (smallest to
+        # largest). Each PhotoSize keeps a reference to the client so it can
+        # be downloaded.
+        self.photo: Optional[list[VarnaPhotoSize]] = self._build_photo()
 
         # Helper bound to this chat that can broadcast chat actions.
         self.action: VarnaChatAction = VarnaChatAction(
             self.chat.id,
             self.client,
         )
+
+    def _build_photo(self) -> Optional[list[VarnaPhotoSize]]:
+        """Build PhotoSize objects from the raw ``photo`` array."""
+        payload = self._raw.get('photo')
+        if payload is None:
+            return None
+        return [VarnaPhotoSize(item, client=self.client) for item in payload]
+
+    @property
+    def is_photo(self) -> bool:
+        """True if this message contains a photo."""
+        return bool(self.photo)
+
+    @property
+    def largest_photo(self) -> Optional[VarnaPhotoSize]:
+        """Return the largest available photo size."""
+        if not self.photo:
+            return None
+        return max(self.photo, key=lambda size: size.area)
 
     @property
     def supports_caption(self) -> bool:
@@ -135,6 +165,49 @@ class VarnaMessage(VarnaObject):
             reply_to_message_id=self.message_id,
             reply_markup=reply_markup,
         )
+
+    async def send_photo(self, photo: Any, **kwargs: Any) -> VarnaMessage:
+        """Send a photo to this message's chat.
+
+        Args:
+            photo: A ``file_id``, an HTTP URL, or an :class:`InputFile`.
+            **kwargs: Extra parameters forwarded to
+                :meth:`VarnaClient.send_photo`.
+
+        Returns:
+            The sent message as a :class:`VarnaMessage`.
+
+        Raises:
+            RuntimeError: If this message has no client attached.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot send a photo: this VarnaMessage has no client attached'
+            )
+
+        result = await self.client.send_photo(
+            chat_id=self.chat.id,
+            photo=photo,
+            **kwargs,
+        )
+        return VarnaMessage(result, client=self.client)
+
+    async def reply_photo(self, photo: Any, **kwargs: Any) -> VarnaMessage:
+        """Reply with a photo to this message in its chat."""
+        kwargs.setdefault('reply_parameters', {'message_id': self.message_id})
+        return await self.send_photo(photo, **kwargs)
+
+    async def download_photo(self) -> bytes:
+        """Download the largest available photo size as ``bytes``.
+
+        Raises:
+            TypeError: If this message does not contain a photo.
+        """
+        photo = self.largest_photo
+        if photo is None:
+            raise TypeError('cannot download photo: this message has no photo')
+
+        return await photo.download()
 
     async def delete(self) -> bool:
         """Delete this message.
