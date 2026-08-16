@@ -8,7 +8,7 @@ See: https://core.telegram.org/bots/api#messageentity
 
 from __future__ import annotations
 
-from typing import Any, Iterator, Optional, Union
+from typing import Any, Iterator, Optional, Sequence, Union
 
 from varna.command import VarnaCommand
 
@@ -152,7 +152,7 @@ class VarnaMessageEntities:
     def __init__(
         self,
         entities: Optional[
-            list[Union[dict[str, Any], VarnaMessageEntity]]
+            Sequence[Union[dict[str, Any], VarnaMessageEntity]]
         ] = None,
         *,
         text: Optional[str] = None,
