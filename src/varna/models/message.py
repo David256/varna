@@ -66,6 +66,15 @@ class VarnaMessage(VarnaObject):
         )
         self.media_group_id: Optional[str] = data.get('media_group_id')
 
+        # Ephemeral message fields.
+        self.receiver_user: Optional[VarnaUser] = (
+            VarnaUser(data['receiver_user']) if 'receiver_user' in data else None
+        )
+        self.ephemeral_message_id: Optional[int] = data.get(
+            'ephemeral_message_id'
+        )
+        self.is_from_offline: bool = data.get('is_from_offline', False)
+
         # Object used to send messages back. It must provide an async
         # ``send_message(chat_id, text, reply_to_message_id=None)`` method.
         self.client: Optional[VarnaClient] = client
@@ -176,6 +185,11 @@ class VarnaMessage(VarnaObject):
     def is_animation(self) -> bool:
         """True if this message contains an animation."""
         return self.animation is not None
+
+    @property
+    def is_ephemeral(self) -> bool:
+        """True if this message is an ephemeral message."""
+        return self.ephemeral_message_id is not None
 
     @property
     def largest_photo(self) -> Optional[VarnaPhotoSize]:
@@ -657,6 +671,250 @@ class VarnaMessage(VarnaObject):
             chat_id=self.chat.id,
             message_id=self.message_id,
             caption=caption,
+            **kwargs,
+        )
+        return VarnaMessage(result, client=self.client)
+
+    # ------------------------------------------------------------------ #
+    # Ephemeral message helpers                                            #
+    # ------------------------------------------------------------------ #
+
+    def _ephemeral_receiver_user_id(self, action: str) -> int:
+        """Return the receiver user id required for an ephemeral action.
+
+        Raises:
+            TypeError: If this message is not an ephemeral message sent by
+                the bot (it has no ``ephemeral_message_id`` or no
+                ``receiver_user``).
+        """
+        if self.ephemeral_message_id is None or self.receiver_user is None:
+            raise TypeError(
+                f'cannot {action}: this message is not an ephemeral message '
+                'sent by the bot'
+            )
+        return self.receiver_user.id
+
+    async def edit_ephemeral_text(
+        self,
+        text: str,
+        **kwargs: Any,
+    ) -> bool:
+        """Edit the text of this ephemeral message.
+
+        Args:
+            text: The new text.
+            **kwargs: Extra parameters for ``editEphemeralMessageText``.
+
+        Returns:
+            ``True`` on success.
+
+        Raises:
+            RuntimeError: If this message has no client attached.
+            TypeError: If this message is not an ephemeral message sent by
+                the bot.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot edit: this VarnaMessage has no client attached'
+            )
+
+        if self.ephemeral_message_id is None:
+            raise ValueError(
+                'cannot edit: ephemeral message id is None'
+            )
+
+        receiver_user_id = self._ephemeral_receiver_user_id('edit')
+        return await self.client.edit_ephemeral_message_text(
+            chat_id=self.chat.id,
+            receiver_user_id=receiver_user_id,
+            ephemeral_message_id=self.ephemeral_message_id,
+            text=text,
+            **kwargs,
+        )
+
+    async def edit_ephemeral_media(
+        self,
+        media: Any,
+        **kwargs: Any,
+    ) -> bool:
+        """Edit the media of this ephemeral message.
+
+        Args:
+            media: The new ``InputMedia`` payload (a dictionary or any object
+                with a ``to_dict`` method).
+            **kwargs: Extra parameters for ``editEphemeralMessageMedia``.
+
+        Returns:
+            ``True`` on success.
+
+        Raises:
+            RuntimeError: If this message has no client attached.
+            TypeError: If this message is not an ephemeral message sent by
+                the bot.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot edit: this VarnaMessage has no client attached'
+            )
+
+        if self.ephemeral_message_id is None:
+            raise ValueError(
+                'cannot edit media: ephemeral message id is None'
+            )
+
+        receiver_user_id = self._ephemeral_receiver_user_id('edit')
+        return await self.client.edit_ephemeral_message_media(
+            chat_id=self.chat.id,
+            receiver_user_id=receiver_user_id,
+            ephemeral_message_id=self.ephemeral_message_id,
+            media=media,
+            **kwargs,
+        )
+
+    async def edit_ephemeral_caption(
+        self,
+        caption: str,
+        **kwargs: Any,
+    ) -> bool:
+        """Edit the caption of this ephemeral message.
+
+        Args:
+            caption: The new caption.
+            **kwargs: Extra parameters for ``editEphemeralMessageCaption``.
+
+        Returns:
+            ``True`` on success.
+
+        Raises:
+            RuntimeError: If this message has no client attached.
+            TypeError: If this message is not an ephemeral message sent by
+                the bot.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot edit: this VarnaMessage has no client attached'
+            )
+
+        if self.ephemeral_message_id is None:
+            raise ValueError(
+                'cannot edit caption: ephemeral message id is None'
+            )
+
+        receiver_user_id = self._ephemeral_receiver_user_id('edit')
+        return await self.client.edit_ephemeral_message_caption(
+            chat_id=self.chat.id,
+            receiver_user_id=receiver_user_id,
+            ephemeral_message_id=self.ephemeral_message_id,
+            caption=caption,
+            **kwargs,
+        )
+
+    async def edit_ephemeral_reply_markup(
+        self,
+        reply_markup: Optional[InlineKeyboardMarkup] = None,
+    ) -> bool:
+        """Edit only this ephemeral message's reply markup.
+
+        Passing ``None`` (or omitting the argument) removes the current
+        inline keyboard.
+
+        Returns:
+            ``True`` on success.
+
+        Raises:
+            RuntimeError: If this message has no client attached.
+            TypeError: If this message is not an ephemeral message sent by
+                the bot.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot edit reply markup: this VarnaMessage has no client attached'
+            )
+
+        if self.ephemeral_message_id is None:
+            raise ValueError(
+                'cannot edit reply markup: ephemeral message id is None'
+            )
+
+        receiver_user_id = self._ephemeral_receiver_user_id('edit')
+        return await self.client.edit_ephemeral_message_reply_markup(
+            chat_id=self.chat.id,
+            receiver_user_id=receiver_user_id,
+            ephemeral_message_id=self.ephemeral_message_id,
+            reply_markup=reply_markup,
+        )
+
+    async def delete_ephemeral(self) -> bool:
+        """Delete this ephemeral message.
+
+        Returns:
+            ``True`` on success.
+
+        Raises:
+            RuntimeError: If this message has no client attached.
+            TypeError: If this message is not an ephemeral message sent by
+                the bot.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot delete: this VarnaMessage has no client attached'
+            )
+
+        if self.ephemeral_message_id is None:
+            raise ValueError(
+                'cannot delete: ephemeral message id is None'
+            )
+
+        receiver_user_id = self._ephemeral_receiver_user_id('delete')
+        return await self.client.delete_ephemeral_message(
+            chat_id=self.chat.id,
+            receiver_user_id=receiver_user_id,
+            ephemeral_message_id=self.ephemeral_message_id,
+        )
+
+    async def reply_ephemeral(
+        self,
+        text: str,
+        *,
+        reply_markup: Optional[InlineKeyboardMarkup] = None,
+    ) -> VarnaMessage:
+        """Reply to this ephemeral message with another ephemeral message.
+
+        The reply is sent to the user who sent this message and remains
+        invisible to the other chat members.
+
+        Args:
+            text: The reply text.
+            reply_markup: Optional inline keyboard to attach to the message.
+
+        Returns:
+            The sent message as a :class:`VarnaMessage`.
+
+        Raises:
+            RuntimeError: If this message has no client attached.
+            TypeError: If this message is not an incoming ephemeral message.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot reply: this VarnaMessage has no client attached'
+            )
+        if self.ephemeral_message_id is None or self.from_user is None:
+            raise TypeError(
+                'cannot reply: this message is not an incoming ephemeral message'
+            )
+
+        kwargs: dict[str, Any] = {
+            'receiver_user_id': self.from_user.id,
+            'reply_parameters': {
+                'ephemeral_message_id': self.ephemeral_message_id,
+            },
+        }
+        if reply_markup is not None:
+            kwargs['reply_markup'] = reply_markup
+
+        result = await self.client.send_message(
+            chat_id=self.chat.id,
+            text=text,
             **kwargs,
         )
         return VarnaMessage(result, client=self.client)

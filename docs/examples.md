@@ -42,6 +42,37 @@ class Start:
         await message.reply('Welcome!')
 ```
 
+## Ephemeral command
+
+Mark a command as ephemeral in the bot's menu and reply privately to the
+user who sent it. The reply is invisible to every other chat member.
+
+```python
+from varna import EventHandler, EventType, FilterForCommand, VarnaBotCommand
+
+
+class Secret:
+    def __init__(self, varna):
+        self.varna = varna
+
+    @EventHandler(EventType.COMMAND)
+    @FilterForCommand(command='secret')
+    async def on_secret(self, message):
+        if message.is_ephemeral:
+            await message.reply_ephemeral('Only you can see this')
+        else:
+            await message.reply('Send this from the chat menu as an ephemeral command')
+
+
+async def main():
+    bot = VarnaBot(token='YOUR_BOT_TOKEN')
+    bot.add_listener(Secret)
+    await bot.set_my_commands(
+        [VarnaBotCommand('secret', 'Talk privately', is_ephemeral=True)]
+    )
+    await bot.run()
+```
+
 ## Inline search
 
 ```python

@@ -162,6 +162,8 @@ class TestSendMessage:
                 'chat_id': 123,
                 'text': 'hello',
                 'reply_to_message_id': 5,
+                'receiver_user_id': None,
+                'callback_query_id': None,
             }
 
         asyncio.run(run())

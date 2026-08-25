@@ -52,13 +52,14 @@ class ReplyParametersDict(TypedDict, total=False):
     See: https://core.telegram.org/bots/api#replyparameters
     """
 
-    message_id: Required[int]
+    message_id: int
     chat_id: Union[int, str]
     allow_sending_without_reply: bool
     quote: str
     quote_parse_mode: str
     quote_entities: list[MessageEntityDict]
     quote_position: int
+    ephemeral_message_id: int
 
 
 class SuggestedPostParametersDict(TypedDict, total=False):
@@ -390,9 +391,14 @@ class VarnaClient:
         text: str,
         *,
         reply_to_message_id: Optional[int] = None,
+        receiver_user_id: Optional[int] = None,
+        callback_query_id: Optional[str] = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a text message.
+
+        ``receiver_user_id`` and ``callback_query_id`` are used to send an
+        ephemeral message that is visible only to a specific user.
 
         See: https://core.telegram.org/bots/api#sendmessage
         """
@@ -401,6 +407,8 @@ class VarnaClient:
             chat_id=chat_id,
             text=text,
             reply_to_message_id=reply_to_message_id,
+            receiver_user_id=receiver_user_id,
+            callback_query_id=callback_query_id,
             **kwargs,
         )
         return response['result']
@@ -972,6 +980,138 @@ class VarnaClient:
             'deleteMessage',
             chat_id=chat_id,
             message_id=message_id,
+        )
+        return response['result']
+
+    # ------------------------------------------------------------------ #
+    # Ephemeral messages                                                  #
+    # ------------------------------------------------------------------ #
+
+    async def edit_ephemeral_message_text(
+        self,
+        chat_id: int,
+        receiver_user_id: int,
+        ephemeral_message_id: int,
+        text: str,
+        *,
+        parse_mode: Optional[str] = None,
+        entities: Optional[list[MessageEntityDict]] = None,
+        link_preview_options: Optional[dict[str, Any]] = None,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        **kwargs: Any,
+    ) -> bool:
+        """Edit the text of an ephemeral message.
+
+        See: https://core.telegram.org/bots/api#editephemeralmessagetext
+        """
+        response = await self.api_request(
+            'editEphemeralMessageText',
+            chat_id=chat_id,
+            receiver_user_id=receiver_user_id,
+            ephemeral_message_id=ephemeral_message_id,
+            text=text,
+            parse_mode=parse_mode,
+            entities=entities,
+            link_preview_options=link_preview_options,
+            reply_markup=reply_markup,
+            **kwargs,
+        )
+        return response['result']
+
+    async def edit_ephemeral_message_media(
+        self,
+        chat_id: int,
+        receiver_user_id: int,
+        ephemeral_message_id: int,
+        media: Any,
+        *,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        **kwargs: Any,
+    ) -> bool:
+        """Edit the media of an ephemeral message.
+
+        ``media`` must be an ``InputMedia`` object (any object exposing a
+        ``to_dict`` method, or a raw dictionary). A new file can't be
+        uploaded; use a previously uploaded ``file_id`` or a URL.
+
+        See: https://core.telegram.org/bots/api#editephemeralmessagemedia
+        """
+        response = await self.api_request(
+            'editEphemeralMessageMedia',
+            chat_id=chat_id,
+            receiver_user_id=receiver_user_id,
+            ephemeral_message_id=ephemeral_message_id,
+            media=media,
+            reply_markup=reply_markup,
+            **kwargs,
+        )
+        return response['result']
+
+    async def edit_ephemeral_message_caption(
+        self,
+        chat_id: int,
+        receiver_user_id: int,
+        ephemeral_message_id: int,
+        *,
+        caption: Optional[str] = None,
+        parse_mode: Optional[str] = None,
+        caption_entities: Optional[list[MessageEntityDict]] = None,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        **kwargs: Any,
+    ) -> bool:
+        """Edit the caption of an ephemeral message.
+
+        See: https://core.telegram.org/bots/api#editephemeralmessagecaption
+        """
+        response = await self.api_request(
+            'editEphemeralMessageCaption',
+            chat_id=chat_id,
+            receiver_user_id=receiver_user_id,
+            ephemeral_message_id=ephemeral_message_id,
+            caption=caption,
+            parse_mode=parse_mode,
+            caption_entities=caption_entities,
+            reply_markup=reply_markup,
+            **kwargs,
+        )
+        return response['result']
+
+    async def edit_ephemeral_message_reply_markup(
+        self,
+        chat_id: int,
+        receiver_user_id: int,
+        ephemeral_message_id: int,
+        *,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+    ) -> bool:
+        """Edit only the reply markup of an ephemeral message.
+
+        See: https://core.telegram.org/bots/api#editephemeralmessagereplymarkup
+        """
+        response = await self.api_request(
+            'editEphemeralMessageReplyMarkup',
+            chat_id=chat_id,
+            receiver_user_id=receiver_user_id,
+            ephemeral_message_id=ephemeral_message_id,
+            reply_markup=reply_markup,
+        )
+        return response['result']
+
+    async def delete_ephemeral_message(
+        self,
+        chat_id: int,
+        receiver_user_id: int,
+        ephemeral_message_id: int,
+    ) -> bool:
+        """Delete an ephemeral message.
+
+        See: https://core.telegram.org/bots/api#deleteephemeralmessage
+        """
+        response = await self.api_request(
+            'deleteEphemeralMessage',
+            chat_id=chat_id,
+            receiver_user_id=receiver_user_id,
+            ephemeral_message_id=ephemeral_message_id,
         )
         return response['result']
 

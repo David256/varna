@@ -49,6 +49,11 @@ Available convenience methods include:
 - `edit_message_reply_markup`
 - `edit_message_caption`
 - `delete_message`
+- `edit_ephemeral_message_text`
+- `edit_ephemeral_message_media`
+- `edit_ephemeral_message_caption`
+- `edit_ephemeral_message_reply_markup`
+- `delete_ephemeral_message`
 - `get_me`
 - `get_updates`
 - `get_file`
@@ -177,6 +182,56 @@ await client.set_my_commands(
 and `chat_member()`. `VarnaBot` exposes `set_my_commands`,
 `delete_my_commands` and `get_my_commands` as shortcuts that delegate to its
 client.
+
+### Ephemeral messages
+
+Ephemeral interactions let a bot and a single group/supergroup member talk
+privately on the public timeline. The exchange is invisible to everyone else
+and may disappear automatically.
+
+Mark a command as ephemeral with `is_ephemeral=True` so the command a user
+sends stays visible only to that user and the bot:
+
+```python
+commands = [
+    VarnaBotCommand('secret', 'Talk to me privately', is_ephemeral=True),
+]
+await client.set_my_commands(commands)
+```
+
+Send an ephemeral reply back to a user with `receiver_user_id` (or
+`callback_query_id` from a callback query):
+
+```python
+await client.send_message(
+    chat_id=-100123,
+    text='This is only for you',
+    receiver_user_id=42,
+)
+```
+
+Incoming ephemeral messages expose `ephemeral_message_id` and the
+`is_ephemeral` property. Reply to one with `message.reply_ephemeral()`:
+
+```python
+if message.is_ephemeral:
+    await message.reply_ephemeral('I can see your message')
+```
+
+Messages the bot sends also carry `receiver_user` (the user who received
+it) and `is_from_offline`. Use the model helpers to edit or delete them:
+
+```python
+await message.edit_ephemeral_text('updated text')
+await message.edit_ephemeral_caption('new caption')
+await message.edit_ephemeral_reply_markup()
+await message.delete_ephemeral()
+```
+
+The client exposes the matching low-level methods:
+`edit_ephemeral_message_text`, `edit_ephemeral_message_media`,
+`edit_ephemeral_message_caption`, `edit_ephemeral_message_reply_markup` and
+`delete_ephemeral_message`.
 
 ## Models
 
