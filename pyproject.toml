@@ -5,7 +5,7 @@ description = "Python implementation for the Telegram Bot API (asynchronous)"
 authors = [{ name = "David256", email = "wasterdavid@gmail.com" }]
 license = "MIT"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = ["colored"]
 
 
 [build-system]
