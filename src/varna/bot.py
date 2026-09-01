@@ -5,14 +5,16 @@ from __future__ import annotations
 import asyncio
 from typing import Any, Optional, Type
 
-from varna.client import TelegramError, VarnaClient
+from varna.client import ChatIdOrUsername, TelegramError, VarnaClient
 from varna.event import EventListener, EventType
 from varna.log import logger
 from varna.models import (
     VarnaBotCommand,
     VarnaBotCommandScope,
     VarnaCallbackQuery,
+    VarnaChat,
     VarnaChatJoinRequest,
+    VarnaChatMember,
     VarnaInlineQuery,
     VarnaMessage,
     VarnaUpdate,
@@ -206,7 +208,80 @@ class VarnaBot:
         )
 
     # ------------------------------------------------------------------ #
-    # Polling                                                             #
+    # Chat and member helpers                                            #
+    # ------------------------------------------------------------------ #
+
+    async def get_chat(self, chat_id: ChatIdOrUsername) -> VarnaChat:
+        """Return up-to-date information about a chat.
+
+        See: https://core.telegram.org/bots/api#getchat
+        """
+        result = await self.client.get_chat(chat_id)
+        return VarnaChat(result)
+
+    async def get_chat_administrators(
+        self,
+        chat_id: ChatIdOrUsername,
+        *,
+        return_bots: Optional[bool] = None,
+    ) -> list[VarnaChatMember]:
+        """Return the list of administrators in a chat.
+
+        Args:
+            chat_id: Unique identifier for the target chat or username of
+                the target supergroup or channel in the format ``@username``.
+            return_bots: Pass ``True`` to additionally receive all bots that
+                are administrators of the chat. By default, bots other than
+                the current bot are omitted.
+
+        See: https://core.telegram.org/bots/api#getchatadministrators
+        """
+        result = await self.client.get_chat_administrators(
+            chat_id,
+            return_bots=return_bots,
+        )
+        return [VarnaChatMember(item) for item in result]
+
+    async def get_chat_member_count(self, chat_id: ChatIdOrUsername) -> int:
+        """Return the number of members in a chat.
+
+        See: https://core.telegram.org/bots/api#getchatmembercount
+        """
+        return await self.client.get_chat_member_count(chat_id)
+
+    async def get_chat_member(
+        self,
+        chat_id: ChatIdOrUsername,
+        user_id: int,
+    ) -> VarnaChatMember:
+        """Return information about a member of a chat.
+
+        See: https://core.telegram.org/bots/api#getchatmember
+        """
+        result = await self.client.get_chat_member(chat_id, user_id)
+        return VarnaChatMember(result)
+
+    async def get_user_personal_chat_messages(
+        self,
+        user_id: int,
+        limit: int,
+    ) -> list[VarnaMessage]:
+        """Return the last messages from a user's personal chat.
+
+        Args:
+            user_id: Unique identifier for the target user.
+            limit: The maximum number of messages to return; 1-20.
+
+        See: https://core.telegram.org/bots/api#getuserpersonalchatmessages
+        """
+        result = await self.client.get_user_personal_chat_messages(
+            user_id,
+            limit,
+        )
+        return [VarnaMessage(item, client=self.client) for item in result]
+
+    # ------------------------------------------------------------------ #
+    # Polling                                                            #
     # ------------------------------------------------------------------ #
 
     async def run(self, *, timeout: int = 10, limit: int = 100) -> None:

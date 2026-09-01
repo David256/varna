@@ -377,6 +377,160 @@ class TestDeleteMessage:
         asyncio.run(run())
 
 
+class TestGetChat:
+    def test_returns_result_and_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={
+                    'ok': True,
+                    'result': {
+                        'id': -100,
+                        'type': 'supergroup',
+                        'title': 'Devs',
+                    },
+                }
+            )
+
+            result = await client.get_chat(-100)
+
+            assert result == {
+                'id': -100,
+                'type': 'supergroup',
+                'title': 'Devs',
+            }
+            assert client.api_request.call_args.kwargs == {'chat_id': -100}
+
+        asyncio.run(run())
+
+
+class TestGetChatAdministrators:
+    def test_returns_result_and_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={
+                    'ok': True,
+                    'result': [
+                        {
+                            'status': 'creator',
+                            'user': {'id': 1, 'first_name': 'A'},
+                        }
+                    ],
+                }
+            )
+
+            result = await client.get_chat_administrators(
+                -100,
+                return_bots=True,
+            )
+
+            assert result == [
+                {'status': 'creator', 'user': {'id': 1, 'first_name': 'A'}}
+            ]
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': -100,
+                'return_bots': True,
+            }
+
+        asyncio.run(run())
+
+    def test_omits_return_bots_when_none(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={'ok': True, 'result': []}
+            )
+
+            await client.get_chat_administrators(-100)
+
+            kwargs = client.api_request.call_args.kwargs
+            assert kwargs['chat_id'] == -100
+            assert kwargs['return_bots'] is None
+
+        asyncio.run(run())
+
+
+class TestGetChatMemberCount:
+    def test_returns_result(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={'ok': True, 'result': 42}
+            )
+
+            result = await client.get_chat_member_count(-100)
+
+            assert result == 42
+            assert client.api_request.call_args.kwargs == {'chat_id': -100}
+
+        asyncio.run(run())
+
+
+class TestGetChatMember:
+    def test_returns_result_and_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={
+                    'ok': True,
+                    'result': {
+                        'status': 'member',
+                        'user': {'id': 42, 'first_name': 'Ada'},
+                    },
+                }
+            )
+
+            result = await client.get_chat_member(-100, 42)
+
+            assert result == {
+                'status': 'member',
+                'user': {'id': 42, 'first_name': 'Ada'},
+            }
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': -100,
+                'user_id': 42,
+            }
+
+        asyncio.run(run())
+
+
+class TestGetUserPersonalChatMessages:
+    def test_returns_result_and_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={
+                    'ok': True,
+                    'result': [
+                        {
+                            'message_id': 1,
+                            'date': 1,
+                            'chat': {'id': 1, 'type': 'private'},
+                            'text': 'hi',
+                        }
+                    ],
+                }
+            )
+
+            result = await client.get_user_personal_chat_messages(42, 20)
+
+            assert result == [
+                {
+                    'message_id': 1,
+                    'date': 1,
+                    'chat': {'id': 1, 'type': 'private'},
+                    'text': 'hi',
+                }
+            ]
+            assert client.api_request.call_args.kwargs == {
+                'user_id': 42,
+                'limit': 20,
+            }
+
+        asyncio.run(run())
+
+
 class TestTelegramError:
     def test_from_response_with_code(self):
         error = TelegramError.from_response(

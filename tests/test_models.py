@@ -8,6 +8,7 @@ from varna.models import (
     VarnaCallbackQuery,
     VarnaChat,
     VarnaChatJoinRequest,
+    VarnaChatMember,
     VarnaUpdate,
     VarnaUser,
 )
@@ -725,3 +726,141 @@ class TestVarnaChatJoinRequest:
                 await chat_join_request.decline()
 
         asyncio.run(run())
+
+
+class TestVarnaChatMember:
+    def test_parses_administrator(self):
+        member = VarnaChatMember(
+            {
+                'status': 'administrator',
+                'user': {'id': 42, 'first_name': 'Ada'},
+                'is_anonymous': False,
+                'can_be_edited': True,
+                'can_manage_chat': True,
+                'can_delete_messages': True,
+                'can_manage_video_chats': False,
+                'can_restrict_members': True,
+                'can_promote_members': False,
+                'can_change_info': True,
+                'can_invite_users': True,
+                'can_post_stories': False,
+                'can_edit_stories': False,
+                'can_delete_stories': False,
+                'can_post_messages': False,
+                'can_edit_messages': False,
+                'can_pin_messages': True,
+                'can_manage_topics': True,
+                'can_send_welcome_messages': True,
+                'custom_title': 'Moderator',
+            }
+        )
+
+        assert member.status == 'administrator'
+        assert member.user.id == 42
+        assert member.user.first_name == 'Ada'
+        assert member.is_anonymous is False
+        assert member.can_be_edited is True
+        assert member.can_manage_chat is True
+        assert member.can_delete_messages is True
+        assert member.can_manage_video_chats is False
+        assert member.can_restrict_members is True
+        assert member.can_promote_members is False
+        assert member.can_change_info is True
+        assert member.can_invite_users is True
+        assert member.can_post_stories is False
+        assert member.can_edit_stories is False
+        assert member.can_delete_stories is False
+        assert member.can_post_messages is False
+        assert member.can_edit_messages is False
+        assert member.can_pin_messages is True
+        assert member.can_manage_topics is True
+        assert member.can_send_welcome_messages is True
+        assert member.custom_title == 'Moderator'
+        assert member.is_administrator is True
+        assert member.is_creator is False
+
+    def test_parses_restricted_member(self):
+        member = VarnaChatMember(
+            {
+                'status': 'restricted',
+                'user': {'id': 42, 'first_name': 'Ada'},
+                'is_member': True,
+                'can_send_messages': True,
+                'can_send_audios': False,
+                'can_send_documents': False,
+                'can_send_photos': True,
+                'can_send_videos': False,
+                'can_send_video_notes': False,
+                'can_send_voice_notes': False,
+                'can_send_polls': False,
+                'can_send_other_messages': False,
+                'can_add_web_page_previews': False,
+                'can_react_to_messages': True,
+                'can_edit_tag': False,
+                'can_change_info': False,
+                'can_invite_users': False,
+                'can_pin_messages': False,
+                'can_manage_topics': False,
+                'until_date': 1600000000,
+            }
+        )
+
+        assert member.status == 'restricted'
+        assert member.is_member is True
+        assert member.can_send_messages is True
+        assert member.can_send_photos is True
+        assert member.can_react_to_messages is True
+        assert member.until_date == 1600000000
+        assert member.is_restricted is True
+        assert member.is_regular_member is False
+
+    def test_parses_minimal_member_with_defaults(self):
+        member = VarnaChatMember(
+            {
+                'status': 'member',
+                'user': {'id': 42, 'first_name': 'Ada'},
+            }
+        )
+
+        assert member.status == 'member'
+        assert member.user.id == 42
+        assert member.tag is None
+        assert member.custom_title is None
+        assert member.until_date is None
+        assert member.can_manage_chat is False
+        assert member.can_send_messages is False
+        assert member.is_regular_member is True
+
+    def test_status_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaChatMember({'user': {'id': 42, 'first_name': 'Ada'}})
+
+    def test_user_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaChatMember({'status': 'member'})
+
+    @pytest.mark.parametrize(
+        'status,attr,expected',
+        [
+            ('creator', 'is_creator', True),
+            ('administrator', 'is_administrator', True),
+            ('member', 'is_regular_member', True),
+            ('restricted', 'is_restricted', True),
+            ('left', 'is_left', True),
+            ('kicked', 'is_kicked', True),
+        ],
+    )
+    def test_status_helpers(self, status, attr, expected):
+        member = VarnaChatMember(
+            {'status': status, 'user': {'id': 42, 'first_name': 'Ada'}}
+        )
+        assert getattr(member, attr) is expected
+
+    def test_str_uses_user_full_name(self):
+        member = VarnaChatMember(
+            {
+                'status': 'member',
+                'user': {'id': 42, 'first_name': 'Ada', 'last_name': 'Lovelace'},
+            }
+        )
+        assert str(member) == 'Ada Lovelace'

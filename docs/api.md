@@ -58,6 +58,11 @@ Available convenience methods include:
 - `get_updates`
 - `get_file`
 - `download_file`
+- `get_chat`
+- `get_chat_administrators`
+- `get_chat_member_count`
+- `get_chat_member`
+- `get_user_personal_chat_messages`
 - `set_my_commands`
 - `delete_my_commands`
 - `get_my_commands`
@@ -183,6 +188,42 @@ and `chat_member()`. `VarnaBot` exposes `set_my_commands`,
 `delete_my_commands` and `get_my_commands` as shortcuts that delegate to its
 client.
 
+### Chats and members
+
+Use the chat methods to inspect a chat and its members. The client returns
+raw JSON dictionaries, while `VarnaBot` exposes the same methods and wraps
+the responses in models:
+
+```python
+from varna import VarnaBot
+
+bot = VarnaBot(token='YOUR_BOT_TOKEN')
+
+chat = await bot.get_chat(-100123)
+print(chat.title, chat.type)
+
+admins = await bot.get_chat_administrators(-100123)
+for member in admins:
+    print(member.user.full_name, member.status)
+
+count = await bot.get_chat_member_count(-100123)
+print('members:', count)
+
+member = await bot.get_chat_member(-100123, 42)
+print(member.status, member.is_administrator)
+
+messages = await bot.get_user_personal_chat_messages(42, 20)
+for message in messages:
+    print(message.text)
+```
+
+`VarnaChatMember` models the `ChatMember` union. It exposes the shared
+`status` and `user` fields plus every field of the individual member types
+(`creator`, `administrator`, `member`, `restricted`, `left`, `kicked`).
+Boolean flags from other member types default to `False`, and the
+`is_creator`, `is_administrator`, `is_regular_member`, `is_restricted`,
+`is_left` and `is_kicked` properties let you branch on the member status.
+
 ### Ephemeral messages
 
 Ephemeral interactions let a bot and a single group/supergroup member talk
@@ -243,6 +284,7 @@ fields as attributes.
 - `VarnaMessageEntity`
 - `VarnaMessageEntities`
 - `VarnaChat`
+- `VarnaChatMember`
 - `VarnaUser`
 - `VarnaCallbackQuery`
 - `VarnaInlineQuery`

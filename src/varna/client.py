@@ -987,6 +987,89 @@ class VarnaClient:
         return response['result']
 
     # ------------------------------------------------------------------ #
+    # Chats and members                                                  #
+    # ------------------------------------------------------------------ #
+
+    async def get_chat(self, chat_id: ChatIdOrUsername) -> dict[str, Any]:
+        """Return up-to-date information about a chat.
+
+        See: https://core.telegram.org/bots/api#getchat
+        """
+        response = await self.api_request('getChat', chat_id=chat_id)
+        return response['result']
+
+    async def get_chat_administrators(
+        self,
+        chat_id: ChatIdOrUsername,
+        *,
+        return_bots: Optional[bool] = None,
+    ) -> list[dict[str, Any]]:
+        """Return a list of administrators in a chat.
+
+        Args:
+            chat_id: Unique identifier for the target chat or username of
+                the target supergroup or channel in the format ``@username``.
+            return_bots: Pass ``True`` to additionally receive all bots that
+                are administrators of the chat. By default, bots other than
+                the current bot are omitted.
+
+        See: https://core.telegram.org/bots/api#getchatadministrators
+        """
+        response = await self.api_request(
+            'getChatAdministrators',
+            chat_id=chat_id,
+            return_bots=return_bots,
+        )
+        return response['result']
+
+    async def get_chat_member_count(self, chat_id: ChatIdOrUsername) -> int:
+        """Return the number of members in a chat.
+
+        See: https://core.telegram.org/bots/api#getchatmembercount
+        """
+        response = await self.api_request(
+            'getChatMemberCount',
+            chat_id=chat_id,
+        )
+        return response['result']
+
+    async def get_chat_member(
+        self,
+        chat_id: ChatIdOrUsername,
+        user_id: int,
+    ) -> dict[str, Any]:
+        """Return information about a member of a chat.
+
+        See: https://core.telegram.org/bots/api#getchatmember
+        """
+        response = await self.api_request(
+            'getChatMember',
+            chat_id=chat_id,
+            user_id=user_id,
+        )
+        return response['result']
+
+    async def get_user_personal_chat_messages(
+        self,
+        user_id: int,
+        limit: int,
+    ) -> list[dict[str, Any]]:
+        """Return the last messages from a user's personal chat.
+
+        Args:
+            user_id: Unique identifier for the target user.
+            limit: The maximum number of messages to return; 1-20.
+
+        See: https://core.telegram.org/bots/api#getuserpersonalchatmessages
+        """
+        response = await self.api_request(
+            'getUserPersonalChatMessages',
+            user_id=user_id,
+            limit=limit,
+        )
+        return response['result']
+
+    # ------------------------------------------------------------------ #
     # Ephemeral messages                                                  #
     # ------------------------------------------------------------------ #
 

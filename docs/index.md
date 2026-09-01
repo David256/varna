@@ -15,6 +15,9 @@ that dispatches Telegram updates to decorated methods.
 - Photo, document, audio, video, voice note and GIF (animation) upload
   (by `file_id`, URL, or local file) and file download helpers.
 - Bot command menu helpers with global, chat, group and member scopes.
+- Chat and member helpers (`get_chat`, `get_chat_administrators`,
+  `get_chat_member_count`, `get_chat_member`, and
+  `get_user_personal_chat_messages`).
 - Ephemeral message support: ephemeral commands, private group replies, and
   edit/delete helpers for ephemeral messages.
 - Inline keyboard and inline query result helpers.

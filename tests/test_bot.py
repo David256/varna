@@ -1,6 +1,7 @@
 """Tests for VarnaBot listener registration and dispatch (offline)."""
 
 import asyncio
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -8,7 +9,7 @@ from varna.bot import VarnaBot
 from varna.client import VarnaClient
 from varna.event import EventHandler, EventType
 from varna.filters import FilterForCommand
-from varna.models import VarnaMessage
+from varna.models import VarnaChat, VarnaChatMember, VarnaMessage
 
 
 def make_message(text=None, **extra):
@@ -378,3 +379,111 @@ class TestRun:
             assert bot.client.calls[1]['offset'] == 2
 
         asyncio.run(main())
+
+
+class TestChatMemberHelpers:
+    def _bot(self):
+        return VarnaBot(token='TOKEN')
+
+    def test_get_chat_delegates_and_wraps(self):
+        async def run():
+            bot = self._bot()
+            bot.client.get_chat = AsyncMock(
+                return_value={
+                    'id': -100,
+                    'type': 'supergroup',
+                    'title': 'Devs',
+                }
+            )
+
+            result = await bot.get_chat(-100)
+
+            assert isinstance(result, VarnaChat)
+            assert result.title == 'Devs'
+            bot.client.get_chat.assert_awaited_once_with(-100)
+
+        asyncio.run(run())
+
+    def test_get_chat_administrators_delegates_and_wraps(self):
+        async def run():
+            bot = self._bot()
+            bot.client.get_chat_administrators = AsyncMock(
+                return_value=[
+                    {
+                        'status': 'creator',
+                        'user': {'id': 1, 'first_name': 'A'},
+                    }
+                ]
+            )
+
+            result = await bot.get_chat_administrators(
+                -100,
+                return_bots=True,
+            )
+
+            assert len(result) == 1
+            assert isinstance(result[0], VarnaChatMember)
+            assert result[0].is_creator is True
+            bot.client.get_chat_administrators.assert_awaited_once_with(
+                -100,
+                return_bots=True,
+            )
+
+        asyncio.run(run())
+
+    def test_get_chat_member_count_delegates(self):
+        async def run():
+            bot = self._bot()
+            bot.client.get_chat_member_count = AsyncMock(return_value=42)
+
+            result = await bot.get_chat_member_count(-100)
+
+            assert result == 42
+            bot.client.get_chat_member_count.assert_awaited_once_with(-100)
+
+        asyncio.run(run())
+
+    def test_get_chat_member_delegates_and_wraps(self):
+        async def run():
+            bot = self._bot()
+            bot.client.get_chat_member = AsyncMock(
+                return_value={
+                    'status': 'member',
+                    'user': {'id': 42, 'first_name': 'Ada'},
+                }
+            )
+
+            result = await bot.get_chat_member(-100, 42)
+
+            assert isinstance(result, VarnaChatMember)
+            assert result.is_regular_member is True
+            bot.client.get_chat_member.assert_awaited_once_with(-100, 42)
+
+        asyncio.run(run())
+
+    def test_get_user_personal_chat_messages_delegates_and_wraps(self):
+        async def run():
+            bot = self._bot()
+            bot.client.get_user_personal_chat_messages = AsyncMock(
+                return_value=[
+                    {
+                        'message_id': 1,
+                        'date': 1,
+                        'chat': {'id': 1, 'type': 'private'},
+                        'text': 'hi',
+                    }
+                ]
+            )
+
+            result = await bot.get_user_personal_chat_messages(42, 20)
+
+            assert len(result) == 1
+            assert isinstance(result[0], VarnaMessage)
+            assert result[0].text == 'hi'
+            assert result[0].client is bot.client
+            bot.client.get_user_personal_chat_messages.assert_awaited_once_with(
+                42,
+                20,
+            )
+
+        asyncio.run(run())
