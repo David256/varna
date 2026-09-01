@@ -30,6 +30,9 @@ if TYPE_CHECKING:
 DEFAULT_BASE_URL = 'https://api.telegram.org'
 DEFAULT_REQUEST_TIMEOUT = 60.0
 
+# A ``chat_id`` accepts either a numeric chat id or a ``@username``.
+ChatIdOrUsername = Union[int, str]
+
 
 class MessageEntityDict(TypedDict, total=False):
     """Typed payload for a message entity.
@@ -53,7 +56,7 @@ class ReplyParametersDict(TypedDict, total=False):
     """
 
     message_id: int
-    chat_id: Union[int, str]
+    chat_id: ChatIdOrUsername
     allow_sending_without_reply: bool
     quote: str
     quote_parse_mode: str
@@ -387,7 +390,7 @@ class VarnaClient:
 
     async def send_message(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         text: str,
         *,
         reply_to_message_id: Optional[int] = None,
@@ -415,7 +418,7 @@ class VarnaClient:
 
     async def send_photo(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         photo: Union[str, InputFile],
         *,
         business_connection_id: Optional[str] = None,
@@ -471,7 +474,7 @@ class VarnaClient:
 
     async def send_document(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         document: Union[str, InputFile],
         *,
         business_connection_id: Optional[str] = None,
@@ -527,7 +530,7 @@ class VarnaClient:
 
     async def send_audio(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         audio: Union[str, InputFile],
         *,
         business_connection_id: Optional[str] = None,
@@ -587,7 +590,7 @@ class VarnaClient:
 
     async def send_video(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         video: Union[str, InputFile],
         *,
         business_connection_id: Optional[str] = None,
@@ -657,7 +660,7 @@ class VarnaClient:
 
     async def send_animation(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         animation: Union[str, InputFile],
         *,
         business_connection_id: Optional[str] = None,
@@ -721,7 +724,7 @@ class VarnaClient:
 
     async def send_voice(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         voice: Union[str, InputFile],
         *,
         business_connection_id: Optional[str] = None,
@@ -812,7 +815,7 @@ class VarnaClient:
 
     async def send_chat_action(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         action: str,
         **kwargs: Any,
     ) -> bool:
@@ -878,7 +881,7 @@ class VarnaClient:
 
     async def approve_chat_join_request(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         user_id: int,
     ) -> bool:
         """Approve a chat join request.
@@ -894,7 +897,7 @@ class VarnaClient:
 
     async def decline_chat_join_request(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         user_id: int,
     ) -> bool:
         """Decline a chat join request.
@@ -910,7 +913,7 @@ class VarnaClient:
 
     async def edit_message_text(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         message_id: int,
         text: str,
         **kwargs: Any,
@@ -931,7 +934,7 @@ class VarnaClient:
     async def edit_message_reply_markup(
         self,
         *,
-        chat_id: Optional[int] = None,
+        chat_id: Optional[ChatIdOrUsername] = None,
         message_id: Optional[int] = None,
         inline_message_id: Optional[str] = None,
         reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
@@ -953,7 +956,7 @@ class VarnaClient:
 
     async def edit_message_caption(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         message_id: int,
         caption: str,
         **kwargs: Any,
@@ -971,7 +974,7 @@ class VarnaClient:
         )
         return response['result']
 
-    async def delete_message(self, chat_id: int, message_id: int) -> bool:
+    async def delete_message(self, chat_id: ChatIdOrUsername, message_id: int) -> bool:
         """Delete a message.
 
         See: https://core.telegram.org/bots/api#deletemessage
@@ -989,7 +992,7 @@ class VarnaClient:
 
     async def edit_ephemeral_message_text(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         receiver_user_id: int,
         ephemeral_message_id: int,
         text: str,
@@ -1020,7 +1023,7 @@ class VarnaClient:
 
     async def edit_ephemeral_message_media(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         receiver_user_id: int,
         ephemeral_message_id: int,
         media: Any,
@@ -1049,7 +1052,7 @@ class VarnaClient:
 
     async def edit_ephemeral_message_caption(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         receiver_user_id: int,
         ephemeral_message_id: int,
         *,
@@ -1078,7 +1081,7 @@ class VarnaClient:
 
     async def edit_ephemeral_message_reply_markup(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         receiver_user_id: int,
         ephemeral_message_id: int,
         *,
@@ -1099,7 +1102,7 @@ class VarnaClient:
 
     async def delete_ephemeral_message(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         receiver_user_id: int,
         ephemeral_message_id: int,
     ) -> bool:

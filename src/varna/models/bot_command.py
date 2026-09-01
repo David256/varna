@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from varna.client import ChatIdOrUsername
+
 
 class VarnaBotCommand:
     """Represents a command shown in the bot's command menu."""
@@ -76,7 +78,7 @@ class VarnaBotCommandScope:
         self,
         type: str,
         *,
-        chat_id: Optional[int] = None,
+        chat_id: Optional[ChatIdOrUsername] = None,
         user_id: Optional[int] = None,
     ) -> None:
         self.type = type
@@ -113,19 +115,19 @@ class VarnaBotCommandScope:
         return cls(cls.ALL_CHAT_ADMINISTRATORS)
 
     @classmethod
-    def chat(cls, chat_id: int) -> VarnaBotCommandScope:
+    def chat(cls, chat_id: ChatIdOrUsername) -> VarnaBotCommandScope:
         """Commands shown in a specific chat."""
         return cls(cls.CHAT, chat_id=chat_id)
 
     @classmethod
-    def chat_administrators(cls, chat_id: int) -> VarnaBotCommandScope:
+    def chat_administrators(cls, chat_id: ChatIdOrUsername) -> VarnaBotCommandScope:
         """Commands shown to administrators of a specific chat."""
         return cls(cls.CHAT_ADMINISTRATORS, chat_id=chat_id)
 
     @classmethod
     def chat_member(
         cls,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         user_id: int,
     ) -> VarnaBotCommandScope:
         """Commands shown to a specific member of a chat."""

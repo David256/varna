@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from varna.client import VarnaClient
+from varna.client import ChatIdOrUsername, VarnaClient
 
 
 class VarnaChatAction:
@@ -48,7 +48,7 @@ class VarnaChatAction:
 
     def __init__(
         self,
-        chat_id: int,
+        chat_id: ChatIdOrUsername,
         client: Optional[VarnaClient] = None,
     ) -> None:
         self.chat_id = chat_id
