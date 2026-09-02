@@ -137,7 +137,9 @@ class BotLike(Protocol):
 
     async def get_file(self, file_id: str) -> Any: ...
 
-    async def download_file(self, file_path: str, **kwargs: Any) -> bytes: ...
+    async def download_file(
+        self, file_path: str, *, request_timeout: float = 60.0
+    ) -> bytes: ...
 
     async def edit_ephemeral_message_text(
         self,
@@ -170,7 +172,8 @@ class BotLike(Protocol):
         chat: Chat,
         receiver_user_id: User,
         ephemeral_message_id: int,
-        **kwargs: Any,
+        *,
+        reply_markup: Any = None,
     ) -> bool: ...
 
     async def delete_ephemeral_message(

@@ -14,6 +14,7 @@ from typing import Any, Optional, Type, Union
 from varna._protocols import Chat, ChatIdOrUsername, User
 from varna.client import (
     DEFAULT_REQUEST_TIMEOUT,
+    MessageEntityDict,
     TelegramError,
     VarnaClient,
 )
@@ -603,7 +604,7 @@ class VarnaBot:
         *,
         caption: Optional[str] = None,
         parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
+        caption_entities: Optional[list[MessageEntityDict]] = None,
         reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
         **kwargs: Any,
     ) -> bool:
