@@ -24,7 +24,7 @@ class VarnaChatJoinRequest(VarnaObject):
 
         # Required fields.
         self.chat: VarnaChat = VarnaChat(data['chat'])
-        self.from_user: VarnaUser = VarnaUser(data['from'])
+        self.from_user: VarnaUser = VarnaUser(data['from'], client=client)
         self.user_chat_id: int = data['user_chat_id']
         self.date: int = data['date']
 

@@ -54,7 +54,7 @@ class VarnaMessage(VarnaObject):
         # of a chat do not include it). The JSON key is the reserved word
         # ``from``, hence the ``from_user`` attribute name.
         self.from_user: Optional[VarnaUser] = (
-            VarnaUser(data['from']) if 'from' in data else None
+            VarnaUser(data['from'], client=client) if 'from' in data else None
         )
 
         # Optional fields.
@@ -68,7 +68,9 @@ class VarnaMessage(VarnaObject):
 
         # Ephemeral message fields.
         self.receiver_user: Optional[VarnaUser] = (
-            VarnaUser(data['receiver_user']) if 'receiver_user' in data else None
+            VarnaUser(data['receiver_user'], client=client)
+            if 'receiver_user' in data
+            else None
         )
         self.ephemeral_message_id: Optional[int] = data.get(
             'ephemeral_message_id'

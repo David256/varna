@@ -17,7 +17,9 @@ that dispatches Telegram updates to decorated methods.
 - Bot command menu helpers with global, chat, group and member scopes.
 - Chat and member helpers (`get_chat`, `get_chat_administrators`,
   `get_chat_member_count`, `get_chat_member`, and
-  `get_user_personal_chat_messages`).
+  `get_user_personal_chat_messages`), plus per-user membership checks via
+  `VarnaUser.get_chat_member` and `VarnaUser.is_admin`/`is_creator`/
+  `is_member`.
 - Ephemeral message support: ephemeral commands, private group replies, and
   edit/delete helpers for ephemeral messages.
 - Inline keyboard and inline query result helpers.

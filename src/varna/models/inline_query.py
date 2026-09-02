@@ -39,7 +39,7 @@ class VarnaInlineQuery(VarnaObject):
 
         # Required fields.
         self.id: str = data['id']
-        self.from_user: VarnaUser = VarnaUser(data['from'])
+        self.from_user: VarnaUser = VarnaUser(data['from'], client=client)
         self.query: str = data['query']
         self.offset: str = data['offset']
 

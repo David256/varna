@@ -864,3 +864,88 @@ class TestVarnaChatMember:
             }
         )
         assert str(member) == 'Ada Lovelace'
+
+
+class TestVarnaUserChatMember:
+    def test_get_chat_member_calls_client(self):
+        async def run():
+            calls = []
+
+            class FakeClient:
+                async def get_chat_member(self, chat_id, user_id):
+                    calls.append((chat_id, user_id))
+                    return {
+                        'status': 'administrator',
+                        'user': {'id': 42, 'first_name': 'Ada'},
+                    }
+
+            user = VarnaUser(
+                {'id': 42, 'first_name': 'Ada'},
+                client=FakeClient(),
+            )
+
+            member = await user.get_chat_member(-100)
+
+            assert isinstance(member, VarnaChatMember)
+            assert member.is_administrator is True
+            assert calls == [(-100, 42)]
+
+        asyncio.run(run())
+
+    def test_get_chat_member_without_client_raises(self):
+        async def run():
+            user = VarnaUser({'id': 42, 'first_name': 'Ada'})
+
+            with pytest.raises(RuntimeError, match='no client'):
+                await user.get_chat_member(-100)
+
+        asyncio.run(run())
+
+    @pytest.mark.parametrize(
+        'status,method_name',
+        [
+            ('creator', 'is_creator'),
+            ('administrator', 'is_admin'),
+            ('administrator', 'is_administrator'),
+            ('member', 'is_member'),
+            ('restricted', 'is_restricted'),
+            ('left', 'is_left'),
+            ('kicked', 'is_banned'),
+        ],
+    )
+    def test_status_helpers(self, status, method_name):
+        async def run():
+            class FakeClient:
+                async def get_chat_member(self, chat_id, user_id):
+                    return {
+                        'status': status,
+                        'user': {'id': 42, 'first_name': 'Ada'},
+                    }
+
+            user = VarnaUser(
+                {'id': 42, 'first_name': 'Ada'},
+                client=FakeClient(),
+            )
+
+            method = getattr(user, method_name)
+            assert await method(-100) is True
+
+        asyncio.run(run())
+
+    def test_message_from_user_has_client(self):
+        client = object()
+        update = VarnaUpdate(
+            {
+                'update_id': 1,
+                'message': {
+                    'message_id': 1,
+                    'date': 1,
+                    'chat': {'id': 1, 'type': 'private'},
+                    'from': {'id': 42, 'first_name': 'Ada'},
+                    'text': 'hi',
+                },
+            },
+            client=client,
+        )
+
+        assert update.message.from_user.client is client

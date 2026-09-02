@@ -425,3 +425,28 @@ message.message_entities.hashtags      # ['hola']
 message.message_entities.commands      # [VarnaCommand(...)]
 message.message_entities.of_type('bold')  # list of bold entities
 ```
+
+### Users and chat membership
+
+When a `VarnaUser` is produced with an attached client (for example
+`message.from_user`, `callback_query.from_user` or
+`inline_query.from_user`), it can look up its own status in a chat:
+
+```python
+member = await message.from_user.get_chat_member(chat_id)
+print(member.status, member.is_administrator)
+
+if await message.from_user.is_admin(chat_id):
+    await message.reply('Welcome back, admin!')
+```
+
+`get_chat_member(chat_id)` returns a `VarnaChatMember`. The convenience
+helpers `is_creator`, `is_admin`/`is_administrator`, `is_member`,
+`is_restricted`, `is_left` and `is_banned` answer directly with a boolean.
+
+```python
+is_owner = await message.from_user.is_creator(chat_id)
+is_admin = await message.from_user.is_admin(chat_id)
+is_member = await message.from_user.is_member(chat_id)
+is_banned = await message.from_user.is_banned(chat_id)
+```

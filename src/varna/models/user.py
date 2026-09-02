@@ -3,15 +3,26 @@
 See: https://core.telegram.org/bots/api#user
 """
 
-from typing import Any, Optional
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Optional
+
+from varna.client import ChatIdOrUsername, VarnaClient
 
 from .base import VarnaObject
+
+if TYPE_CHECKING:
+    from .chat_member import VarnaChatMember
 
 
 class VarnaUser(VarnaObject):
     """Represents a Telegram user or bot."""
 
-    def __init__(self, data: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        data: dict[str, Any],
+        client: Optional[VarnaClient] = None,
+    ) -> None:
         super().__init__(data)
 
         # Required field.
@@ -39,6 +50,9 @@ class VarnaUser(VarnaObject):
         )
         self.has_main_web_app: Optional[bool] = data.get('has_main_web_app')
 
+        # Object used to query this user's chat membership.
+        self.client: Optional[VarnaClient] = client
+
     @property
     def full_name(self) -> str:
         """Return the user's full name (first name plus last name)."""
@@ -55,6 +69,66 @@ class VarnaUser(VarnaObject):
         if self.username:
             return f'@{self.username}'
         return self.full_name
+
+    async def get_chat_member(
+        self,
+        chat_id: ChatIdOrUsername,
+    ) -> VarnaChatMember:
+        """Return this user's :class:`VarnaChatMember` for ``chat_id``.
+
+        Args:
+            chat_id: Unique identifier for the target chat or username of
+                the target supergroup or channel in the format ``@username``.
+
+        Returns:
+            The user's chat member object.
+
+        Raises:
+            RuntimeError: If this user has no client attached.
+        """
+        if self.client is None:
+            raise RuntimeError(
+                'cannot get chat member: this VarnaUser has no client attached'
+            )
+
+        from .chat_member import VarnaChatMember
+
+        result = await self.client.get_chat_member(chat_id, self.id)
+        return VarnaChatMember(result)
+
+    async def is_creator(self, chat_id: ChatIdOrUsername) -> bool:
+        """Return ``True`` if the user owns ``chat_id``."""
+        member = await self.get_chat_member(chat_id)
+        return member.is_creator
+
+    async def is_admin(self, chat_id: ChatIdOrUsername) -> bool:
+        """Return ``True`` if the user is an administrator of ``chat_id``."""
+        member = await self.get_chat_member(chat_id)
+        return member.is_administrator
+
+    async def is_administrator(self, chat_id: ChatIdOrUsername) -> bool:
+        """Alias for :meth:`is_admin`."""
+        return await self.is_admin(chat_id)
+
+    async def is_member(self, chat_id: ChatIdOrUsername) -> bool:
+        """Return ``True`` if the user is a regular member of ``chat_id``."""
+        member = await self.get_chat_member(chat_id)
+        return member.is_regular_member
+
+    async def is_restricted(self, chat_id: ChatIdOrUsername) -> bool:
+        """Return ``True`` if the user is restricted in ``chat_id``."""
+        member = await self.get_chat_member(chat_id)
+        return member.is_restricted
+
+    async def is_left(self, chat_id: ChatIdOrUsername) -> bool:
+        """Return ``True`` if the user left ``chat_id``."""
+        member = await self.get_chat_member(chat_id)
+        return member.is_left
+
+    async def is_banned(self, chat_id: ChatIdOrUsername) -> bool:
+        """Return ``True`` if the user is banned (``kicked``) in ``chat_id``."""
+        member = await self.get_chat_member(chat_id)
+        return member.is_kicked
 
     def __str__(self) -> str:
         return self.full_name
