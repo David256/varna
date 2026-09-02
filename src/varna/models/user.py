@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Optional
 
-from varna.client import ChatIdOrUsername, VarnaClient
+from varna._protocols import BotLike
+from varna.client import ChatIdOrUsername
 
 from .base import VarnaObject
 
@@ -21,7 +22,7 @@ class VarnaUser(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        client: Optional[VarnaClient] = None,
+        bot: Optional[BotLike] = None,
     ) -> None:
         super().__init__(data)
 
@@ -51,7 +52,7 @@ class VarnaUser(VarnaObject):
         self.has_main_web_app: Optional[bool] = data.get('has_main_web_app')
 
         # Object used to query this user's chat membership.
-        self.client: Optional[VarnaClient] = client
+        self.bot: Optional[BotLike] = bot
 
     @property
     def full_name(self) -> str:
@@ -84,17 +85,14 @@ class VarnaUser(VarnaObject):
             The user's chat member object.
 
         Raises:
-            RuntimeError: If this user has no client attached.
+            RuntimeError: If this user has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot get chat member: this VarnaUser has no client attached'
+                'cannot get chat member: this VarnaUser has no bot attached'
             )
 
-        from .chat_member import VarnaChatMember
-
-        result = await self.client.get_chat_member(chat_id, self.id)
-        return VarnaChatMember(result)
+        return await self.bot.get_chat_member(chat_id, self.id)
 
     async def is_creator(self, chat_id: ChatIdOrUsername) -> bool:
         """Return ``True`` if the user owns ``chat_id``."""

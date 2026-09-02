@@ -480,7 +480,7 @@ class TestChatMemberHelpers:
             assert len(result) == 1
             assert isinstance(result[0], VarnaMessage)
             assert result[0].text == 'hi'
-            assert result[0].client is bot.client
+            assert result[0].bot is bot
             bot.client.get_user_personal_chat_messages.assert_awaited_once_with(
                 42,
                 20,

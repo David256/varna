@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from varna.client import VarnaClient
+from varna._protocols import BotLike
 
 from .base import VarnaObject
 from .file import VarnaFile
@@ -20,7 +20,7 @@ class VarnaAnimation(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        client: Optional[VarnaClient] = None,
+        bot: Optional[BotLike] = None,
     ) -> None:
         super().__init__(data)
 
@@ -33,7 +33,7 @@ class VarnaAnimation(VarnaObject):
 
         # Optional fields.
         self.thumbnail: Optional[VarnaPhotoSize] = (
-            VarnaPhotoSize(data['thumbnail'], client=client)
+            VarnaPhotoSize(data['thumbnail'], bot=bot)
             if 'thumbnail' in data
             else None
         )
@@ -43,7 +43,7 @@ class VarnaAnimation(VarnaObject):
 
         # Object used to download the animation file. It must provide an
         # async ``get_file(file_id)`` method.
-        self.client: Optional[VarnaClient] = client
+        self.bot: Optional[BotLike] = bot
 
     async def get_file(self) -> VarnaFile:
         """Return information about this animation file.
@@ -51,15 +51,14 @@ class VarnaAnimation(VarnaObject):
         See: https://core.telegram.org/bots/api#getfile
 
         Raises:
-            RuntimeError: If this animation has no client attached.
+            RuntimeError: If this animation has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot get file: this VarnaAnimation has no client attached'
+                'cannot get file: this VarnaAnimation has no bot attached'
             )
 
-        result = await self.client.get_file(self.file_id)
-        return VarnaFile(result, client=self.client)
+        return await self.bot.get_file(self.file_id)
 
     async def download(self) -> bytes:
         """Download this animation and return its contents as ``bytes``."""

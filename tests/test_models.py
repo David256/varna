@@ -262,8 +262,8 @@ class TestVarnaUpdate:
         update = VarnaUpdate({'update_id': 9})
         assert update.messages() == []
 
-    def test_client_is_passed_to_messages(self):
-        client = object()
+    def test_bot_is_passed_to_messages(self):
+        bot = object()
         update = VarnaUpdate(
             {
                 'update_id': 10,
@@ -274,10 +274,10 @@ class TestVarnaUpdate:
                     'text': 'hi',
                 },
             },
-            client=client,
+            bot=bot,
         )
 
-        assert update.message.client is client
+        assert update.message.bot is bot
 
     def test_parses_callback_query(self):
         update = VarnaUpdate(
@@ -365,11 +365,11 @@ class TestVarnaCallbackQuery:
         with pytest.raises(KeyError):
             VarnaCallbackQuery({'id': '1', 'chat_instance': 'c'})
 
-    def test_answer_calls_client(self):
+    def test_answer_calls_bot(self):
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def answer_callback_query(self, **kwargs):
                     calls.append(kwargs)
                     return True
@@ -380,7 +380,7 @@ class TestVarnaCallbackQuery:
                     'from': {'id': 2, 'first_name': 'X'},
                     'chat_instance': 'c',
                 },
-                client=FakeClient(),
+                bot=FakeBot(),
             )
 
             result = await callback_query.answer('OK', show_alert=True)
@@ -398,7 +398,7 @@ class TestVarnaCallbackQuery:
 
         asyncio.run(run())
 
-    def test_answer_without_client_raises(self):
+    def test_answer_without_bot_raises(self):
         async def run():
             callback_query = VarnaCallbackQuery(
                 {
@@ -408,7 +408,7 @@ class TestVarnaCallbackQuery:
                 }
             )
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await callback_query.answer('OK')
 
         asyncio.run(run())
@@ -417,7 +417,7 @@ class TestVarnaCallbackQuery:
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def answer_callback_query(self, **kwargs):
                     calls.append(kwargs)
                     return True
@@ -428,7 +428,7 @@ class TestVarnaCallbackQuery:
                     'from': {'id': 2, 'first_name': 'X'},
                     'chat_instance': 'c',
                 },
-                client=FakeClient(),
+                bot=FakeBot(),
             )
 
             result = await callback_query.show_notification('saved')
@@ -450,7 +450,7 @@ class TestVarnaCallbackQuery:
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def answer_callback_query(self, **kwargs):
                     calls.append(kwargs)
                     return True
@@ -461,7 +461,7 @@ class TestVarnaCallbackQuery:
                     'from': {'id': 2, 'first_name': 'X'},
                     'chat_instance': 'c',
                 },
-                client=FakeClient(),
+                bot=FakeBot(),
             )
 
             result = await callback_query.show_popup('oops')
@@ -483,7 +483,7 @@ class TestVarnaCallbackQuery:
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def answer_callback_query(self, **kwargs):
                     calls.append(kwargs)
                     return True
@@ -494,7 +494,7 @@ class TestVarnaCallbackQuery:
                     'from': {'id': 2, 'first_name': 'X'},
                     'chat_instance': 'c',
                 },
-                client=FakeClient(),
+                bot=FakeBot(),
             )
 
             result = await callback_query.open_url('https://example.com')
@@ -516,7 +516,7 @@ class TestVarnaCallbackQuery:
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def edit_message_reply_markup(self, **kwargs):
                     calls.append(kwargs)
                     return {
@@ -539,14 +539,18 @@ class TestVarnaCallbackQuery:
                         'text': 'Choose:',
                     },
                 },
-                client=FakeClient(),
+                bot=FakeBot(),
             )
 
             result = await callback_query.remove()
 
             assert result is True
             assert calls == [
-                {'chat_id': 42, 'message_id': 55, 'reply_markup': None}
+                {
+                    'chat_id': callback_query.message.chat,
+                    'message_id': 55,
+                    'reply_markup': None,
+                }
             ]
 
         asyncio.run(run())
@@ -643,13 +647,13 @@ class TestVarnaChatJoinRequest:
                 }
             )
 
-    def test_approve_calls_client(self):
+    def test_approve_calls_bot(self):
         async def run():
             calls = []
 
-            class FakeClient:
-                async def approve_chat_join_request(self, **kwargs):
-                    calls.append(kwargs)
+            class FakeBot:
+                async def approve_chat_join_request(self, chat, user):
+                    calls.append((chat, user))
                     return True
 
             chat_join_request = VarnaChatJoinRequest(
@@ -659,23 +663,25 @@ class TestVarnaChatJoinRequest:
                     'user_chat_id': 999,
                     'date': 1600000000,
                 },
-                client=FakeClient(),
+                bot=FakeBot(),
             )
 
             result = await chat_join_request.approve()
 
             assert result is True
-            assert calls == [{'chat_id': -100123, 'user_id': 42}]
+            assert calls == [
+                (chat_join_request.chat, chat_join_request.from_user)
+            ]
 
         asyncio.run(run())
 
-    def test_decline_calls_client(self):
+    def test_decline_calls_bot(self):
         async def run():
             calls = []
 
-            class FakeClient:
-                async def decline_chat_join_request(self, **kwargs):
-                    calls.append(kwargs)
+            class FakeBot:
+                async def decline_chat_join_request(self, chat, user):
+                    calls.append((chat, user))
                     return True
 
             chat_join_request = VarnaChatJoinRequest(
@@ -685,17 +691,19 @@ class TestVarnaChatJoinRequest:
                     'user_chat_id': 999,
                     'date': 1600000000,
                 },
-                client=FakeClient(),
+                bot=FakeBot(),
             )
 
             result = await chat_join_request.decline()
 
             assert result is True
-            assert calls == [{'chat_id': -100123, 'user_id': 42}]
+            assert calls == [
+                (chat_join_request.chat, chat_join_request.from_user)
+            ]
 
         asyncio.run(run())
 
-    def test_approve_without_client_raises(self):
+    def test_approve_without_bot_raises(self):
         async def run():
             chat_join_request = VarnaChatJoinRequest(
                 {
@@ -706,12 +714,12 @@ class TestVarnaChatJoinRequest:
                 }
             )
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await chat_join_request.approve()
 
         asyncio.run(run())
 
-    def test_decline_without_client_raises(self):
+    def test_decline_without_bot_raises(self):
         async def run():
             chat_join_request = VarnaChatJoinRequest(
                 {
@@ -722,7 +730,7 @@ class TestVarnaChatJoinRequest:
                 }
             )
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await chat_join_request.decline()
 
         asyncio.run(run())
@@ -867,21 +875,23 @@ class TestVarnaChatMember:
 
 
 class TestVarnaUserChatMember:
-    def test_get_chat_member_calls_client(self):
+    def test_get_chat_member_calls_bot(self):
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def get_chat_member(self, chat_id, user_id):
                     calls.append((chat_id, user_id))
-                    return {
-                        'status': 'administrator',
-                        'user': {'id': 42, 'first_name': 'Ada'},
-                    }
+                    return VarnaChatMember(
+                        {
+                            'status': 'administrator',
+                            'user': {'id': 42, 'first_name': 'Ada'},
+                        }
+                    )
 
             user = VarnaUser(
                 {'id': 42, 'first_name': 'Ada'},
-                client=FakeClient(),
+                bot=FakeBot(),
             )
 
             member = await user.get_chat_member(-100)
@@ -892,11 +902,11 @@ class TestVarnaUserChatMember:
 
         asyncio.run(run())
 
-    def test_get_chat_member_without_client_raises(self):
+    def test_get_chat_member_without_bot_raises(self):
         async def run():
             user = VarnaUser({'id': 42, 'first_name': 'Ada'})
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await user.get_chat_member(-100)
 
         asyncio.run(run())
@@ -915,16 +925,18 @@ class TestVarnaUserChatMember:
     )
     def test_status_helpers(self, status, method_name):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_chat_member(self, chat_id, user_id):
-                    return {
-                        'status': status,
-                        'user': {'id': 42, 'first_name': 'Ada'},
-                    }
+                    return VarnaChatMember(
+                        {
+                            'status': status,
+                            'user': {'id': 42, 'first_name': 'Ada'},
+                        }
+                    )
 
             user = VarnaUser(
                 {'id': 42, 'first_name': 'Ada'},
-                client=FakeClient(),
+                bot=FakeBot(),
             )
 
             method = getattr(user, method_name)
@@ -932,8 +944,8 @@ class TestVarnaUserChatMember:
 
         asyncio.run(run())
 
-    def test_message_from_user_has_client(self):
-        client = object()
+    def test_message_from_user_has_bot(self):
+        bot = object()
         update = VarnaUpdate(
             {
                 'update_id': 1,
@@ -945,7 +957,7 @@ class TestVarnaUserChatMember:
                     'text': 'hi',
                 },
             },
-            client=client,
+            bot=bot,
         )
 
-        assert update.message.from_user.client is client
+        assert update.message.from_user.bot is bot

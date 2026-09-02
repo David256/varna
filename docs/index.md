@@ -40,8 +40,8 @@ from varna import EventHandler, EventType, VarnaBot
 
 
 class Welcome:
-    def __init__(self, varna):
-        self.varna = varna
+    def __init__(self, bot):
+        self.bot = bot
 
     @EventHandler(EventType.TEXT)
     async def on_text(self, message):

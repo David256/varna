@@ -5,6 +5,8 @@ See: https://core.telegram.org/bots/api#chatmember
 
 from typing import Any, Optional
 
+from varna._protocols import BotLike
+
 from .base import VarnaObject
 from .user import VarnaUser
 
@@ -25,12 +27,16 @@ class VarnaChatMember(VarnaObject):
     STATUS_LEFT = 'left'
     STATUS_KICKED = 'kicked'
 
-    def __init__(self, data: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        data: dict[str, Any],
+        bot: Optional[BotLike] = None,
+    ) -> None:
         super().__init__(data)
 
         # Required fields.
         self.status: str = data['status']
-        self.user: VarnaUser = VarnaUser(data['user'])
+        self.user: VarnaUser = VarnaUser(data['user'], bot=bot)
 
         # Optional fields shared by one or more chat member types.
         self.tag: Optional[str] = data.get('tag')

@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#chatjoinrequest
 
 from typing import Any, Optional
 
-from varna.client import VarnaClient
+from varna._protocols import BotLike
 
 from .base import VarnaObject
 from .chat import VarnaChat
@@ -18,13 +18,13 @@ class VarnaChatJoinRequest(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        client: Optional[VarnaClient] = None,
+        bot: Optional[BotLike] = None,
     ) -> None:
         super().__init__(data)
 
         # Required fields.
         self.chat: VarnaChat = VarnaChat(data['chat'])
-        self.from_user: VarnaUser = VarnaUser(data['from'], client=client)
+        self.from_user: VarnaUser = VarnaUser(data['from'], bot=bot)
         self.user_chat_id: int = data['user_chat_id']
         self.date: int = data['date']
 
@@ -33,7 +33,7 @@ class VarnaChatJoinRequest(VarnaObject):
         self.invite_link: Optional[dict[str, Any]] = data.get('invite_link')
 
         # Object used to approve or decline the request.
-        self.client: Optional[VarnaClient] = client
+        self.bot: Optional[BotLike] = bot
 
     async def approve(self) -> bool:
         """Approve this chat join request.
@@ -44,16 +44,16 @@ class VarnaChatJoinRequest(VarnaObject):
             ``True`` on success.
 
         Raises:
-            RuntimeError: If this chat join request has no client attached.
+            RuntimeError: If this chat join request has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot approve: this VarnaChatJoinRequest has no client attached'
+                'cannot approve: this VarnaChatJoinRequest has no bot attached'
             )
 
-        return await self.client.approve_chat_join_request(
-            chat_id=self.chat.id,
-            user_id=self.from_user.id,
+        return await self.bot.approve_chat_join_request(
+            self.chat,
+            self.from_user,
         )
 
     async def decline(self) -> bool:
@@ -65,14 +65,14 @@ class VarnaChatJoinRequest(VarnaObject):
             ``True`` on success.
 
         Raises:
-            RuntimeError: If this chat join request has no client attached.
+            RuntimeError: If this chat join request has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot decline: this VarnaChatJoinRequest has no client attached'
+                'cannot decline: this VarnaChatJoinRequest has no bot attached'
             )
 
-        return await self.client.decline_chat_join_request(
-            chat_id=self.chat.id,
-            user_id=self.from_user.id,
+        return await self.bot.decline_chat_join_request(
+            self.chat,
+            self.from_user,
         )

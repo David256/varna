@@ -110,18 +110,18 @@ class TestVarnaInlineQuery:
                 }
             )
 
-    def test_answer_calls_client(self):
+    def test_answer_calls_bot(self):
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def answer_inline_query(self, **kwargs):
                     calls.append(kwargs)
                     return True
 
             inline_query = VarnaInlineQuery(
                 FULL_INLINE_JSON,
-                client=FakeClient(),
+                bot=FakeBot(),
             )
             results = [InlineQueryResultArticle(
                 '1',
@@ -152,11 +152,11 @@ class TestVarnaInlineQuery:
 
         asyncio.run(run())
 
-    def test_answer_without_client_raises(self):
+    def test_answer_without_bot_raises(self):
         async def run():
             inline_query = VarnaInlineQuery(FULL_INLINE_JSON)
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await inline_query.answer([])
 
         asyncio.run(run())

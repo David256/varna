@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from varna.client import VarnaClient
+from varna._protocols import BotLike
 
 from .base import VarnaObject
 from .file import VarnaFile
@@ -20,7 +20,7 @@ class VarnaVideo(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        client: Optional[VarnaClient] = None,
+        bot: Optional[BotLike] = None,
     ) -> None:
         super().__init__(data)
 
@@ -33,12 +33,12 @@ class VarnaVideo(VarnaObject):
 
         # Optional fields.
         self.thumbnail: Optional[VarnaPhotoSize] = (
-            VarnaPhotoSize(data['thumbnail'], client=client)
+            VarnaPhotoSize(data['thumbnail'], bot=bot)
             if 'thumbnail' in data
             else None
         )
         self.cover: Optional[list[VarnaPhotoSize]] = (
-            [VarnaPhotoSize(item, client=client) for item in data['cover']]
+            [VarnaPhotoSize(item, bot=bot) for item in data['cover']]
             if 'cover' in data
             else None
         )
@@ -49,7 +49,7 @@ class VarnaVideo(VarnaObject):
 
         # Object used to download the video file. It must provide an async
         # ``get_file(file_id)`` method.
-        self.client: Optional[VarnaClient] = client
+        self.bot: Optional[BotLike] = bot
 
     async def get_file(self) -> VarnaFile:
         """Return information about this video file.
@@ -57,15 +57,14 @@ class VarnaVideo(VarnaObject):
         See: https://core.telegram.org/bots/api#getfile
 
         Raises:
-            RuntimeError: If this video has no client attached.
+            RuntimeError: If this video has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot get file: this VarnaVideo has no client attached'
+                'cannot get file: this VarnaVideo has no bot attached'
             )
 
-        result = await self.client.get_file(self.file_id)
-        return VarnaFile(result, client=self.client)
+        return await self.bot.get_file(self.file_id)
 
     async def download(self) -> bytes:
         """Download this video file and return its contents as ``bytes``."""

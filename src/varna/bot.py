@@ -1,25 +1,41 @@
-"""VarnaBot: ties together the client and the event listeners."""
+"""VarnaBot: ties together the client and the event listeners.
+
+``VarnaBot`` is the high-level facade of the library. It accepts and returns
+``Varna*`` model objects wherever possible and delegates the actual network
+I/O to a low-level :class:`VarnaClient` (available as :attr:`VarnaBot.client`
+for advanced use).
+"""
 
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Optional, Type
+from typing import Any, Optional, Type, Union
 
-from varna.client import ChatIdOrUsername, TelegramError, VarnaClient
+from varna._protocols import Chat, ChatIdOrUsername, User
+from varna.client import (
+    DEFAULT_REQUEST_TIMEOUT,
+    TelegramError,
+    VarnaClient,
+)
 from varna.event import EventListener, EventType
+from varna.input_file import InputFile
 from varna.log import logger
 from varna.models import (
+    InlineKeyboardMarkup,
+    InlineQueryResult,
+    InlineQueryResultsButton,
     VarnaBotCommand,
     VarnaBotCommandScope,
     VarnaCallbackQuery,
     VarnaChat,
     VarnaChatJoinRequest,
     VarnaChatMember,
+    VarnaFile,
     VarnaInlineQuery,
     VarnaMessage,
     VarnaUpdate,
+    VarnaUser,
 )
-
 
 class VarnaBot:
     """Poll updates from Telegram and dispatch them to registered listeners."""
@@ -49,16 +65,33 @@ class VarnaBot:
         if client is not None:
             self.client = client
         elif token:
-            if base_url is not None:
-                self.client = VarnaClient(token, base_url=base_url)
-            else:
-                self.client = VarnaClient(token)
+            self.client = VarnaClient(token, base_url=base_url) if base_url is not None else VarnaClient(token)
         else:
             raise ValueError('a token or a client is required')
 
         self.listener_classes: list[Type[Any]] = []
         for listener in listeners or []:
             self.add_listener(listener)
+
+    # ------------------------------------------------------------------ #
+    # Conversion helpers                                                   #
+    # ------------------------------------------------------------------ #
+
+    def _chat_id(self, chat: Chat) -> ChatIdOrUsername:
+        """Resolve a ``VarnaChat`` or raw chat id into a raw chat id."""
+        return chat.id if isinstance(chat, VarnaChat) else chat
+
+    def _user_id(self, user: User) -> int:
+        """Resolve a ``VarnaUser`` or raw user id into a raw user id."""
+        return user.id if isinstance(user, VarnaUser) else user
+
+    def _message(self, data: dict[str, Any]) -> VarnaMessage:
+        """Wrap a raw message payload into a :class:`VarnaMessage`."""
+        return VarnaMessage(data, bot=self)
+
+    def _chat_member(self, data: dict[str, Any]) -> VarnaChatMember:
+        """Wrap a raw chat member payload into a :class:`VarnaChatMember`."""
+        return VarnaChatMember(data, bot=self)
 
     # ------------------------------------------------------------------ #
     # Listener registration                                               #
@@ -146,7 +179,7 @@ class VarnaBot:
 
     async def process_update(self, raw_update: dict) -> None:
         """Build a :class:`VarnaUpdate` and dispatch its contents."""
-        update = VarnaUpdate(raw_update, client=self.client)
+        update = VarnaUpdate(raw_update, bot=self)
         for message in update.messages():
             await self.process_message(message)
         if update.callback_query is not None:
@@ -157,8 +190,483 @@ class VarnaBot:
             await self.process_chat_join_request(update.chat_join_request)
 
     # ------------------------------------------------------------------ #
-    # Command menu helpers                                                #
+    # Sending messages                                                    #
     # ------------------------------------------------------------------ #
+
+    async def send_message(
+        self,
+        chat: Chat,
+        text: str,
+        *,
+        reply_to_message_id: Optional[int] = None,
+        receiver_user_id: Optional[User] = None,
+        callback_query_id: Optional[str] = None,
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Send a text message and return it as a :class:`VarnaMessage`.
+
+        See: https://core.telegram.org/bots/api#sendmessage
+        """
+        result = await self.client.send_message(
+            self._chat_id(chat),
+            text,
+            reply_to_message_id=reply_to_message_id,
+            receiver_user_id=(
+                self._user_id(receiver_user_id)
+                if receiver_user_id is not None
+                else None
+            ),
+            callback_query_id=callback_query_id,
+            **kwargs,
+        )
+        return self._message(result)
+
+    async def send_photo(
+        self,
+        chat: Chat,
+        photo: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Send a photo and return it as a :class:`VarnaMessage`.
+
+        See: https://core.telegram.org/bots/api#sendphoto
+        """
+        return self._message(
+            await self.client.send_photo(self._chat_id(chat), photo, **kwargs)
+        )
+
+    async def send_document(
+        self,
+        chat: Chat,
+        document: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Send a document and return it as a :class:`VarnaMessage`.
+
+        See: https://core.telegram.org/bots/api#senddocument
+        """
+        return self._message(
+            await self.client.send_document(
+                self._chat_id(chat), document, **kwargs
+            )
+        )
+
+    async def send_audio(
+        self,
+        chat: Chat,
+        audio: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Send an audio file and return it as a :class:`VarnaMessage`.
+
+        See: https://core.telegram.org/bots/api#sendaudio
+        """
+        return self._message(
+            await self.client.send_audio(self._chat_id(chat), audio, **kwargs)
+        )
+
+    async def send_video(
+        self,
+        chat: Chat,
+        video: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Send a video and return it as a :class:`VarnaMessage`.
+
+        See: https://core.telegram.org/bots/api#sendvideo
+        """
+        return self._message(
+            await self.client.send_video(self._chat_id(chat), video, **kwargs)
+        )
+
+    async def send_animation(
+        self,
+        chat: Chat,
+        animation: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Send an animation (GIF) and return it as a :class:`VarnaMessage`.
+
+        See: https://core.telegram.org/bots/api#sendanimation
+        """
+        return self._message(
+            await self.client.send_animation(
+                self._chat_id(chat), animation, **kwargs
+            )
+        )
+
+    async def send_voice(
+        self,
+        chat: Chat,
+        voice: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Send a voice note and return it as a :class:`VarnaMessage`.
+
+        See: https://core.telegram.org/bots/api#sendvoice
+        """
+        return self._message(
+            await self.client.send_voice(self._chat_id(chat), voice, **kwargs)
+        )
+
+    # ------------------------------------------------------------------ #
+    # Files                                                               #
+    # ------------------------------------------------------------------ #
+
+    async def get_file(self, file_id: str) -> VarnaFile:
+        """Return basic information about a file as a :class:`VarnaFile`.
+
+        See: https://core.telegram.org/bots/api#getfile
+        """
+        return VarnaFile(await self.client.get_file(file_id), bot=self)
+
+    async def download_file(
+        self,
+        file_path: str,
+        *,
+        request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
+    ) -> bytes:
+        """Download a file using the ``file_path`` returned by getFile.
+
+        See: https://core.telegram.org/bots/api#getfile
+        """
+        return await self.client.download_file(
+            file_path,
+            request_timeout=request_timeout,
+        )
+
+    # ------------------------------------------------------------------ #
+    # Chat actions                                                        #
+    # ------------------------------------------------------------------ #
+
+    async def send_chat_action(
+        self,
+        chat: Chat,
+        action: str,
+        **kwargs: Any,
+    ) -> bool:
+        """Tell the user that something is happening on the bot's side.
+
+        See: https://core.telegram.org/bots/api#sendchataction
+        """
+        return await self.client.send_chat_action(
+            self._chat_id(chat), action, **kwargs
+        )
+
+    # ------------------------------------------------------------------ #
+    # Callback queries, inline queries and join requests                  #
+    # ------------------------------------------------------------------ #
+
+    async def answer_callback_query(
+        self,
+        callback_query_id: str,
+        *,
+        text: Optional[str] = None,
+        show_alert: Optional[bool] = None,
+        url: Optional[str] = None,
+        cache_time: Optional[int] = None,
+    ) -> bool:
+        """Answer a callback query.
+
+        See: https://core.telegram.org/bots/api#answercallbackquery
+        """
+        return await self.client.answer_callback_query(
+            callback_query_id,
+            text=text,
+            show_alert=show_alert,
+            url=url,
+            cache_time=cache_time,
+        )
+
+    async def answer_inline_query(
+        self,
+        inline_query_id: str,
+        results: list[InlineQueryResult],
+        *,
+        cache_time: Optional[int] = None,
+        is_personal: Optional[bool] = None,
+        next_offset: Optional[str] = None,
+        button: Optional[InlineQueryResultsButton] = None,
+    ) -> bool:
+        """Answer an inline query.
+
+        See: https://core.telegram.org/bots/api#answerinlinequery
+        """
+        return await self.client.answer_inline_query(
+            inline_query_id,
+            results,
+            cache_time=cache_time,
+            is_personal=is_personal,
+            next_offset=next_offset,
+            button=button,
+        )
+
+    async def approve_chat_join_request(self, chat: Chat, user: User) -> bool:
+        """Approve a chat join request.
+
+        See: https://core.telegram.org/bots/api#approvechatjoinrequest
+        """
+        return await self.client.approve_chat_join_request(
+            self._chat_id(chat), self._user_id(user)
+        )
+
+    async def decline_chat_join_request(self, chat: Chat, user: User) -> bool:
+        """Decline a chat join request.
+
+        See: https://core.telegram.org/bots/api#declinechatjoinrequest
+        """
+        return await self.client.decline_chat_join_request(
+            self._chat_id(chat), self._user_id(user)
+        )
+
+    # ------------------------------------------------------------------ #
+    # Editing and deleting messages                                       #
+    # ------------------------------------------------------------------ #
+
+    async def edit_message_text(
+        self,
+        chat: Chat,
+        message_id: int,
+        text: str,
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Edit the text of a message and return it as a :class:`VarnaMessage`.
+
+        See: https://core.telegram.org/bots/api#editmessagetext
+        """
+        return self._message(
+            await self.client.edit_message_text(
+                self._chat_id(chat), message_id, text, **kwargs
+            )
+        )
+
+    async def edit_message_reply_markup(
+        self,
+        *,
+        chat_id: Optional[Chat] = None,
+        message_id: Optional[int] = None,
+        inline_message_id: Optional[str] = None,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+    ) -> Union[VarnaMessage, bool]:
+        """Edit only the reply markup of a message.
+
+        Passing ``reply_markup=None`` removes the current inline keyboard.
+
+        When editing by ``inline_message_id`` the API may return ``True``
+        instead of a message object; in that case ``True`` is returned.
+
+        See: https://core.telegram.org/bots/api#editmessagereplymarkup
+        """
+        result = await self.client.edit_message_reply_markup(
+            chat_id=self._chat_id(chat_id) if chat_id is not None else None,
+            message_id=message_id,
+            inline_message_id=inline_message_id,
+            reply_markup=reply_markup,
+        )
+        if isinstance(result, dict):
+            return self._message(result)
+        return result
+
+    async def edit_message_caption(
+        self,
+        chat: Chat,
+        message_id: int,
+        caption: str,
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Edit the caption of a media message.
+
+        See: https://core.telegram.org/bots/api#editmessagecaption
+        """
+        return self._message(
+            await self.client.edit_message_caption(
+                self._chat_id(chat), message_id, caption, **kwargs
+            )
+        )
+
+    async def delete_message(self, chat: Chat, message_id: int) -> bool:
+        """Delete a message.
+
+        See: https://core.telegram.org/bots/api#deletemessage
+        """
+        return await self.client.delete_message(
+            self._chat_id(chat), message_id
+        )
+
+    # ------------------------------------------------------------------ #
+    # Chats and members                                                   #
+    # ------------------------------------------------------------------ #
+
+    async def get_chat(self, chat: Chat) -> VarnaChat:
+        """Return up-to-date information about a chat.
+
+        See: https://core.telegram.org/bots/api#getchat
+        """
+        return VarnaChat(await self.client.get_chat(self._chat_id(chat)))
+
+    async def get_chat_administrators(
+        self,
+        chat: Chat,
+        *,
+        return_bots: Optional[bool] = None,
+    ) -> list[VarnaChatMember]:
+        """Return the list of administrators in a chat.
+
+        See: https://core.telegram.org/bots/api#getchatadministrators
+        """
+        result = await self.client.get_chat_administrators(
+            self._chat_id(chat),
+            return_bots=return_bots,
+        )
+        return [self._chat_member(item) for item in result]
+
+    async def get_chat_member_count(self, chat: Chat) -> int:
+        """Return the number of members in a chat.
+
+        See: https://core.telegram.org/bots/api#getchatmembercount
+        """
+        return await self.client.get_chat_member_count(self._chat_id(chat))
+
+    async def get_chat_member(self, chat: Chat, user: User) -> VarnaChatMember:
+        """Return information about a member of a chat.
+
+        See: https://core.telegram.org/bots/api#getchatmember
+        """
+        result = await self.client.get_chat_member(
+            self._chat_id(chat), self._user_id(user)
+        )
+        return self._chat_member(result)
+
+    async def get_user_personal_chat_messages(
+        self,
+        user: User,
+        limit: int,
+    ) -> list[VarnaMessage]:
+        """Return the last messages from a user's personal chat.
+
+        See: https://core.telegram.org/bots/api#getuserpersonalchatmessages
+        """
+        result = await self.client.get_user_personal_chat_messages(
+            self._user_id(user), limit
+        )
+        return [self._message(item) for item in result]
+
+    # ------------------------------------------------------------------ #
+    # Ephemeral messages                                                  #
+    # ------------------------------------------------------------------ #
+
+    async def edit_ephemeral_message_text(
+        self,
+        chat: Chat,
+        receiver_user_id: User,
+        ephemeral_message_id: int,
+        text: str,
+        **kwargs: Any,
+    ) -> bool:
+        """Edit the text of an ephemeral message.
+
+        See: https://core.telegram.org/bots/api#editephemeralmessagetext
+        """
+        return await self.client.edit_ephemeral_message_text(
+            self._chat_id(chat),
+            self._user_id(receiver_user_id),
+            ephemeral_message_id,
+            text,
+            **kwargs,
+        )
+
+    async def edit_ephemeral_message_media(
+        self,
+        chat: Chat,
+        receiver_user_id: User,
+        ephemeral_message_id: int,
+        media: Any,
+        **kwargs: Any,
+    ) -> bool:
+        """Edit the media of an ephemeral message.
+
+        See: https://core.telegram.org/bots/api#editephemeralmessagemedia
+        """
+        return await self.client.edit_ephemeral_message_media(
+            self._chat_id(chat),
+            self._user_id(receiver_user_id),
+            ephemeral_message_id,
+            media,
+            **kwargs,
+        )
+
+    async def edit_ephemeral_message_caption(
+        self,
+        chat: Chat,
+        receiver_user_id: User,
+        ephemeral_message_id: int,
+        *,
+        caption: Optional[str] = None,
+        parse_mode: Optional[str] = None,
+        caption_entities: Optional[list[dict[str, Any]]] = None,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        **kwargs: Any,
+    ) -> bool:
+        """Edit the caption of an ephemeral message.
+
+        See: https://core.telegram.org/bots/api#editephemeralmessagecaption
+        """
+        return await self.client.edit_ephemeral_message_caption(
+            self._chat_id(chat),
+            self._user_id(receiver_user_id),
+            ephemeral_message_id,
+            caption=caption,
+            parse_mode=parse_mode,
+            caption_entities=caption_entities,
+            reply_markup=reply_markup,
+            **kwargs,
+        )
+
+    async def edit_ephemeral_message_reply_markup(
+        self,
+        chat: Chat,
+        receiver_user_id: User,
+        ephemeral_message_id: int,
+        *,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+    ) -> bool:
+        """Edit only the reply markup of an ephemeral message.
+
+        See: https://core.telegram.org/bots/api#editephemeralmessagereplymarkup
+        """
+        return await self.client.edit_ephemeral_message_reply_markup(
+            self._chat_id(chat),
+            self._user_id(receiver_user_id),
+            ephemeral_message_id,
+            reply_markup=reply_markup,
+        )
+
+    async def delete_ephemeral_message(
+        self,
+        chat: Chat,
+        receiver_user_id: User,
+        ephemeral_message_id: int,
+    ) -> bool:
+        """Delete an ephemeral message.
+
+        See: https://core.telegram.org/bots/api#deleteephemeralmessage
+        """
+        return await self.client.delete_ephemeral_message(
+            self._chat_id(chat),
+            self._user_id(receiver_user_id),
+            ephemeral_message_id,
+        )
+
+    # ------------------------------------------------------------------ #
+    # Bot metadata and command menu                                       #
+    # ------------------------------------------------------------------ #
+
+    async def get_me(self) -> VarnaUser:
+        """Return information about the bot itself as a :class:`VarnaUser`.
+
+        See: https://core.telegram.org/bots/api#getme
+        """
+        return VarnaUser(await self.client.get_me(), bot=self)
 
     async def set_my_commands(
         self,
@@ -197,88 +705,23 @@ class VarnaBot:
         *,
         scope: Optional[VarnaBotCommandScope] = None,
         language_code: Optional[str] = None,
-    ) -> list[dict[str, Any]]:
+    ) -> list[VarnaBotCommand]:
         """Return the bot's command menu for a scope and language.
 
         See: https://core.telegram.org/bots/api#getmycommands
         """
-        return await self.client.get_my_commands(
+        result = await self.client.get_my_commands(
             scope=scope,
             language_code=language_code,
         )
-
-    # ------------------------------------------------------------------ #
-    # Chat and member helpers                                            #
-    # ------------------------------------------------------------------ #
-
-    async def get_chat(self, chat_id: ChatIdOrUsername) -> VarnaChat:
-        """Return up-to-date information about a chat.
-
-        See: https://core.telegram.org/bots/api#getchat
-        """
-        result = await self.client.get_chat(chat_id)
-        return VarnaChat(result)
-
-    async def get_chat_administrators(
-        self,
-        chat_id: ChatIdOrUsername,
-        *,
-        return_bots: Optional[bool] = None,
-    ) -> list[VarnaChatMember]:
-        """Return the list of administrators in a chat.
-
-        Args:
-            chat_id: Unique identifier for the target chat or username of
-                the target supergroup or channel in the format ``@username``.
-            return_bots: Pass ``True`` to additionally receive all bots that
-                are administrators of the chat. By default, bots other than
-                the current bot are omitted.
-
-        See: https://core.telegram.org/bots/api#getchatadministrators
-        """
-        result = await self.client.get_chat_administrators(
-            chat_id,
-            return_bots=return_bots,
-        )
-        return [VarnaChatMember(item) for item in result]
-
-    async def get_chat_member_count(self, chat_id: ChatIdOrUsername) -> int:
-        """Return the number of members in a chat.
-
-        See: https://core.telegram.org/bots/api#getchatmembercount
-        """
-        return await self.client.get_chat_member_count(chat_id)
-
-    async def get_chat_member(
-        self,
-        chat_id: ChatIdOrUsername,
-        user_id: int,
-    ) -> VarnaChatMember:
-        """Return information about a member of a chat.
-
-        See: https://core.telegram.org/bots/api#getchatmember
-        """
-        result = await self.client.get_chat_member(chat_id, user_id)
-        return VarnaChatMember(result)
-
-    async def get_user_personal_chat_messages(
-        self,
-        user_id: int,
-        limit: int,
-    ) -> list[VarnaMessage]:
-        """Return the last messages from a user's personal chat.
-
-        Args:
-            user_id: Unique identifier for the target user.
-            limit: The maximum number of messages to return; 1-20.
-
-        See: https://core.telegram.org/bots/api#getuserpersonalchatmessages
-        """
-        result = await self.client.get_user_personal_chat_messages(
-            user_id,
-            limit,
-        )
-        return [VarnaMessage(item, client=self.client) for item in result]
+        return [
+            VarnaBotCommand(
+                item['command'],
+                item['description'],
+                is_ephemeral=item.get('is_ephemeral'),
+            )
+            for item in result
+        ]
 
     # ------------------------------------------------------------------ #
     # Polling                                                            #

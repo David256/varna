@@ -9,8 +9,8 @@ from varna import EventHandler, EventType, VarnaBot
 
 
 class Echo:
-    def __init__(self, varna):
-        self.varna = varna
+    def __init__(self, bot):
+        self.bot = bot
 
     @EventHandler(EventType.TEXT)
     async def on_text(self, message):
@@ -33,8 +33,8 @@ from varna import EventHandler, EventType, FilterForCommand
 
 
 class Start:
-    def __init__(self, varna):
-        self.varna = varna
+    def __init__(self, bot):
+        self.bot = bot
 
     @EventHandler(EventType.COMMAND)
     @FilterForCommand(command='start')
@@ -52,8 +52,8 @@ from varna import EventHandler, EventType, FilterForCommand, VarnaBotCommand
 
 
 class Secret:
-    def __init__(self, varna):
-        self.varna = varna
+    def __init__(self, bot):
+        self.bot = bot
 
     @EventHandler(EventType.COMMAND)
     @FilterForCommand(command='secret')
@@ -84,8 +84,8 @@ from varna import (
 
 
 class Search:
-    def __init__(self, varna):
-        self.varna = varna
+    def __init__(self, bot):
+        self.bot = bot
 
     @EventHandler(EventType.INLINE_QUERY)
     async def on_inline_query(self, inline_query):
@@ -106,8 +106,8 @@ from varna import EventHandler, EventType
 
 
 class PhotoEcho:
-    def __init__(self, varna):
-        self.varna = varna
+    def __init__(self, bot):
+        self.bot = bot
 
     @EventHandler(EventType.PHOTO)
     async def on_photo(self, message):
@@ -121,9 +121,9 @@ To upload a local file, use `InputFile`:
 ```python
 from varna import InputFile
 
-await client.send_photo(
-    chat_id=123,
-    photo=InputFile('/tmp/photo.jpg'),
+await bot.send_photo(
+    123,
+    InputFile('/tmp/photo.jpg'),
     caption='Hello from disk',
 )
 ```

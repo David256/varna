@@ -8,8 +8,8 @@ from varna import EventHandler, EventType
 
 
 class MyListener:
-    def __init__(self, varna):
-        self.varna = varna
+    def __init__(self, bot):
+        self.bot = bot
 
     @EventHandler(EventType.TEXT)
     async def on_text(self, message):
@@ -44,8 +44,8 @@ from varna import EventHandler, EventType, FilterForCommand
 
 
 class StartCommand:
-    def __init__(self, varna):
-        self.varna = varna
+    def __init__(self, bot):
+        self.bot = bot
 
     @EventHandler(EventType.COMMAND)
     @FilterForCommand(command='start', alias=['iniciar'])

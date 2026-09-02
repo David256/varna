@@ -223,7 +223,11 @@ class TestBotCommandMethods:
 
             result = await bot.get_my_commands()
 
-            assert result == [{'command': 'start', 'description': 'Start'}]
+            assert len(result) == 1
+            assert isinstance(result[0], VarnaBotCommand)
+            assert result[0].command == 'start'
+            assert result[0].description == 'Start'
+            assert result[0].is_ephemeral is None
             assert bot.client.get_my_commands.call_args.kwargs == {
                 'scope': None,
                 'language_code': None,

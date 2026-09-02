@@ -29,7 +29,7 @@ PHOTO_SIZES = [
 ]
 
 
-def photo_message(client=None, **extra):
+def photo_message(bot=None, **extra):
     data = {
         'message_id': 77,
         'date': 1600000000,
@@ -39,7 +39,7 @@ def photo_message(client=None, **extra):
         'media_group_id': 'mg-1',
     }
     data.update(extra)
-    return VarnaMessage(data, client=client)
+    return VarnaMessage(data, bot=bot)
 
 
 class TestInputFile:
@@ -110,43 +110,49 @@ class TestVarnaPhotoSize:
 
     def test_get_file_returns_varna_file(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_size': 9,
-                        'file_path': 'photos/file.jpg',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_size': 9,
+                            'file_path': 'photos/file.jpg',
+                        },
+                        bot=self,
+                    )
 
-            client = FakeClient()
-            size = VarnaPhotoSize(PHOTO_SIZES[0], client=client)
+            bot = FakeBot()
+            size = VarnaPhotoSize(PHOTO_SIZES[0], bot=bot)
 
             file = await size.get_file()
 
             assert isinstance(file, VarnaFile)
             assert file.file_id == 'small-id'
             assert file.file_path == 'photos/file.jpg'
-            assert file.client is client
+            assert file.bot is bot
 
         asyncio.run(run())
 
     def test_download_returns_bytes(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'photos/file.jpg',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'photos/file.jpg',
+                        },
+                        bot=self,
+                    )
 
                 async def download_file(self, file_path):
                     assert file_path == 'photos/file.jpg'
                     return b'PHOTOBYTES'
 
-            client = FakeClient()
-            size = VarnaPhotoSize(PHOTO_SIZES[1], client=client)
+            bot = FakeBot()
+            size = VarnaPhotoSize(PHOTO_SIZES[1], bot=bot)
 
             result = await size.download()
 
@@ -154,11 +160,11 @@ class TestVarnaPhotoSize:
 
         asyncio.run(run())
 
-    def test_get_file_without_client_raises(self):
+    def test_get_file_without_bot_raises(self):
         async def run():
             size = VarnaPhotoSize(PHOTO_SIZES[0])
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await size.get_file()
 
         asyncio.run(run())
@@ -180,9 +186,9 @@ class TestVarnaFile:
         assert file.file_size == 123
         assert file.file_path == 'photos/x.jpg'
 
-    def test_download_calls_client(self):
+    def test_download_calls_bot(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def download_file(self, file_path):
                     return b'DATA'
 
@@ -192,7 +198,7 @@ class TestVarnaFile:
                     'file_unique_id': 'u1',
                     'file_path': 'photos/x.jpg',
                 },
-                client=FakeClient(),
+                bot=FakeBot(),
             )
 
             assert file.can_download is True
@@ -200,7 +206,7 @@ class TestVarnaFile:
 
         asyncio.run(run())
 
-    def test_download_without_client_raises(self):
+    def test_download_without_bot_raises(self):
         async def run():
             file = VarnaFile(
                 {
@@ -210,7 +216,7 @@ class TestVarnaFile:
                 }
             )
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await file.download()
 
         asyncio.run(run())
@@ -219,7 +225,7 @@ class TestVarnaFile:
         async def run():
             file = VarnaFile(
                 {'file_id': 'f1', 'file_unique_id': 'u1'},
-                client=object(),
+                bot=object(),
             )
 
             assert file.can_download is False
@@ -262,26 +268,29 @@ class TestVarnaMessagePhoto:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_photo(self, **kwargs):
-                    calls.append(kwargs)
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': 10, 'type': 'private'},
-                        'photo': PHOTO_SIZES,
-                    }
+            class FakeBot:
+                async def send_photo(self, chat, photo, **kwargs):
+                    calls.append((chat, photo, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': 10, 'type': 'private'},
+                            'photo': PHOTO_SIZES,
+                        },
+                        bot=self,
+                    )
 
-            client = FakeClient()
-            message = photo_message(client)
+            bot = FakeBot()
+            message = photo_message(bot)
 
             result = await message.send_photo('file-id', caption='hi')
 
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
-            assert result.client is client
+            assert result.bot is bot
             assert calls == [
-                {'chat_id': 10, 'photo': 'file-id', 'caption': 'hi'}
+                (message.chat, 'file-id', {'caption': 'hi'})
             ]
 
         asyncio.run(run())
@@ -290,56 +299,62 @@ class TestVarnaMessagePhoto:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_photo(self, **kwargs):
-                    calls.append(kwargs)
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': 10, 'type': 'private'},
-                        'photo': PHOTO_SIZES,
-                    }
+            class FakeBot:
+                async def send_photo(self, chat, photo, **kwargs):
+                    calls.append((chat, photo, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': 10, 'type': 'private'},
+                            'photo': PHOTO_SIZES,
+                        },
+                        bot=self,
+                    )
 
-            client = FakeClient()
-            message = photo_message(client)
+            bot = FakeBot()
+            message = photo_message(bot)
 
             await message.reply_photo('file-id')
 
             assert calls == [
-                {
-                    'chat_id': 10,
-                    'photo': 'file-id',
-                    'reply_parameters': {'message_id': 77},
-                }
+                (
+                    message.chat,
+                    'file-id',
+                    {'reply_parameters': {'message_id': 77}},
+                )
             ]
 
         asyncio.run(run())
 
-    def test_send_photo_without_client_raises(self):
+    def test_send_photo_without_bot_raises(self):
         async def run():
             message = photo_message()
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await message.send_photo('file-id')
 
         asyncio.run(run())
 
     def test_download_photo_returns_bytes(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
                     assert file_id == 'large-id'
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'photos/large.jpg',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'photos/large.jpg',
+                        },
+                        bot=self,
+                    )
 
                 async def download_file(self, file_path):
                     assert file_path == 'photos/large.jpg'
                     return b'LARGE'
 
-            message = photo_message(FakeClient())
+            message = photo_message(FakeBot())
 
             assert await message.download_photo() == b'LARGE'
 

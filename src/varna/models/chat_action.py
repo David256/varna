@@ -10,13 +10,14 @@ from __future__ import annotations
 
 from typing import Optional
 
-from varna.client import ChatIdOrUsername, VarnaClient
+from varna._protocols import BotLike
+from varna.client import ChatIdOrUsername
 
 
 class VarnaChatAction:
     """Send a chat action on behalf of the bot.
 
-    Instances are bound to a chat and a client, e.g. via
+    Instances are bound to a chat and a bot, e.g. via
     :attr:`VarnaMessage.action`.
     """
 
@@ -49,23 +50,23 @@ class VarnaChatAction:
     def __init__(
         self,
         chat_id: ChatIdOrUsername,
-        client: Optional[VarnaClient] = None,
+        bot: Optional[BotLike] = None,
     ) -> None:
         self.chat_id = chat_id
-        self.client = client
+        self.bot = bot
 
     async def send(self, action: str) -> bool:
         """Broadcast ``action`` in the bound chat.
 
         Raises:
-            RuntimeError: If this helper has no client attached.
+            RuntimeError: If this helper has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot send chat action: this VarnaChatAction has no client attached'
+                'cannot send chat action: this VarnaChatAction has no bot attached'
             )
 
-        return await self.client.send_chat_action(self.chat_id, action)
+        return await self.bot.send_chat_action(self.chat_id, action)
 
     async def typing(self) -> bool:
         """Show the "typing" status."""

@@ -20,7 +20,7 @@ VOICE_JSON = {
 }
 
 
-def voice_message(client=None, **extra):
+def voice_message(bot=None, **extra):
     data = {
         'message_id': 81,
         'date': 1600000000,
@@ -29,7 +29,7 @@ def voice_message(client=None, **extra):
         'caption': 'the voice note',
     }
     data.update(extra)
-    return VarnaMessage(data, client=client)
+    return VarnaMessage(data, bot=bot)
 
 
 class TestVarnaVoice:
@@ -64,50 +64,56 @@ class TestVarnaVoice:
 
     def test_get_file_returns_varna_file(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'voice/note.ogg',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'voice/note.ogg',
+                        },
+                        bot=self,
+                    )
 
-            client = FakeClient()
-            voice = VarnaVoice(VOICE_JSON, client=client)
+            bot = FakeBot()
+            voice = VarnaVoice(VOICE_JSON, bot=bot)
 
             file = await voice.get_file()
 
             assert isinstance(file, VarnaFile)
             assert file.file_id == 'voice-id'
             assert file.file_path == 'voice/note.ogg'
-            assert file.client is client
+            assert file.bot is bot
 
         asyncio.run(run())
 
     def test_download_returns_bytes(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'voice/note.ogg',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'voice/note.ogg',
+                        },
+                        bot=self,
+                    )
 
                 async def download_file(self, file_path):
                     return b'OGGDATA'
 
-            voice = VarnaVoice(VOICE_JSON, client=FakeClient())
+            voice = VarnaVoice(VOICE_JSON, bot=FakeBot())
 
             assert await voice.download() == b'OGGDATA'
 
         asyncio.run(run())
 
-    def test_get_file_without_client_raises(self):
+    def test_get_file_without_bot_raises(self):
         async def run():
             voice = VarnaVoice(VOICE_JSON)
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await voice.get_file()
 
         asyncio.run(run())
@@ -139,26 +145,29 @@ class TestVarnaMessageVoice:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_voice(self, **kwargs):
-                    calls.append(kwargs)
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': 14, 'type': 'private'},
-                        'voice': VOICE_JSON,
-                    }
+            class FakeBot:
+                async def send_voice(self, chat, voice, **kwargs):
+                    calls.append((chat, voice, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': 14, 'type': 'private'},
+                            'voice': VOICE_JSON,
+                        },
+                        bot=self,
+                    )
 
-            client = FakeClient()
-            message = voice_message(client)
+            bot = FakeBot()
+            message = voice_message(bot)
 
             result = await message.send_voice('file-id', caption='here')
 
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
-            assert result.client is client
+            assert result.bot is bot
             assert calls == [
-                {'chat_id': 14, 'voice': 'file-id', 'caption': 'here'}
+                (message.chat, 'file-id', {'caption': 'here'})
             ]
 
         asyncio.run(run())
@@ -167,54 +176,60 @@ class TestVarnaMessageVoice:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_voice(self, **kwargs):
-                    calls.append(kwargs)
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': 14, 'type': 'private'},
-                        'voice': VOICE_JSON,
-                    }
+            class FakeBot:
+                async def send_voice(self, chat, voice, **kwargs):
+                    calls.append((chat, voice, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': 14, 'type': 'private'},
+                            'voice': VOICE_JSON,
+                        },
+                        bot=self,
+                    )
 
-            message = voice_message(FakeClient())
+            message = voice_message(FakeBot())
 
             await message.reply_voice('file-id')
 
             assert calls == [
-                {
-                    'chat_id': 14,
-                    'voice': 'file-id',
-                    'reply_parameters': {'message_id': 81},
-                }
+                (
+                    message.chat,
+                    'file-id',
+                    {'reply_parameters': {'message_id': 81}},
+                )
             ]
 
         asyncio.run(run())
 
-    def test_send_voice_without_client_raises(self):
+    def test_send_voice_without_bot_raises(self):
         async def run():
             message = voice_message()
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await message.send_voice('file-id')
 
         asyncio.run(run())
 
     def test_download_voice_returns_bytes(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
                     assert file_id == 'voice-id'
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'voice/note.ogg',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'voice/note.ogg',
+                        },
+                        bot=self,
+                    )
 
                 async def download_file(self, file_path):
                     return b'OGGDATA'
 
-            message = voice_message(FakeClient())
+            message = voice_message(FakeBot())
 
             assert await message.download_voice() == b'OGGDATA'
 

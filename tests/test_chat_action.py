@@ -27,12 +27,12 @@ class TestVarnaChatAction:
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def send_chat_action(self, chat_id, action):
                     calls.append((chat_id, action))
                     return True
 
-            action = VarnaChatAction(10, FakeClient())
+            action = VarnaChatAction(10, FakeBot())
 
             result = await action.typing()
 
@@ -45,12 +45,12 @@ class TestVarnaChatAction:
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def send_chat_action(self, chat_id, action):
                     calls.append((chat_id, action))
                     return True
 
-            action = VarnaChatAction(10, FakeClient())
+            action = VarnaChatAction(10, FakeBot())
 
             await action.uploading_photo()
 
@@ -58,19 +58,19 @@ class TestVarnaChatAction:
 
         asyncio.run(run())
 
-    def test_send_without_client_raises(self):
+    def test_send_without_bot_raises(self):
         async def run():
             action = VarnaChatAction(10)
 
-            with pytest.raises(RuntimeError, match='no client attached'):
+            with pytest.raises(RuntimeError, match='no bot attached'):
                 await action.typing()
 
         asyncio.run(run())
 
 
 class TestMessageAction:
-    def test_action_is_bound_to_chat_and_client(self):
-        client = object()
+    def test_action_is_bound_to_chat_and_bot(self):
+        bot = object()
 
         message = VarnaMessage(
             {
@@ -79,9 +79,9 @@ class TestMessageAction:
                 'chat': {'id': 10, 'type': 'private'},
                 'text': 'hi',
             },
-            client=client,
+            bot=bot,
         )
 
         assert isinstance(message.action, VarnaChatAction)
         assert message.action.chat_id == 10
-        assert message.action.client is client
+        assert message.action.bot is bot

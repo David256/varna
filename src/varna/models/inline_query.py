@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from varna.client import VarnaClient
+from varna._protocols import BotLike
 
 from .base import VarnaObject
 from .user import VarnaUser
@@ -33,13 +33,13 @@ class VarnaInlineQuery(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        client: Optional[VarnaClient] = None,
+        bot: Optional[BotLike] = None,
     ) -> None:
         super().__init__(data)
 
         # Required fields.
         self.id: str = data['id']
-        self.from_user: VarnaUser = VarnaUser(data['from'], client=client)
+        self.from_user: VarnaUser = VarnaUser(data['from'], bot=bot)
         self.query: str = data['query']
         self.offset: str = data['offset']
 
@@ -48,7 +48,7 @@ class VarnaInlineQuery(VarnaObject):
         self.location: Optional[dict[str, Any]] = data.get('location')
 
         # Object used to answer the inline query.
-        self.client: Optional[VarnaClient] = client
+        self.bot: Optional[BotLike] = bot
 
     async def answer(
         self,
@@ -75,14 +75,14 @@ class VarnaInlineQuery(VarnaObject):
             ``True`` on success.
 
         Raises:
-            RuntimeError: If this inline query has no client attached.
+            RuntimeError: If this inline query has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot answer: this VarnaInlineQuery has no client attached'
+                'cannot answer: this VarnaInlineQuery has no bot attached'
             )
 
-        return await self.client.answer_inline_query(
+        return await self.bot.answer_inline_query(
             inline_query_id=self.id,
             results=results,
             cache_time=cache_time,

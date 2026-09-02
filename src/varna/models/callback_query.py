@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#callbackquery
 
 from typing import Any, Optional
 
-from varna.client import VarnaClient
+from varna._protocols import BotLike
 
 from .base import VarnaObject
 from .message import VarnaMessage
@@ -18,13 +18,13 @@ class VarnaCallbackQuery(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        client: Optional[VarnaClient] = None,
+        bot: Optional[BotLike] = None,
     ) -> None:
         super().__init__(data)
 
         # Required fields.
         self.id: str = data['id']
-        self.from_user: VarnaUser = VarnaUser(data['from'], client=client)
+        self.from_user: VarnaUser = VarnaUser(data['from'], bot=bot)
         self.chat_instance: str = data['chat_instance']
 
         # Optional fields.
@@ -32,14 +32,14 @@ class VarnaCallbackQuery(VarnaObject):
         self.inline_message_id: Optional[str] = data.get('inline_message_id')
         self.game_short_name: Optional[str] = data.get('game_short_name')
         self.message: Optional[VarnaMessage] = (
-            VarnaMessage(data['message'], client=client)
+            VarnaMessage(data['message'], bot=bot)
             if 'message' in data
             else None
         )
 
         # Object used to answer the callback query; it must provide an
         # async ``answer_callback_query(...)`` method.
-        self.client: Optional[VarnaClient] = client
+        self.bot: Optional[BotLike] = bot
 
     async def answer(
         self,
@@ -53,12 +53,12 @@ class VarnaCallbackQuery(VarnaObject):
 
         See: https://core.telegram.org/bots/api#answercallbackquery
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot answer: this VarnaCallbackQuery has no client attached'
+                'cannot answer: this VarnaCallbackQuery has no bot attached'
             )
 
-        return await self.client.answer_callback_query(
+        return await self.bot.answer_callback_query(
             callback_query_id=self.id,
             text=text,
             show_alert=show_alert,
@@ -86,18 +86,18 @@ class VarnaCallbackQuery(VarnaObject):
 
         Raises:
             RuntimeError: If there is no message to edit and no inline
-                message id, or if the callback query has no client attached.
+                message id, or if the callback query has no bot attached.
         """
         if self.message is not None:
             await self.message.edit_reply_markup()
             return True
 
         if self.inline_message_id is not None:
-            if self.client is None:
+            if self.bot is None:
                 raise RuntimeError(
-                    'cannot remove buttons: this VarnaCallbackQuery has no client attached'
+                    'cannot remove buttons: this VarnaCallbackQuery has no bot attached'
                 )
-            await self.client.edit_message_reply_markup(
+            await self.bot.edit_message_reply_markup(
                 inline_message_id=self.inline_message_id,
                 reply_markup=None,
             )

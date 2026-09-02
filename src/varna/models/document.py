@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from varna.client import VarnaClient
+from varna._protocols import BotLike
 
 from .base import VarnaObject
 from .file import VarnaFile
@@ -20,7 +20,7 @@ class VarnaDocument(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        client: Optional[VarnaClient] = None,
+        bot: Optional[BotLike] = None,
     ) -> None:
         super().__init__(data)
 
@@ -30,7 +30,7 @@ class VarnaDocument(VarnaObject):
 
         # Optional fields.
         self.thumbnail: Optional[VarnaPhotoSize] = (
-            VarnaPhotoSize(data['thumbnail'], client=client)
+            VarnaPhotoSize(data['thumbnail'], bot=bot)
             if 'thumbnail' in data
             else None
         )
@@ -40,7 +40,7 @@ class VarnaDocument(VarnaObject):
 
         # Object used to download the document. It must provide an async
         # ``get_file(file_id)`` method.
-        self.client: Optional[VarnaClient] = client
+        self.bot: Optional[BotLike] = bot
 
     async def get_file(self) -> VarnaFile:
         """Return information about this document file.
@@ -48,15 +48,14 @@ class VarnaDocument(VarnaObject):
         See: https://core.telegram.org/bots/api#getfile
 
         Raises:
-            RuntimeError: If this document has no client attached.
+            RuntimeError: If this document has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot get file: this VarnaDocument has no client attached'
+                'cannot get file: this VarnaDocument has no bot attached'
             )
 
-        result = await self.client.get_file(self.file_id)
-        return VarnaFile(result, client=self.client)
+        return await self.bot.get_file(self.file_id)
 
     async def download(self) -> bytes:
         """Download this document and return its contents as ``bytes``."""

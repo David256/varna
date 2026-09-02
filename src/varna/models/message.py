@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Optional, Union
 
-from varna.client import VarnaClient
+from varna._protocols import BotLike
 from varna.command import VarnaCommand
 from varna.input_file import InputFile
 
@@ -41,7 +41,7 @@ class VarnaMessage(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        client: Optional[VarnaClient] = None,
+        bot: Optional[BotLike] = None,
     ) -> None:
         super().__init__(data)
 
@@ -54,7 +54,7 @@ class VarnaMessage(VarnaObject):
         # of a chat do not include it). The JSON key is the reserved word
         # ``from``, hence the ``from_user`` attribute name.
         self.from_user: Optional[VarnaUser] = (
-            VarnaUser(data['from'], client=client) if 'from' in data else None
+            VarnaUser(data['from'], bot=bot) if 'from' in data else None
         )
 
         # Optional fields.
@@ -68,7 +68,7 @@ class VarnaMessage(VarnaObject):
 
         # Ephemeral message fields.
         self.receiver_user: Optional[VarnaUser] = (
-            VarnaUser(data['receiver_user'], client=client)
+            VarnaUser(data['receiver_user'], bot=bot)
             if 'receiver_user' in data
             else None
         )
@@ -77,9 +77,10 @@ class VarnaMessage(VarnaObject):
         )
         self.is_from_offline: bool = data.get('is_from_offline', False)
 
-        # Object used to send messages back. It must provide an async
-        # ``send_message(chat_id, text, reply_to_message_id=None)`` method.
-        self.client: Optional[VarnaClient] = client
+        # Object used to send messages back. It must provide the high-level
+        # methods defined by ``BotLike`` (send_message, edit_message_text,
+        # delete_message, ...).
+        self.bot: Optional[BotLike] = bot
 
         # Processed view of ``entities``.
         self.message_entities: VarnaMessageEntities = VarnaMessageEntities(
@@ -91,7 +92,7 @@ class VarnaMessage(VarnaObject):
         self.command: Optional[VarnaCommand] = VarnaCommand.from_text(self.text)
 
         # Photo messages carry an array of PhotoSize objects (smallest to
-        # largest). Each PhotoSize keeps a reference to the client so it can
+        # largest). Each PhotoSize keeps a reference to the bot so it can
         # be downloaded.
         self.photo: Optional[list[VarnaPhotoSize]] = self._build_photo()
 
@@ -113,7 +114,7 @@ class VarnaMessage(VarnaObject):
         # Helper bound to this chat that can broadcast chat actions.
         self.action: VarnaChatAction = VarnaChatAction(
             self.chat.id,
-            self.client,
+            self.bot,
         )
 
     def _build_photo(self) -> Optional[list[VarnaPhotoSize]]:
@@ -121,42 +122,42 @@ class VarnaMessage(VarnaObject):
         payload = self._raw.get('photo')
         if payload is None:
             return None
-        return [VarnaPhotoSize(item, client=self.client) for item in payload]
+        return [VarnaPhotoSize(item, bot=self.bot) for item in payload]
 
     def _build_document(self) -> Optional[VarnaDocument]:
         """Build a VarnaDocument from the raw ``document`` field."""
         payload = self._raw.get('document')
         if not payload:
             return None
-        return VarnaDocument(payload, client=self.client)
+        return VarnaDocument(payload, bot=self.bot)
 
     def _build_audio(self) -> Optional[VarnaAudio]:
         """Build a VarnaAudio from the raw ``audio`` field."""
         payload = self._raw.get('audio')
         if not payload:
             return None
-        return VarnaAudio(payload, client=self.client)
+        return VarnaAudio(payload, bot=self.bot)
 
     def _build_video(self) -> Optional[VarnaVideo]:
         """Build a VarnaVideo from the raw ``video`` field."""
         payload = self._raw.get('video')
         if not payload:
             return None
-        return VarnaVideo(payload, client=self.client)
+        return VarnaVideo(payload, bot=self.bot)
 
     def _build_voice(self) -> Optional[VarnaVoice]:
         """Build a VarnaVoice from the raw ``voice`` field."""
         payload = self._raw.get('voice')
         if not payload:
             return None
-        return VarnaVoice(payload, client=self.client)
+        return VarnaVoice(payload, bot=self.bot)
 
     def _build_animation(self) -> Optional[VarnaAnimation]:
         """Build a VarnaAnimation from the raw ``animation`` field."""
         payload = self._raw.get('animation')
         if not payload:
             return None
-        return VarnaAnimation(payload, client=self.client)
+        return VarnaAnimation(payload, bot=self.bot)
 
     @property
     def is_photo(self) -> bool:
@@ -232,9 +233,9 @@ class VarnaMessage(VarnaObject):
         Returns:
             The sent message as a :class:`VarnaMessage`.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot send a message: this VarnaMessage has no client attached'
+                'cannot send a message: this VarnaMessage has no bot attached'
             )
 
         kwargs: dict[str, Any] = {}
@@ -243,12 +244,15 @@ class VarnaMessage(VarnaObject):
         if reply_markup is not None:
             kwargs['reply_markup'] = reply_markup
 
-        result = await self.client.send_message(
-            chat_id=self.chat.id,
-            text=text,
-            **kwargs,
-        )
-        return VarnaMessage(result, client=self.client)
+        return await self.bot.send_message(self.chat, text, **kwargs)
+
+    async def send_message(
+        self,
+        text: str,
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Alias for :meth:`send_text`."""
+        return await self.send_text(text, **kwargs)
 
     async def reply(
         self,
@@ -273,25 +277,20 @@ class VarnaMessage(VarnaObject):
         Args:
             photo: A ``file_id``, an HTTP URL, or an :class:`InputFile`.
             **kwargs: Extra parameters forwarded to
-                :meth:`VarnaClient.send_photo`.
+                :meth:`VarnaBot.send_photo`.
 
         Returns:
             The sent message as a :class:`VarnaMessage`.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot send a photo: this VarnaMessage has no client attached'
+                'cannot send a photo: this VarnaMessage has no bot attached'
             )
 
-        result = await self.client.send_photo(
-            chat_id=self.chat.id,
-            photo=photo,
-            **kwargs,
-        )
-        return VarnaMessage(result, client=self.client)
+        return await self.bot.send_photo(self.chat, photo, **kwargs)
 
     async def reply_photo(
         self,
@@ -324,25 +323,20 @@ class VarnaMessage(VarnaObject):
         Args:
             document: A ``file_id``, an HTTP URL, or an :class:`InputFile`.
             **kwargs: Extra parameters forwarded to
-                :meth:`VarnaClient.send_document`.
+                :meth:`VarnaBot.send_document`.
 
         Returns:
             The sent message as a :class:`VarnaMessage`.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot send a document: this VarnaMessage has no client attached'
+                'cannot send a document: this VarnaMessage has no bot attached'
             )
 
-        result = await self.client.send_document(
-            chat_id=self.chat.id,
-            document=document,
-            **kwargs,
-        )
-        return VarnaMessage(result, client=self.client)
+        return await self.bot.send_document(self.chat, document, **kwargs)
 
     async def reply_document(
         self,
@@ -376,25 +370,20 @@ class VarnaMessage(VarnaObject):
         Args:
             audio: A ``file_id``, an HTTP URL, or an :class:`InputFile`.
             **kwargs: Extra parameters forwarded to
-                :meth:`VarnaClient.send_audio`.
+                :meth:`VarnaBot.send_audio`.
 
         Returns:
             The sent message as a :class:`VarnaMessage`.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot send audio: this VarnaMessage has no client attached'
+                'cannot send audio: this VarnaMessage has no bot attached'
             )
 
-        result = await self.client.send_audio(
-            chat_id=self.chat.id,
-            audio=audio,
-            **kwargs,
-        )
-        return VarnaMessage(result, client=self.client)
+        return await self.bot.send_audio(self.chat, audio, **kwargs)
 
     async def reply_audio(
         self,
@@ -426,25 +415,20 @@ class VarnaMessage(VarnaObject):
         Args:
             video: A ``file_id``, an HTTP URL, or an :class:`InputFile`.
             **kwargs: Extra parameters forwarded to
-                :meth:`VarnaClient.send_video`.
+                :meth:`VarnaBot.send_video`.
 
         Returns:
             The sent message as a :class:`VarnaMessage`.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot send a video: this VarnaMessage has no client attached'
+                'cannot send a video: this VarnaMessage has no bot attached'
             )
 
-        result = await self.client.send_video(
-            chat_id=self.chat.id,
-            video=video,
-            **kwargs,
-        )
-        return VarnaMessage(result, client=self.client)
+        return await self.bot.send_video(self.chat, video, **kwargs)
 
     async def reply_video(
         self,
@@ -476,25 +460,20 @@ class VarnaMessage(VarnaObject):
         Args:
             voice: A ``file_id``, an HTTP URL, or an :class:`InputFile`.
             **kwargs: Extra parameters forwarded to
-                :meth:`VarnaClient.send_voice`.
+                :meth:`VarnaBot.send_voice`.
 
         Returns:
             The sent message as a :class:`VarnaMessage`.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot send a voice note: this VarnaMessage has no client attached'
+                'cannot send a voice note: this VarnaMessage has no bot attached'
             )
 
-        result = await self.client.send_voice(
-            chat_id=self.chat.id,
-            voice=voice,
-            **kwargs,
-        )
-        return VarnaMessage(result, client=self.client)
+        return await self.bot.send_voice(self.chat, voice, **kwargs)
 
     async def reply_voice(
         self,
@@ -526,25 +505,20 @@ class VarnaMessage(VarnaObject):
         Args:
             animation: A ``file_id``, an HTTP URL, or an :class:`InputFile`.
             **kwargs: Extra parameters forwarded to
-                :meth:`VarnaClient.send_animation`.
+                :meth:`VarnaBot.send_animation`.
 
         Returns:
             The sent message as a :class:`VarnaMessage`.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot send an animation: this VarnaMessage has no client attached'
+                'cannot send an animation: this VarnaMessage has no bot attached'
             )
 
-        result = await self.client.send_animation(
-            chat_id=self.chat.id,
-            animation=animation,
-            **kwargs,
-        )
-        return VarnaMessage(result, client=self.client)
+        return await self.bot.send_animation(self.chat, animation, **kwargs)
 
     async def reply_animation(
         self,
@@ -575,17 +549,14 @@ class VarnaMessage(VarnaObject):
             ``True`` if the message was deleted.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot delete: this VarnaMessage has no client attached'
+                'cannot delete: this VarnaMessage has no bot attached'
             )
 
-        return await self.client.delete_message(
-            chat_id=self.chat.id,
-            message_id=self.message_id,
-        )
+        return await self.bot.delete_message(self.chat, self.message_id)
 
     async def edit_text(self, text: str, **kwargs: Any) -> VarnaMessage:
         """Edit the text of this message.
@@ -599,22 +570,21 @@ class VarnaMessage(VarnaObject):
 
         Raises:
             TypeError: If this message has no text.
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot edit: this VarnaMessage has no client attached'
+                'cannot edit: this VarnaMessage has no bot attached'
             )
         if self.text is None:
             raise TypeError('cannot edit text: this message has no text')
 
-        result = await self.client.edit_message_text(
-            chat_id=self.chat.id,
-            message_id=self.message_id,
-            text=text,
+        return await self.bot.edit_message_text(
+            self.chat,
+            self.message_id,
+            text,
             **kwargs,
         )
-        return VarnaMessage(result, client=self.client)
 
     async def edit_reply_markup(
         self,
@@ -632,19 +602,18 @@ class VarnaMessage(VarnaObject):
             The edited message as a :class:`VarnaMessage`.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot edit reply markup: this VarnaMessage has no client attached'
+                'cannot edit reply markup: this VarnaMessage has no bot attached'
             )
 
-        result = await self.client.edit_message_reply_markup(
-            chat_id=self.chat.id,
+        return await self.bot.edit_message_reply_markup(
+            chat_id=self.chat,
             message_id=self.message_id,
             reply_markup=reply_markup,
         )
-        return VarnaMessage(result, client=self.client)
 
     async def edit_caption(self, caption: str, **kwargs: Any) -> VarnaMessage:
         """Edit the caption of this media message.
@@ -658,24 +627,23 @@ class VarnaMessage(VarnaObject):
 
         Raises:
             TypeError: If this message does not support captions.
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot edit: this VarnaMessage has no client attached'
+                'cannot edit: this VarnaMessage has no bot attached'
             )
         if not self.supports_caption:
             raise TypeError(
                 'cannot edit caption: this message does not support captions'
             )
 
-        result = await self.client.edit_message_caption(
-            chat_id=self.chat.id,
-            message_id=self.message_id,
-            caption=caption,
+        return await self.bot.edit_message_caption(
+            self.chat,
+            self.message_id,
+            caption,
             **kwargs,
         )
-        return VarnaMessage(result, client=self.client)
 
     # ------------------------------------------------------------------ #
     # Ephemeral message helpers                                            #
@@ -711,26 +679,21 @@ class VarnaMessage(VarnaObject):
             ``True`` on success.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
             TypeError: If this message is not an ephemeral message sent by
                 the bot.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot edit: this VarnaMessage has no client attached'
-            )
-
-        if self.ephemeral_message_id is None:
-            raise ValueError(
-                'cannot edit: ephemeral message id is None'
+                'cannot edit: this VarnaMessage has no bot attached'
             )
 
         receiver_user_id = self._ephemeral_receiver_user_id('edit')
-        return await self.client.edit_ephemeral_message_text(
-            chat_id=self.chat.id,
-            receiver_user_id=receiver_user_id,
-            ephemeral_message_id=self.ephemeral_message_id,
-            text=text,
+        return await self.bot.edit_ephemeral_message_text(
+            self.chat,
+            receiver_user_id,
+            self.ephemeral_message_id,
+            text,
             **kwargs,
         )
 
@@ -750,26 +713,21 @@ class VarnaMessage(VarnaObject):
             ``True`` on success.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
             TypeError: If this message is not an ephemeral message sent by
                 the bot.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot edit: this VarnaMessage has no client attached'
-            )
-
-        if self.ephemeral_message_id is None:
-            raise ValueError(
-                'cannot edit media: ephemeral message id is None'
+                'cannot edit: this VarnaMessage has no bot attached'
             )
 
         receiver_user_id = self._ephemeral_receiver_user_id('edit')
-        return await self.client.edit_ephemeral_message_media(
-            chat_id=self.chat.id,
-            receiver_user_id=receiver_user_id,
-            ephemeral_message_id=self.ephemeral_message_id,
-            media=media,
+        return await self.bot.edit_ephemeral_message_media(
+            self.chat,
+            receiver_user_id,
+            self.ephemeral_message_id,
+            media,
             **kwargs,
         )
 
@@ -788,25 +746,20 @@ class VarnaMessage(VarnaObject):
             ``True`` on success.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
             TypeError: If this message is not an ephemeral message sent by
                 the bot.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot edit: this VarnaMessage has no client attached'
-            )
-
-        if self.ephemeral_message_id is None:
-            raise ValueError(
-                'cannot edit caption: ephemeral message id is None'
+                'cannot edit: this VarnaMessage has no bot attached'
             )
 
         receiver_user_id = self._ephemeral_receiver_user_id('edit')
-        return await self.client.edit_ephemeral_message_caption(
-            chat_id=self.chat.id,
-            receiver_user_id=receiver_user_id,
-            ephemeral_message_id=self.ephemeral_message_id,
+        return await self.bot.edit_ephemeral_message_caption(
+            self.chat,
+            receiver_user_id,
+            self.ephemeral_message_id,
             caption=caption,
             **kwargs,
         )
@@ -824,25 +777,20 @@ class VarnaMessage(VarnaObject):
             ``True`` on success.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
             TypeError: If this message is not an ephemeral message sent by
                 the bot.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot edit reply markup: this VarnaMessage has no client attached'
-            )
-
-        if self.ephemeral_message_id is None:
-            raise ValueError(
-                'cannot edit reply markup: ephemeral message id is None'
+                'cannot edit reply markup: this VarnaMessage has no bot attached'
             )
 
         receiver_user_id = self._ephemeral_receiver_user_id('edit')
-        return await self.client.edit_ephemeral_message_reply_markup(
-            chat_id=self.chat.id,
-            receiver_user_id=receiver_user_id,
-            ephemeral_message_id=self.ephemeral_message_id,
+        return await self.bot.edit_ephemeral_message_reply_markup(
+            self.chat,
+            receiver_user_id,
+            self.ephemeral_message_id,
             reply_markup=reply_markup,
         )
 
@@ -853,25 +801,20 @@ class VarnaMessage(VarnaObject):
             ``True`` on success.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
             TypeError: If this message is not an ephemeral message sent by
                 the bot.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot delete: this VarnaMessage has no client attached'
-            )
-
-        if self.ephemeral_message_id is None:
-            raise ValueError(
-                'cannot delete: ephemeral message id is None'
+                'cannot delete: this VarnaMessage has no bot attached'
             )
 
         receiver_user_id = self._ephemeral_receiver_user_id('delete')
-        return await self.client.delete_ephemeral_message(
-            chat_id=self.chat.id,
-            receiver_user_id=receiver_user_id,
-            ephemeral_message_id=self.ephemeral_message_id,
+        return await self.bot.delete_ephemeral_message(
+            self.chat,
+            receiver_user_id,
+            self.ephemeral_message_id,
         )
 
     async def reply_ephemeral(
@@ -893,12 +836,12 @@ class VarnaMessage(VarnaObject):
             The sent message as a :class:`VarnaMessage`.
 
         Raises:
-            RuntimeError: If this message has no client attached.
+            RuntimeError: If this message has no bot attached.
             TypeError: If this message is not an incoming ephemeral message.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot reply: this VarnaMessage has no client attached'
+                'cannot reply: this VarnaMessage has no bot attached'
             )
         if self.ephemeral_message_id is None or self.from_user is None:
             raise TypeError(
@@ -914,9 +857,4 @@ class VarnaMessage(VarnaObject):
         if reply_markup is not None:
             kwargs['reply_markup'] = reply_markup
 
-        result = await self.client.send_message(
-            chat_id=self.chat.id,
-            text=text,
-            **kwargs,
-        )
-        return VarnaMessage(result, client=self.client)
+        return await self.bot.send_message(self.chat, text, **kwargs)

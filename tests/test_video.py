@@ -38,7 +38,7 @@ VIDEO_JSON = {
 }
 
 
-def video_message(client=None, **extra):
+def video_message(bot=None, **extra):
     data = {
         'message_id': 80,
         'date': 1600000000,
@@ -47,7 +47,7 @@ def video_message(client=None, **extra):
         'caption': 'the video',
     }
     data.update(extra)
-    return VarnaMessage(data, client=client)
+    return VarnaMessage(data, bot=bot)
 
 
 class TestVarnaVideo:
@@ -101,50 +101,56 @@ class TestVarnaVideo:
 
     def test_get_file_returns_varna_file(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'videos/movie.mp4',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'videos/movie.mp4',
+                        },
+                        bot=self,
+                    )
 
-            client = FakeClient()
-            video = VarnaVideo(VIDEO_JSON, client=client)
+            bot = FakeBot()
+            video = VarnaVideo(VIDEO_JSON, bot=bot)
 
             file = await video.get_file()
 
             assert isinstance(file, VarnaFile)
             assert file.file_id == 'video-id'
             assert file.file_path == 'videos/movie.mp4'
-            assert file.client is client
+            assert file.bot is bot
 
         asyncio.run(run())
 
     def test_download_returns_bytes(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'videos/movie.mp4',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'videos/movie.mp4',
+                        },
+                        bot=self,
+                    )
 
                 async def download_file(self, file_path):
                     return b'MP4DATA'
 
-            video = VarnaVideo(VIDEO_JSON, client=FakeClient())
+            video = VarnaVideo(VIDEO_JSON, bot=FakeBot())
 
             assert await video.download() == b'MP4DATA'
 
         asyncio.run(run())
 
-    def test_get_file_without_client_raises(self):
+    def test_get_file_without_bot_raises(self):
         async def run():
             video = VarnaVideo(VIDEO_JSON)
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await video.get_file()
 
         asyncio.run(run())
@@ -176,26 +182,29 @@ class TestVarnaMessageVideo:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_video(self, **kwargs):
-                    calls.append(kwargs)
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': 13, 'type': 'private'},
-                        'video': VIDEO_JSON,
-                    }
+            class FakeBot:
+                async def send_video(self, chat, video, **kwargs):
+                    calls.append((chat, video, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': 13, 'type': 'private'},
+                            'video': VIDEO_JSON,
+                        },
+                        bot=self,
+                    )
 
-            client = FakeClient()
-            message = video_message(client)
+            bot = FakeBot()
+            message = video_message(bot)
 
             result = await message.send_video('file-id', caption='here')
 
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
-            assert result.client is client
+            assert result.bot is bot
             assert calls == [
-                {'chat_id': 13, 'video': 'file-id', 'caption': 'here'}
+                (message.chat, 'file-id', {'caption': 'here'})
             ]
 
         asyncio.run(run())
@@ -204,54 +213,60 @@ class TestVarnaMessageVideo:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_video(self, **kwargs):
-                    calls.append(kwargs)
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': 13, 'type': 'private'},
-                        'video': VIDEO_JSON,
-                    }
+            class FakeBot:
+                async def send_video(self, chat, video, **kwargs):
+                    calls.append((chat, video, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': 13, 'type': 'private'},
+                            'video': VIDEO_JSON,
+                        },
+                        bot=self,
+                    )
 
-            message = video_message(FakeClient())
+            message = video_message(FakeBot())
 
             await message.reply_video('file-id')
 
             assert calls == [
-                {
-                    'chat_id': 13,
-                    'video': 'file-id',
-                    'reply_parameters': {'message_id': 80},
-                }
+                (
+                    message.chat,
+                    'file-id',
+                    {'reply_parameters': {'message_id': 80}},
+                )
             ]
 
         asyncio.run(run())
 
-    def test_send_video_without_client_raises(self):
+    def test_send_video_without_bot_raises(self):
         async def run():
             message = video_message()
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await message.send_video('file-id')
 
         asyncio.run(run())
 
     def test_download_video_returns_bytes(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
                     assert file_id == 'video-id'
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'videos/movie.mp4',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'videos/movie.mp4',
+                        },
+                        bot=self,
+                    )
 
                 async def download_file(self, file_path):
                     return b'MP4DATA'
 
-            message = video_message(FakeClient())
+            message = video_message(FakeBot())
 
             assert await message.download_video() == b'MP4DATA'
 

@@ -226,32 +226,32 @@ class TestClientEphemeralMethods:
 
 
 class TestVarnaMessageEphemeralHelpers:
-    def _outgoing_message(self, client=None):
-        return VarnaMessage(OUTGOING_EPHEMERAL_JSON, client=client)
+    def _outgoing_message(self, bot=None):
+        return VarnaMessage(OUTGOING_EPHEMERAL_JSON, bot=bot)
 
-    def _incoming_message(self, client=None):
-        return VarnaMessage(INCOMING_EPHEMERAL_JSON, client=client)
+    def _incoming_message(self, bot=None):
+        return VarnaMessage(INCOMING_EPHEMERAL_JSON, bot=bot)
 
     def test_edit_ephemeral_text_uses_receiver_and_ephemeral_id(self):
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def edit_ephemeral_message_text(
-                    self, chat_id, receiver_user_id, ephemeral_message_id, text, **kwargs
+                    self, chat, receiver_user_id, ephemeral_message_id, text, **kwargs
                 ):
                     calls.append(
-                        (chat_id, receiver_user_id, ephemeral_message_id, text, kwargs)
+                        (chat, receiver_user_id, ephemeral_message_id, text, kwargs)
                     )
                     return True
 
-            message = self._outgoing_message(FakeClient())
+            message = self._outgoing_message(FakeBot())
 
             result = await message.edit_ephemeral_text('nuevo', parse_mode='HTML')
 
             assert result is True
             assert calls == [
-                (-100123, 42, 1001, 'nuevo', {'parse_mode': 'HTML'}),
+                (message.chat, 42, 1001, 'nuevo', {'parse_mode': 'HTML'}),
             ]
 
         asyncio.run(run())
@@ -260,21 +260,21 @@ class TestVarnaMessageEphemeralHelpers:
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def edit_ephemeral_message_caption(
-                    self, chat_id, receiver_user_id, ephemeral_message_id, caption, **kwargs
+                    self, chat, receiver_user_id, ephemeral_message_id, *, caption=None, **kwargs
                 ):
                     calls.append(
-                        (chat_id, receiver_user_id, ephemeral_message_id, caption)
+                        (chat, receiver_user_id, ephemeral_message_id, caption)
                     )
                     return True
 
-            message = self._outgoing_message(FakeClient())
+            message = self._outgoing_message(FakeBot())
 
             result = await message.edit_ephemeral_caption('nuevo')
 
             assert result is True
-            assert calls == [(-100123, 42, 1001, 'nuevo')]
+            assert calls == [(message.chat, 42, 1001, 'nuevo')]
 
         asyncio.run(run())
 
@@ -282,20 +282,20 @@ class TestVarnaMessageEphemeralHelpers:
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def edit_ephemeral_message_reply_markup(
-                    self, chat_id, receiver_user_id, ephemeral_message_id, reply_markup
+                    self, chat, receiver_user_id, ephemeral_message_id, *, reply_markup=None
                 ):
                     calls.append(
-                        (chat_id, receiver_user_id, ephemeral_message_id, reply_markup)
+                        (chat, receiver_user_id, ephemeral_message_id, reply_markup)
                     )
                     return True
 
-            message = self._outgoing_message(FakeClient())
+            message = self._outgoing_message(FakeBot())
 
             await message.edit_ephemeral_reply_markup()
 
-            assert calls == [(-100123, 42, 1001, None)]
+            assert calls == [(message.chat, 42, 1001, None)]
 
         asyncio.run(run())
 
@@ -303,19 +303,19 @@ class TestVarnaMessageEphemeralHelpers:
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def delete_ephemeral_message(
-                    self, chat_id, receiver_user_id, ephemeral_message_id
+                    self, chat, receiver_user_id, ephemeral_message_id
                 ):
-                    calls.append((chat_id, receiver_user_id, ephemeral_message_id))
+                    calls.append((chat, receiver_user_id, ephemeral_message_id))
                     return True
 
-            message = self._outgoing_message(FakeClient())
+            message = self._outgoing_message(FakeBot())
 
             result = await message.delete_ephemeral()
 
             assert result is True
-            assert calls == [(-100123, 42, 1001)]
+            assert calls == [(message.chat, 42, 1001)]
 
         asyncio.run(run())
 
@@ -323,21 +323,24 @@ class TestVarnaMessageEphemeralHelpers:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_message(self, chat_id, text, **kwargs):
-                    calls.append((chat_id, text, kwargs))
-                    return {
-                        'message_id': 0,
-                        'date': 1600000000,
-                        'chat': {'id': chat_id, 'type': 'supergroup'},
-                        'text': text,
-                        'receiver_user': {
-                            'id': 42, 'is_bot': False, 'first_name': 'Ada'
+            class FakeBot:
+                async def send_message(self, chat, text, **kwargs):
+                    calls.append((chat, text, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 0,
+                            'date': 1600000000,
+                            'chat': {'id': chat.id, 'type': 'supergroup'},
+                            'text': text,
+                            'receiver_user': {
+                                'id': 42, 'is_bot': False, 'first_name': 'Ada'
+                            },
+                            'ephemeral_message_id': 1002,
                         },
-                        'ephemeral_message_id': 1002,
-                    }
+                        bot=self,
+                    )
 
-            message = self._incoming_message(FakeClient())
+            message = self._incoming_message(FakeBot())
 
             result = await message.reply_ephemeral('hola')
 
@@ -346,7 +349,7 @@ class TestVarnaMessageEphemeralHelpers:
             assert result.is_ephemeral is True
             assert calls == [
                 (
-                    -100123,
+                    message.chat,
                     'hola',
                     {
                         'receiver_user_id': 42,
@@ -359,17 +362,17 @@ class TestVarnaMessageEphemeralHelpers:
 
 
 class TestVarnaMessageEphemeralErrors:
-    def test_edit_ephemeral_without_client_raises(self):
+    def test_edit_ephemeral_without_bot_raises(self):
         async def run():
             message = VarnaMessage(OUTGOING_EPHEMERAL_JSON)
-            with pytest.raises(RuntimeError, match='no client attached'):
+            with pytest.raises(RuntimeError, match='no bot attached'):
                 await message.edit_ephemeral_text('nuevo')
 
         asyncio.run(run())
 
     def test_edit_ephemeral_on_regular_message_raises(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 pass
 
             message = VarnaMessage(
@@ -379,7 +382,7 @@ class TestVarnaMessageEphemeralErrors:
                     'chat': {'id': 1, 'type': 'private'},
                     'text': 'hello',
                 },
-                client=FakeClient(),
+                bot=FakeBot(),
             )
 
             with pytest.raises(TypeError, match='not an ephemeral message'):
@@ -389,7 +392,7 @@ class TestVarnaMessageEphemeralErrors:
 
     def test_delete_ephemeral_on_regular_message_raises(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 pass
 
             message = VarnaMessage(
@@ -399,7 +402,7 @@ class TestVarnaMessageEphemeralErrors:
                     'chat': {'id': 1, 'type': 'private'},
                     'text': 'hello',
                 },
-                client=FakeClient(),
+                bot=FakeBot(),
             )
 
             with pytest.raises(TypeError, match='not an ephemeral message'):
@@ -409,7 +412,7 @@ class TestVarnaMessageEphemeralErrors:
 
     def test_reply_ephemeral_without_sender_raises(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 pass
 
             message = VarnaMessage(
@@ -419,7 +422,7 @@ class TestVarnaMessageEphemeralErrors:
                     'chat': {'id': -100123, 'type': 'supergroup'},
                     'ephemeral_message_id': 1001,
                 },
-                client=FakeClient(),
+                bot=FakeBot(),
             )
 
             with pytest.raises(TypeError, match='incoming ephemeral message'):

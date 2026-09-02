@@ -37,20 +37,23 @@ FULL_MESSAGE_JSON = {
 }
 
 
-class FakeClient:
+class FakeBot:
     """Records calls to ``send_message`` without touching the network."""
 
     def __init__(self):
         self.calls = []
 
-    async def send_message(self, chat_id, text, **kwargs):
-        self.calls.append((chat_id, text, kwargs))
-        return {
-            'message_id': 999,
-            'date': 1600000000,
-            'chat': {'id': chat_id, 'type': 'private'},
-            'text': text,
-        }
+    async def send_message(self, chat, text, **kwargs):
+        self.calls.append((chat, text, kwargs))
+        return VarnaMessage(
+            {
+                'message_id': 999,
+                'date': 1600000000,
+                'chat': {'id': chat.id, 'type': 'private'},
+                'text': text,
+            },
+            bot=self,
+        )
 
 
 class TestVarnaMessageParsing:
@@ -189,7 +192,7 @@ class TestVarnaMessageUrls:
 
 
 class TestVarnaMessageSending:
-    def _message(self, client=None):
+    def _message(self, bot=None):
         return VarnaMessage(
             {
                 'message_id': 1234,
@@ -197,13 +200,13 @@ class TestVarnaMessageSending:
                 'chat': {'id': 111111, 'type': 'private'},
                 'text': 'hello',
             },
-            client=client,
+            bot=bot,
         )
 
-    def test_send_text_uses_chat_id(self):
+    def test_send_text_uses_chat(self):
         async def run():
-            client = FakeClient()
-            message = self._message(client)
+            bot = FakeBot()
+            message = self._message(bot)
 
             result = await message.send_text('hola')
 
@@ -211,38 +214,38 @@ class TestVarnaMessageSending:
             assert result.message_id == 999
             assert result.text == 'hola'
             assert result.chat.id == 111111
-            assert result.client is client
-            assert client.calls == [(111111, 'hola', {})]
+            assert result.bot is bot
+            assert bot.calls == [(message.chat, 'hola', {})]
 
         asyncio.run(run())
 
     def test_reply_passes_reply_to_message_id(self):
         async def run():
-            client = FakeClient()
-            message = self._message(client)
+            bot = FakeBot()
+            message = self._message(bot)
 
             result = await message.reply('hola')
 
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 999
-            assert client.calls == [
-                (111111, 'hola', {'reply_to_message_id': 1234})
+            assert bot.calls == [
+                (message.chat, 'hola', {'reply_to_message_id': 1234})
             ]
 
         asyncio.run(run())
 
-    def test_send_text_without_client_raises(self):
+    def test_send_text_without_bot_raises(self):
         async def run():
             message = self._message()
-            with pytest.raises(RuntimeError, match='no client attached'):
+            with pytest.raises(RuntimeError, match='no bot attached'):
                 await message.send_text('hola')
 
         asyncio.run(run())
 
-    def test_reply_without_client_raises(self):
+    def test_reply_without_bot_raises(self):
         async def run():
             message = self._message()
-            with pytest.raises(RuntimeError, match='no client attached'):
+            with pytest.raises(RuntimeError, match='no bot attached'):
                 await message.reply('hola')
 
         asyncio.run(run())
@@ -251,24 +254,24 @@ class TestVarnaMessageSending:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def delete_message(self, chat_id, message_id):
-                    calls.append((chat_id, message_id))
+            class FakeBot:
+                async def delete_message(self, chat, message_id):
+                    calls.append((chat, message_id))
                     return True
 
-            message = self._message(FakeClient())
+            message = self._message(FakeBot())
 
             result = await message.delete()
 
             assert result is True
-            assert calls == [(111111, 1234)]
+            assert calls == [(message.chat, 1234)]
 
         asyncio.run(run())
 
-    def test_delete_without_client_raises(self):
+    def test_delete_without_bot_raises(self):
         async def run():
             message = self._message()
-            with pytest.raises(RuntimeError, match='no client attached'):
+            with pytest.raises(RuntimeError, match='no bot attached'):
                 await message.delete()
 
         asyncio.run(run())
@@ -315,7 +318,7 @@ class TestSupportsCaption:
 
 
 class TestVarnaMessageEditing:
-    def _text_message(self, client=None):
+    def _text_message(self, bot=None):
         return VarnaMessage(
             {
                 'message_id': 55,
@@ -323,10 +326,10 @@ class TestVarnaMessageEditing:
                 'chat': {'id': 10, 'type': 'private'},
                 'text': 'original',
             },
-            client=client,
+            bot=bot,
         )
 
-    def _photo_message(self, client=None):
+    def _photo_message(self, bot=None):
         return VarnaMessage(
             {
                 'message_id': 56,
@@ -335,103 +338,109 @@ class TestVarnaMessageEditing:
                 'caption': 'old',
                 'photo': [{'file_id': 'x'}],
             },
-            client=client,
+            bot=bot,
         )
 
-    def _edit_client(self):
-        class FakeClient:
+    def _edit_bot(self):
+        class FakeBot:
             def __init__(self):
                 self.calls = []
 
-            async def edit_message_text(self, chat_id, message_id, text, **kwargs):
-                self.calls.append(('text', chat_id, message_id, text, kwargs))
-                return {
-                    'message_id': 99,
-                    'date': 1600000000,
-                    'chat': {'id': chat_id, 'type': 'private'},
-                    'text': text,
-                }
+            async def edit_message_text(self, chat, message_id, text, **kwargs):
+                self.calls.append(('text', chat, message_id, text, kwargs))
+                return VarnaMessage(
+                    {
+                        'message_id': 99,
+                        'date': 1600000000,
+                        'chat': {'id': chat.id, 'type': 'private'},
+                        'text': text,
+                    },
+                    bot=self,
+                )
 
-            async def edit_message_caption(self, chat_id, message_id, caption, **kwargs):
-                self.calls.append(('caption', chat_id, message_id, caption, kwargs))
-                return {
-                    'message_id': 99,
-                    'date': 1600000000,
-                    'chat': {'id': chat_id, 'type': 'private'},
-                    'caption': caption,
-                    'photo': [{'file_id': 'x'}],
-                }
+            async def edit_message_caption(self, chat, message_id, caption, **kwargs):
+                self.calls.append(('caption', chat, message_id, caption, kwargs))
+                return VarnaMessage(
+                    {
+                        'message_id': 99,
+                        'date': 1600000000,
+                        'chat': {'id': chat.id, 'type': 'private'},
+                        'caption': caption,
+                        'photo': [{'file_id': 'x'}],
+                    },
+                    bot=self,
+                )
 
-        return FakeClient()
+        return FakeBot()
 
     def test_edit_text_returns_message(self):
         async def run():
-            client = self._edit_client()
-            message = self._text_message(client)
+            bot = self._edit_bot()
+            message = self._text_message(bot)
 
             result = await message.edit_text('nuevo')
 
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
             assert result.text == 'nuevo'
-            assert result.client is client
-            assert client.calls == [
-                ('text', 10, 55, 'nuevo', {}),
+            assert result.bot is bot
+            assert bot.calls == [
+                ('text', message.chat, 55, 'nuevo', {}),
             ]
 
         asyncio.run(run())
 
     def test_edit_text_raises_for_media_message(self):
         async def run():
-            message = self._photo_message(self._edit_client())
+            message = self._photo_message(self._edit_bot())
             with pytest.raises(TypeError, match='has no text'):
                 await message.edit_text('nuevo')
 
         asyncio.run(run())
 
-    def test_edit_text_raises_without_client(self):
+    def test_edit_text_raises_without_bot(self):
         async def run():
             message = self._text_message()
-            with pytest.raises(RuntimeError, match='no client attached'):
+            with pytest.raises(RuntimeError, match='no bot attached'):
                 await message.edit_text('nuevo')
 
         asyncio.run(run())
 
     def test_edit_caption_returns_message(self):
         async def run():
-            client = self._edit_client()
-            message = self._photo_message(client)
+            bot = self._edit_bot()
+            message = self._photo_message(bot)
 
             result = await message.edit_caption('nuevo caption')
 
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
-            assert result.client is client
-            assert client.calls == [
-                ('caption', 10, 56, 'nuevo caption', {}),
+            assert result.bot is bot
+            assert bot.calls == [
+                ('caption', message.chat, 56, 'nuevo caption', {}),
             ]
 
         asyncio.run(run())
 
     def test_edit_caption_raises_for_text_message(self):
         async def run():
-            message = self._text_message(self._edit_client())
+            message = self._text_message(self._edit_bot())
             with pytest.raises(TypeError, match='does not support captions'):
                 await message.edit_caption('nuevo')
 
         asyncio.run(run())
 
-    def test_edit_caption_raises_without_client(self):
+    def test_edit_caption_raises_without_bot(self):
         async def run():
             message = self._photo_message()
-            with pytest.raises(RuntimeError, match='no client attached'):
+            with pytest.raises(RuntimeError, match='no bot attached'):
                 await message.edit_caption('nuevo')
 
         asyncio.run(run())
 
 
 class TestVarnaMessageReplyMarkup:
-    def _message(self, client=None):
+    def _message(self, bot=None):
         return VarnaMessage(
             {
                 'message_id': 55,
@@ -439,33 +448,36 @@ class TestVarnaMessageReplyMarkup:
                 'chat': {'id': 10, 'type': 'private'},
                 'text': 'original',
             },
-            client=client,
+            bot=bot,
         )
 
     def test_edit_reply_markup_returns_message(self):
         async def run():
             calls = []
 
-            class FakeClient:
+            class FakeBot:
                 async def edit_message_reply_markup(
-                    self, chat_id, message_id, reply_markup
+                    self, *, chat_id, message_id, reply_markup
                 ):
                     calls.append((chat_id, message_id, reply_markup))
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': chat_id, 'type': 'private'},
-                        'text': 'original',
-                    }
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': chat_id.id, 'type': 'private'},
+                            'text': 'original',
+                        },
+                        bot=self,
+                    )
 
-            message = self._message(FakeClient())
+            message = self._message(FakeBot())
 
             result = await message.edit_reply_markup()
 
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
-            assert result.client is message.client
-            assert calls == [(10, 55, None)]
+            assert result.bot is message.bot
+            assert calls == [(message.chat, 55, None)]
 
         asyncio.run(run())
 
@@ -476,19 +488,22 @@ class TestVarnaMessageReplyMarkup:
                 [[InlineKeyboardButton('A', callback_data='a')]]
             )
 
-            class FakeClient:
+            class FakeBot:
                 async def edit_message_reply_markup(
-                    self, chat_id, message_id, reply_markup
+                    self, *, chat_id, message_id, reply_markup
                 ):
                     calls.append((chat_id, message_id, reply_markup))
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': chat_id, 'type': 'private'},
-                        'text': 'original',
-                    }
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': chat_id.id, 'type': 'private'},
+                            'text': 'original',
+                        },
+                        bot=self,
+                    )
 
-            message = self._message(FakeClient())
+            message = self._message(FakeBot())
 
             await message.edit_reply_markup(markup)
 
@@ -496,10 +511,10 @@ class TestVarnaMessageReplyMarkup:
 
         asyncio.run(run())
 
-    def test_edit_reply_markup_without_client_raises(self):
+    def test_edit_reply_markup_without_bot_raises(self):
         async def run():
             message = self._message()
-            with pytest.raises(RuntimeError, match='no client attached'):
+            with pytest.raises(RuntimeError, match='no bot attached'):
                 await message.edit_reply_markup()
 
         asyncio.run(run())
@@ -508,21 +523,24 @@ class TestVarnaMessageReplyMarkup:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_message(self, chat_id, text, **kwargs):
-                    calls.append((chat_id, text, kwargs))
-                    return {
-                        'message_id': 999,
-                        'date': 1600000000,
-                        'chat': {'id': chat_id, 'type': 'private'},
-                        'text': text,
-                    }
+            class FakeBot:
+                async def send_message(self, chat, text, **kwargs):
+                    calls.append((chat, text, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 999,
+                            'date': 1600000000,
+                            'chat': {'id': chat.id, 'type': 'private'},
+                            'text': text,
+                        },
+                        bot=self,
+                    )
 
-            message = self._message(FakeClient())
+            message = self._message(FakeBot())
             markup = InlineKeyboardMarkup()
 
             await message.send_text('hola', reply_markup=markup)
 
-            assert calls == [(10, 'hola', {'reply_markup': markup})]
+            assert calls == [(message.chat, 'hola', {'reply_markup': markup})]
 
         asyncio.run(run())

@@ -2,7 +2,11 @@
 
 ## VarnaBot
 
-`VarnaBot` ties together the client and the event listeners.
+`VarnaBot` is the high-level facade of the library. It ties together the
+low-level client and the event listeners, and it is the recommended API for
+applications: it accepts and returns `Varna*` model objects wherever possible.
+
+The low-level `VarnaClient` remains available as `bot.client` for advanced use.
 
 ```python
 from varna import VarnaBot
@@ -12,16 +16,49 @@ bot.add_listener(MyListener)
 await bot.run()
 ```
 
+Listeners receive the bot as their first constructor argument and should keep
+it as `self.bot`:
+
+```python
+class MyListener:
+    def __init__(self, bot):
+        self.bot = bot
+```
+
 - `VarnaBot(token=None, *, client=None, base_url=None, listeners=None)`
 - `add_listener(cls)` registers a listener class.
 - `process_update(raw_update)` builds a `VarnaUpdate` and dispatches its
   contents.
 - `run(*, timeout=10, limit=100)` starts long polling.
 
+High-level methods (each mirrors a Bot API endpoint and returns model objects):
+
+- `send_message`, `send_photo`, `send_document`, `send_audio`, `send_video`,
+  `send_animation`, `send_voice` → `VarnaMessage`
+- `edit_message_text`, `edit_message_caption`, `edit_message_reply_markup` →
+  `VarnaMessage`
+- `delete_message` → `bool`
+- `send_chat_action` → `bool`
+- `answer_callback_query`, `answer_inline_query` → `bool`
+- `approve_chat_join_request`, `decline_chat_join_request` → `bool`
+- `get_me` → `VarnaUser`
+- `get_file` → `VarnaFile`; `download_file` → `bytes`
+- `get_chat` → `VarnaChat`
+- `get_chat_administrators` → `list[VarnaChatMember]`
+- `get_chat_member` → `VarnaChatMember`; `get_chat_member_count` → `int`
+- `get_user_personal_chat_messages` → `list[VarnaMessage]`
+- `set_my_commands`, `delete_my_commands` → `bool`
+- `get_my_commands` → `list[VarnaBotCommand]`
+- ephemeral helpers: `edit_ephemeral_message_text`,
+  `edit_ephemeral_message_media`, `edit_ephemeral_message_caption`,
+  `edit_ephemeral_message_reply_markup`, `delete_ephemeral_message` → `bool`
+
 ## VarnaClient
 
-`VarnaClient` manages network I/O and JSON serialization. It exposes one async
-method per Bot API endpoint and returns raw JSON dictionaries.
+`VarnaClient` is the low-level transport layer. It manages network I/O and
+JSON/multipart serialization, exposes one async method per Bot API endpoint and
+returns raw JSON dictionaries. Most applications should use `VarnaBot`
+instead; `bot.client` keeps the client available for advanced use.
 
 ```python
 from varna import VarnaClient
@@ -341,7 +378,7 @@ if message.is_document:
 `VarnaDocument` exposes `file_id`, `file_unique_id`, `thumbnail`,
 `file_name`, `mime_type` and `file_size`, plus `get_file()` and
 `download()`. `VarnaMessage` also provides `send_document()`,
-`reply_document()` and `download_document()` when a client is attached.
+`reply_document()` and `download_document()` when a bot is attached.
 
 ### Audio
 
@@ -357,7 +394,7 @@ if message.is_audio:
 `VarnaAudio` exposes `file_id`, `file_unique_id`, `duration`, `performer`,
 `title`, `file_name`, `mime_type`, `file_size` and `thumbnail`, plus
 `get_file()` and `download()`. `VarnaMessage` also provides `send_audio()`,
-`reply_audio()` and `download_audio()` when a client is attached.
+`reply_audio()` and `download_audio()` when a bot is attached.
 
 ### Videos
 
@@ -374,7 +411,7 @@ if message.is_video:
 `duration`, `thumbnail`, `cover`, `start_timestamp`, `file_name`,
 `mime_type` and `file_size`, plus `get_file()` and `download()`.
 `VarnaMessage` also provides `send_video()`, `reply_video()` and
-`download_video()` when a client is attached.
+`download_video()` when a bot is attached.
 
 ### Animations (GIFs)
 
@@ -391,7 +428,7 @@ if message.is_animation:
 `duration`, `thumbnail`, `file_name`, `mime_type` and `file_size`, plus
 `get_file()` and `download()`. `VarnaMessage` also provides
 `send_animation()`, `reply_animation()` and `download_animation()` when a
-client is attached.
+bot is attached.
 
 ### Voice notes
 
@@ -407,7 +444,7 @@ if message.is_voice:
 `VarnaVoice` exposes `file_id`, `file_unique_id`, `duration`, `mime_type`
 and `file_size`, plus `get_file()` and `download()`. `VarnaMessage` also
 provides `send_voice()`, `reply_voice()` and `download_voice()` when a
-client is attached.
+bot is attached.
 
 ### Message entities
 
@@ -428,7 +465,7 @@ message.message_entities.of_type('bold')  # list of bold entities
 
 ### Users and chat membership
 
-When a `VarnaUser` is produced with an attached client (for example
+When a `VarnaUser` is produced with an attached bot (for example
 `message.from_user`, `callback_query.from_user` or
 `inline_query.from_user`), it can look up its own status in a chat:
 

@@ -29,7 +29,7 @@ AUDIO_JSON = {
 }
 
 
-def audio_message(client=None, **extra):
+def audio_message(bot=None, **extra):
     data = {
         'message_id': 79,
         'date': 1600000000,
@@ -38,7 +38,7 @@ def audio_message(client=None, **extra):
         'caption': 'the song',
     }
     data.update(extra)
-    return VarnaMessage(data, client=client)
+    return VarnaMessage(data, bot=bot)
 
 
 class TestVarnaAudio:
@@ -83,50 +83,56 @@ class TestVarnaAudio:
 
     def test_get_file_returns_varna_file(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'music/song.mp3',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'music/song.mp3',
+                        },
+                        bot=self,
+                    )
 
-            client = FakeClient()
-            audio = VarnaAudio(AUDIO_JSON, client=client)
+            bot = FakeBot()
+            audio = VarnaAudio(AUDIO_JSON, bot=bot)
 
             file = await audio.get_file()
 
             assert isinstance(file, VarnaFile)
             assert file.file_id == 'audio-id'
             assert file.file_path == 'music/song.mp3'
-            assert file.client is client
+            assert file.bot is bot
 
         asyncio.run(run())
 
     def test_download_returns_bytes(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'music/song.mp3',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'music/song.mp3',
+                        },
+                        bot=self,
+                    )
 
                 async def download_file(self, file_path):
                     return b'MP3DATA'
 
-            audio = VarnaAudio(AUDIO_JSON, client=FakeClient())
+            audio = VarnaAudio(AUDIO_JSON, bot=FakeBot())
 
             assert await audio.download() == b'MP3DATA'
 
         asyncio.run(run())
 
-    def test_get_file_without_client_raises(self):
+    def test_get_file_without_bot_raises(self):
         async def run():
             audio = VarnaAudio(AUDIO_JSON)
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await audio.get_file()
 
         asyncio.run(run())
@@ -158,26 +164,29 @@ class TestVarnaMessageAudio:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_audio(self, **kwargs):
-                    calls.append(kwargs)
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': 12, 'type': 'private'},
-                        'audio': AUDIO_JSON,
-                    }
+            class FakeBot:
+                async def send_audio(self, chat, audio, **kwargs):
+                    calls.append((chat, audio, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': 12, 'type': 'private'},
+                            'audio': AUDIO_JSON,
+                        },
+                        bot=self,
+                    )
 
-            client = FakeClient()
-            message = audio_message(client)
+            bot = FakeBot()
+            message = audio_message(bot)
 
             result = await message.send_audio('file-id', title='Song')
 
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
-            assert result.client is client
+            assert result.bot is bot
             assert calls == [
-                {'chat_id': 12, 'audio': 'file-id', 'title': 'Song'}
+                (message.chat, 'file-id', {'title': 'Song'})
             ]
 
         asyncio.run(run())
@@ -186,54 +195,60 @@ class TestVarnaMessageAudio:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_audio(self, **kwargs):
-                    calls.append(kwargs)
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': 12, 'type': 'private'},
-                        'audio': AUDIO_JSON,
-                    }
+            class FakeBot:
+                async def send_audio(self, chat, audio, **kwargs):
+                    calls.append((chat, audio, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': 12, 'type': 'private'},
+                            'audio': AUDIO_JSON,
+                        },
+                        bot=self,
+                    )
 
-            message = audio_message(FakeClient())
+            message = audio_message(FakeBot())
 
             await message.reply_audio('file-id')
 
             assert calls == [
-                {
-                    'chat_id': 12,
-                    'audio': 'file-id',
-                    'reply_parameters': {'message_id': 79},
-                }
+                (
+                    message.chat,
+                    'file-id',
+                    {'reply_parameters': {'message_id': 79}},
+                )
             ]
 
         asyncio.run(run())
 
-    def test_send_audio_without_client_raises(self):
+    def test_send_audio_without_bot_raises(self):
         async def run():
             message = audio_message()
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await message.send_audio('file-id')
 
         asyncio.run(run())
 
     def test_download_audio_returns_bytes(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
                     assert file_id == 'audio-id'
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'music/song.mp3',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'music/song.mp3',
+                        },
+                        bot=self,
+                    )
 
                 async def download_file(self, file_path):
                     return b'MP3DATA'
 
-            message = audio_message(FakeClient())
+            message = audio_message(FakeBot())
 
             assert await message.download_audio() == b'MP3DATA'
 

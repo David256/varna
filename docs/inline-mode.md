@@ -9,8 +9,8 @@ from varna import EventHandler, EventType
 
 
 class SearchListener:
-    def __init__(self, varna):
-        self.varna = varna
+    def __init__(self, bot):
+        self.bot = bot
 
     @EventHandler(EventType.INLINE_QUERY)
     async def on_inline_query(self, inline_query):

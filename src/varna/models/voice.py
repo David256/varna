@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from varna.client import VarnaClient
+from varna._protocols import BotLike
 
 from .base import VarnaObject
 from .file import VarnaFile
@@ -19,7 +19,7 @@ class VarnaVoice(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        client: Optional[VarnaClient] = None,
+        bot: Optional[BotLike] = None,
     ) -> None:
         super().__init__(data)
 
@@ -34,7 +34,7 @@ class VarnaVoice(VarnaObject):
 
         # Object used to download the voice note. It must provide an async
         # ``get_file(file_id)`` method.
-        self.client: Optional[VarnaClient] = client
+        self.bot: Optional[BotLike] = bot
 
     async def get_file(self) -> VarnaFile:
         """Return information about this voice note file.
@@ -42,15 +42,14 @@ class VarnaVoice(VarnaObject):
         See: https://core.telegram.org/bots/api#getfile
 
         Raises:
-            RuntimeError: If this voice note has no client attached.
+            RuntimeError: If this voice note has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot get file: this VarnaVoice has no client attached'
+                'cannot get file: this VarnaVoice has no bot attached'
             )
 
-        result = await self.client.get_file(self.file_id)
-        return VarnaFile(result, client=self.client)
+        return await self.bot.get_file(self.file_id)
 
     async def download(self) -> bytes:
         """Download this voice note and return its contents as ``bytes``."""

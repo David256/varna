@@ -29,7 +29,7 @@ ANIMATION_JSON = {
 }
 
 
-def animation_message(client=None, **extra):
+def animation_message(bot=None, **extra):
     data = {
         'message_id': 82,
         'date': 1600000000,
@@ -38,7 +38,7 @@ def animation_message(client=None, **extra):
         'caption': 'the animation',
     }
     data.update(extra)
-    return VarnaMessage(data, client=client)
+    return VarnaMessage(data, bot=bot)
 
 
 class TestVarnaAnimation:
@@ -97,50 +97,56 @@ class TestVarnaAnimation:
 
     def test_get_file_returns_varna_file(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'animations/cat.gif',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'animations/cat.gif',
+                        },
+                        bot=self,
+                    )
 
-            client = FakeClient()
-            animation = VarnaAnimation(ANIMATION_JSON, client=client)
+            bot = FakeBot()
+            animation = VarnaAnimation(ANIMATION_JSON, bot=bot)
 
             file = await animation.get_file()
 
             assert isinstance(file, VarnaFile)
             assert file.file_id == 'animation-id'
             assert file.file_path == 'animations/cat.gif'
-            assert file.client is client
+            assert file.bot is bot
 
         asyncio.run(run())
 
     def test_download_returns_bytes(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'animations/cat.gif',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'animations/cat.gif',
+                        },
+                        bot=self,
+                    )
 
                 async def download_file(self, file_path):
                     return b'GIFDATA'
 
-            animation = VarnaAnimation(ANIMATION_JSON, client=FakeClient())
+            animation = VarnaAnimation(ANIMATION_JSON, bot=FakeBot())
 
             assert await animation.download() == b'GIFDATA'
 
         asyncio.run(run())
 
-    def test_get_file_without_client_raises(self):
+    def test_get_file_without_bot_raises(self):
         async def run():
             animation = VarnaAnimation(ANIMATION_JSON)
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await animation.get_file()
 
         asyncio.run(run())
@@ -172,26 +178,29 @@ class TestVarnaMessageAnimation:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_animation(self, **kwargs):
-                    calls.append(kwargs)
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': 15, 'type': 'private'},
-                        'animation': ANIMATION_JSON,
-                    }
+            class FakeBot:
+                async def send_animation(self, chat, animation, **kwargs):
+                    calls.append((chat, animation, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': 15, 'type': 'private'},
+                            'animation': ANIMATION_JSON,
+                        },
+                        bot=self,
+                    )
 
-            client = FakeClient()
-            message = animation_message(client)
+            bot = FakeBot()
+            message = animation_message(bot)
 
             result = await message.send_animation('file-id', caption='here')
 
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
-            assert result.client is client
+            assert result.bot is bot
             assert calls == [
-                {'chat_id': 15, 'animation': 'file-id', 'caption': 'here'}
+                (message.chat, 'file-id', {'caption': 'here'})
             ]
 
         asyncio.run(run())
@@ -200,54 +209,60 @@ class TestVarnaMessageAnimation:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_animation(self, **kwargs):
-                    calls.append(kwargs)
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': 15, 'type': 'private'},
-                        'animation': ANIMATION_JSON,
-                    }
+            class FakeBot:
+                async def send_animation(self, chat, animation, **kwargs):
+                    calls.append((chat, animation, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': 15, 'type': 'private'},
+                            'animation': ANIMATION_JSON,
+                        },
+                        bot=self,
+                    )
 
-            message = animation_message(FakeClient())
+            message = animation_message(FakeBot())
 
             await message.reply_animation('file-id')
 
             assert calls == [
-                {
-                    'chat_id': 15,
-                    'animation': 'file-id',
-                    'reply_parameters': {'message_id': 82},
-                }
+                (
+                    message.chat,
+                    'file-id',
+                    {'reply_parameters': {'message_id': 82}},
+                )
             ]
 
         asyncio.run(run())
 
-    def test_send_animation_without_client_raises(self):
+    def test_send_animation_without_bot_raises(self):
         async def run():
             message = animation_message()
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await message.send_animation('file-id')
 
         asyncio.run(run())
 
     def test_download_animation_returns_bytes(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
                     assert file_id == 'animation-id'
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'animations/cat.gif',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'animations/cat.gif',
+                        },
+                        bot=self,
+                    )
 
                 async def download_file(self, file_path):
                     return b'GIFDATA'
 
-            message = animation_message(FakeClient())
+            message = animation_message(FakeBot())
 
             assert await message.download_animation() == b'GIFDATA'
 

@@ -1,3 +1,4 @@
+from varna._protocols import BotLike
 from varna.bot import VarnaBot
 from varna.client import TelegramError, VarnaClient
 from varna.command import VarnaCommand
@@ -111,6 +112,7 @@ __all__ = [
     'VarnaClient',
     'TelegramError',
     'VarnaBot',
+    'BotLike',
     'EventType',
     'EventHandler',
     'EventListener',

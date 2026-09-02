@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#update
 
 from typing import Any, Optional
 
-from varna.client import VarnaClient
+from varna._protocols import BotLike
 
 from .base import VarnaObject
 from .callback_query import VarnaCallbackQuery
@@ -20,14 +20,14 @@ class VarnaUpdate(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        client: Optional[VarnaClient] = None,
+        bot: Optional[BotLike] = None,
     ) -> None:
         super().__init__(data)
 
         # Required field.
         self.update_id: int = data['update_id']
 
-        self.client: Optional[VarnaClient] = client
+        self.bot: Optional[BotLike] = bot
         self.message: Optional[VarnaMessage] = self._build_message('message')
         self.edited_message: Optional[VarnaMessage] = self._build_message(
             'edited_message'
@@ -48,25 +48,25 @@ class VarnaUpdate(VarnaObject):
         payload = self._raw.get(key)
         if payload is None:
             return None
-        return VarnaMessage(payload, client=self.client)
+        return VarnaMessage(payload, bot=self.bot)
 
     def _build_callback_query(self) -> Optional[VarnaCallbackQuery]:
         payload = self._raw.get('callback_query')
         if payload is None:
             return None
-        return VarnaCallbackQuery(payload, client=self.client)
+        return VarnaCallbackQuery(payload, bot=self.bot)
 
     def _build_inline_query(self) -> Optional[VarnaInlineQuery]:
         payload = self._raw.get('inline_query')
         if payload is None:
             return None
-        return VarnaInlineQuery(payload, client=self.client)
+        return VarnaInlineQuery(payload, bot=self.bot)
 
     def _build_chat_join_request(self) -> Optional[VarnaChatJoinRequest]:
         payload = self._raw.get('chat_join_request')
         if payload is None:
             return None
-        return VarnaChatJoinRequest(payload, client=self.client)
+        return VarnaChatJoinRequest(payload, bot=self.bot)
 
     def messages(self) -> list[VarnaMessage]:
         """Return every message carried by this update."""

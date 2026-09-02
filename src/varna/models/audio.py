@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from varna.client import VarnaClient
+from varna._protocols import BotLike
 
 from .base import VarnaObject
 from .file import VarnaFile
@@ -20,7 +20,7 @@ class VarnaAudio(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        client: Optional[VarnaClient] = None,
+        bot: Optional[BotLike] = None,
     ) -> None:
         super().__init__(data)
 
@@ -36,14 +36,14 @@ class VarnaAudio(VarnaObject):
         self.mime_type: Optional[str] = data.get('mime_type')
         self.file_size: Optional[int] = data.get('file_size')
         self.thumbnail: Optional[VarnaPhotoSize] = (
-            VarnaPhotoSize(data['thumbnail'], client=client)
+            VarnaPhotoSize(data['thumbnail'], bot=bot)
             if 'thumbnail' in data
             else None
         )
 
         # Object used to download the audio file. It must provide an async
         # ``get_file(file_id)`` method.
-        self.client: Optional[VarnaClient] = client
+        self.bot: Optional[BotLike] = bot
 
     async def get_file(self) -> VarnaFile:
         """Return information about this audio file.
@@ -51,15 +51,14 @@ class VarnaAudio(VarnaObject):
         See: https://core.telegram.org/bots/api#getfile
 
         Raises:
-            RuntimeError: If this audio has no client attached.
+            RuntimeError: If this audio has no bot attached.
         """
-        if self.client is None:
+        if self.bot is None:
             raise RuntimeError(
-                'cannot get file: this VarnaAudio has no client attached'
+                'cannot get file: this VarnaAudio has no bot attached'
             )
 
-        result = await self.client.get_file(self.file_id)
-        return VarnaFile(result, client=self.client)
+        return await self.bot.get_file(self.file_id)
 
     async def download(self) -> bytes:
         """Download this audio file and return its contents as ``bytes``."""

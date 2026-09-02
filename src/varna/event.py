@@ -54,6 +54,8 @@ class EventListener:
     EVENT_TYPE_PROPERTY = '__event_type'
 
     def __init__(self, varna: 'VarnaBot') -> None:
+        self.bot = varna
+        # Backward-compatible alias. New code should use ``self.bot``.
         self.varna = varna
         self.listeners: dict[EventType, dict[str, EventHandlerMethodType]] = {
             EventType.TEXT: {},
@@ -80,7 +82,7 @@ class EventListener:
 
     def register_listener(self, cls: Type[Any]) -> None:
         """Register listener class"""
-        instance = cls(self.varna)
+        instance = cls(self.bot)
         for name in dir(instance):
             method: EventHandlerMethodType = getattr(instance, name)
             if hasattr(method, EventListener.EVENT_TYPE_PROPERTY):

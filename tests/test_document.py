@@ -29,7 +29,7 @@ DOCUMENT_JSON = {
 }
 
 
-def document_message(client=None, **extra):
+def document_message(bot=None, **extra):
     data = {
         'message_id': 78,
         'date': 1600000000,
@@ -38,7 +38,7 @@ def document_message(client=None, **extra):
         'caption': 'the document',
     }
     data.update(extra)
-    return VarnaMessage(data, client=client)
+    return VarnaMessage(data, bot=bot)
 
 
 class TestVarnaDocument:
@@ -71,51 +71,57 @@ class TestVarnaDocument:
 
     def test_get_file_returns_varna_file(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'documents/report.pdf',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'documents/report.pdf',
+                        },
+                        bot=self,
+                    )
 
-            client = FakeClient()
-            document = VarnaDocument(DOCUMENT_JSON, client=client)
+            bot = FakeBot()
+            document = VarnaDocument(DOCUMENT_JSON, bot=bot)
 
             file = await document.get_file()
 
             assert isinstance(file, VarnaFile)
             assert file.file_id == 'doc-id'
             assert file.file_path == 'documents/report.pdf'
-            assert file.client is client
+            assert file.bot is bot
 
         asyncio.run(run())
 
     def test_download_returns_bytes(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'documents/report.pdf',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'documents/report.pdf',
+                        },
+                        bot=self,
+                    )
 
                 async def download_file(self, file_path):
                     assert file_path == 'documents/report.pdf'
                     return b'PDFDATA'
 
-            document = VarnaDocument(DOCUMENT_JSON, client=FakeClient())
+            document = VarnaDocument(DOCUMENT_JSON, bot=FakeBot())
 
             assert await document.download() == b'PDFDATA'
 
         asyncio.run(run())
 
-    def test_get_file_without_client_raises(self):
+    def test_get_file_without_bot_raises(self):
         async def run():
             document = VarnaDocument(DOCUMENT_JSON)
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await document.get_file()
 
         asyncio.run(run())
@@ -147,26 +153,29 @@ class TestVarnaMessageDocument:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_document(self, **kwargs):
-                    calls.append(kwargs)
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': 11, 'type': 'private'},
-                        'document': DOCUMENT_JSON,
-                    }
+            class FakeBot:
+                async def send_document(self, chat, document, **kwargs):
+                    calls.append((chat, document, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': 11, 'type': 'private'},
+                            'document': DOCUMENT_JSON,
+                        },
+                        bot=self,
+                    )
 
-            client = FakeClient()
-            message = document_message(client)
+            bot = FakeBot()
+            message = document_message(bot)
 
             result = await message.send_document('file-id', caption='here')
 
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
-            assert result.client is client
+            assert result.bot is bot
             assert calls == [
-                {'chat_id': 11, 'document': 'file-id', 'caption': 'here'}
+                (message.chat, 'file-id', {'caption': 'here'})
             ]
 
         asyncio.run(run())
@@ -175,54 +184,60 @@ class TestVarnaMessageDocument:
         async def run():
             calls = []
 
-            class FakeClient:
-                async def send_document(self, **kwargs):
-                    calls.append(kwargs)
-                    return {
-                        'message_id': 99,
-                        'date': 1600000000,
-                        'chat': {'id': 11, 'type': 'private'},
-                        'document': DOCUMENT_JSON,
-                    }
+            class FakeBot:
+                async def send_document(self, chat, document, **kwargs):
+                    calls.append((chat, document, kwargs))
+                    return VarnaMessage(
+                        {
+                            'message_id': 99,
+                            'date': 1600000000,
+                            'chat': {'id': 11, 'type': 'private'},
+                            'document': DOCUMENT_JSON,
+                        },
+                        bot=self,
+                    )
 
-            message = document_message(FakeClient())
+            message = document_message(FakeBot())
 
             await message.reply_document('file-id')
 
             assert calls == [
-                {
-                    'chat_id': 11,
-                    'document': 'file-id',
-                    'reply_parameters': {'message_id': 78},
-                }
+                (
+                    message.chat,
+                    'file-id',
+                    {'reply_parameters': {'message_id': 78}},
+                )
             ]
 
         asyncio.run(run())
 
-    def test_send_document_without_client_raises(self):
+    def test_send_document_without_bot_raises(self):
         async def run():
             message = document_message()
 
-            with pytest.raises(RuntimeError, match='no client'):
+            with pytest.raises(RuntimeError, match='no bot'):
                 await message.send_document('file-id')
 
         asyncio.run(run())
 
     def test_download_document_returns_bytes(self):
         async def run():
-            class FakeClient:
+            class FakeBot:
                 async def get_file(self, file_id):
                     assert file_id == 'doc-id'
-                    return {
-                        'file_id': file_id,
-                        'file_unique_id': 'u',
-                        'file_path': 'documents/report.pdf',
-                    }
+                    return VarnaFile(
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'documents/report.pdf',
+                        },
+                        bot=self,
+                    )
 
                 async def download_file(self, file_path):
                     return b'PDFDATA'
 
-            message = document_message(FakeClient())
+            message = document_message(FakeBot())
 
             assert await message.download_document() == b'PDFDATA'
 
