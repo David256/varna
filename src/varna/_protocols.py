@@ -69,6 +69,10 @@ class BotLike(Protocol):
         self, chat: Chat, animation: Any, **kwargs: Any
     ) -> Any: ...
 
+    async def send_sticker(
+        self, chat: Chat, sticker: Any, **kwargs: Any
+    ) -> Any: ...
+
     async def edit_message_text(
         self,
         chat: Chat,

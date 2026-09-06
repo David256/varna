@@ -12,8 +12,8 @@ that dispatches Telegram updates to decorated methods.
 - Built-in filters such as `@FilterForCommand`.
 - Models for messages, chats, users, callback queries, inline queries and
   chat join requests.
-- Photo, document, audio, video, voice note and GIF (animation) upload
-  (by `file_id`, URL, or local file) and file download helpers.
+- Photo, document, audio, video, voice note, GIF (animation) and sticker
+  upload (by `file_id`, URL, or local file) and file download helpers.
 - Bot command menu helpers with global, chat, group and member scopes.
 - Chat and member helpers (`get_chat`, `get_chat_administrators`,
   `get_chat_member_count`, `get_chat_member`, and

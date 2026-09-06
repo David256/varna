@@ -310,6 +310,22 @@ class VarnaBot:
             await self.client.send_voice(self._chat_id(chat), voice, **kwargs)
         )
 
+    async def send_sticker(
+        self,
+        chat: Chat,
+        sticker: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Send a sticker and return it as a :class:`VarnaMessage`.
+
+        See: https://core.telegram.org/bots/api#sendsticker
+        """
+        return self._message(
+            await self.client.send_sticker(
+                self._chat_id(chat), sticker, **kwargs
+            )
+        )
+
     # ------------------------------------------------------------------ #
     # Files                                                               #
     # ------------------------------------------------------------------ #

@@ -20,6 +20,7 @@ from .document import VarnaDocument
 from .keyboard import InlineKeyboardMarkup
 from .message_entity import VarnaMessageEntities
 from .photo import VarnaPhotoSize
+from .sticker import VarnaSticker
 from .user import VarnaUser
 from .video import VarnaVideo
 from .voice import VarnaVoice
@@ -111,6 +112,9 @@ class VarnaMessage(VarnaObject):
         # Animation messages carry a single VarnaAnimation.
         self.animation: Optional[VarnaAnimation] = self._build_animation()
 
+        # Sticker messages carry a single VarnaSticker.
+        self.sticker: Optional[VarnaSticker] = self._build_sticker()
+
         # Helper bound to this chat that can broadcast chat actions.
         self.action: VarnaChatAction = VarnaChatAction(
             self.chat.id,
@@ -159,6 +163,13 @@ class VarnaMessage(VarnaObject):
             return None
         return VarnaAnimation(payload, bot=self.bot)
 
+    def _build_sticker(self) -> Optional[VarnaSticker]:
+        """Build a VarnaSticker from the raw ``sticker`` field."""
+        payload = self._raw.get('sticker')
+        if not payload:
+            return None
+        return VarnaSticker(payload, bot=self.bot)
+
     @property
     def is_photo(self) -> bool:
         """True if this message contains a photo."""
@@ -188,6 +199,11 @@ class VarnaMessage(VarnaObject):
     def is_animation(self) -> bool:
         """True if this message contains an animation."""
         return self.animation is not None
+
+    @property
+    def is_sticker(self) -> bool:
+        """True if this message contains a sticker."""
+        return self.sticker is not None
 
     @property
     def is_ephemeral(self) -> bool:
@@ -541,6 +557,53 @@ class VarnaMessage(VarnaObject):
             )
 
         return await self.animation.download()
+
+    async def send_sticker(
+        self,
+        sticker: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Send a sticker to this message's chat.
+
+        Args:
+            sticker: A ``file_id``, an HTTP URL, or an :class:`InputFile`.
+            **kwargs: Extra parameters forwarded to
+                :meth:`VarnaBot.send_sticker`.
+
+        Returns:
+            The sent message as a :class:`VarnaMessage`.
+
+        Raises:
+            RuntimeError: If this message has no bot attached.
+        """
+        if self.bot is None:
+            raise RuntimeError(
+                'cannot send a sticker: this VarnaMessage has no bot attached'
+            )
+
+        return await self.bot.send_sticker(self.chat, sticker, **kwargs)
+
+    async def reply_sticker(
+        self,
+        sticker: Union[str, InputFile],
+        **kwargs: Any,
+    ) -> VarnaMessage:
+        """Reply with a sticker to this message in its chat."""
+        kwargs.setdefault('reply_parameters', {'message_id': self.message_id})
+        return await self.send_sticker(sticker, **kwargs)
+
+    async def download_sticker(self) -> bytes:
+        """Download this message's sticker as ``bytes``.
+
+        Raises:
+            TypeError: If this message does not contain a sticker.
+        """
+        if self.sticker is None:
+            raise TypeError(
+                'cannot download sticker: this message has no sticker'
+            )
+
+        return await self.sticker.download()
 
     async def delete(self) -> bool:
         """Delete this message.

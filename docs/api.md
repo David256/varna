@@ -34,7 +34,7 @@ class MyListener:
 High-level methods (each mirrors a Bot API endpoint and returns model objects):
 
 - `send_message`, `send_photo`, `send_document`, `send_audio`, `send_video`,
-  `send_animation`, `send_voice` → `VarnaMessage`
+  `send_animation`, `send_voice`, `send_sticker` → `VarnaMessage`
 - `edit_message_text`, `edit_message_caption`, `edit_message_reply_markup` →
   `VarnaMessage`
 - `delete_message` → `bool`
@@ -77,6 +77,7 @@ Available convenience methods include:
 - `send_video`
 - `send_animation`
 - `send_voice`
+- `send_sticker`
 - `send_chat_action`
 - `answer_callback_query`
 - `answer_inline_query`
@@ -192,6 +193,19 @@ await client.send_voice(
     chat_id=123,
     voice=InputFile('/tmp/note.ogg'),
     duration=12,
+)
+```
+
+`send_sticker` sends static `.WEBP`, animated `.TGS`, or video `.WEBM`
+stickers. It accepts `emoji` (for newly uploaded stickers) plus the common
+notification options:
+
+```python
+await client.send_sticker(chat_id=123, sticker='CAACAgIAAxkBAA...')
+await client.send_sticker(
+    chat_id=123,
+    sticker=InputFile('/tmp/sticker.webp'),
+    emoji='👍',
 )
 ```
 
@@ -334,6 +348,7 @@ fields as attributes.
 - `VarnaAnimation`
 - `VarnaVideo`
 - `VarnaVoice`
+- `VarnaSticker`
 - `VarnaBotCommand`
 - `VarnaBotCommandScope`
 
@@ -445,6 +460,24 @@ if message.is_voice:
 and `file_size`, plus `get_file()` and `download()`. `VarnaMessage` also
 provides `send_voice()`, `reply_voice()` and `download_voice()` when a
 bot is attached.
+
+### Stickers
+
+Sticker messages expose `message.sticker` as a `VarnaSticker` and
+`message.is_sticker` as a boolean.
+
+```python
+if message.is_sticker:
+    print(message.sticker.emoji, message.sticker.type)
+    contents = await message.download_sticker()
+```
+
+`VarnaSticker` exposes `file_id`, `file_unique_id`, `type`, `width`,
+`height`, `is_animated`, `is_video`, `thumbnail`, `emoji`, `set_name`,
+`premium_animation`, `mask_position`, `custom_emoji_id`,
+`needs_repainting` and `file_size`, plus `get_file()` and `download()`.
+`VarnaMessage` also provides `send_sticker()`, `reply_sticker()` and
+`download_sticker()` when a bot is attached.
 
 ### Message entities
 

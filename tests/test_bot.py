@@ -215,7 +215,20 @@ class TestEventTypes:
                 ),
                 [EventType.VOICE],
             ),
-            (make_message(sticker={'file_id': 'x'}), [EventType.STICKER]),
+            (
+                make_message(
+                    sticker={
+                        'file_id': 'x',
+                        'file_unique_id': 'u',
+                        'type': 'regular',
+                        'width': 512,
+                        'height': 512,
+                        'is_animated': False,
+                        'is_video': False,
+                    }
+                ),
+                [EventType.STICKER],
+            ),
             (make_message(dice={'emoji': '🎲'}), [EventType.DICE]),
             (
                 make_message(new_chat_members=[{'id': 1}]),

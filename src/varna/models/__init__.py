@@ -53,6 +53,7 @@ from .keyboard import (
 from .message import VarnaMessage
 from .message_entity import VarnaMessageEntities, VarnaMessageEntity
 from .photo import VarnaPhotoSize
+from .sticker import VarnaSticker
 from .update import VarnaUpdate
 from .user import VarnaUser
 from .video import VarnaVideo
@@ -76,6 +77,7 @@ __all__ = [
     'VarnaDocument',
     'VarnaFile',
     'VarnaPhotoSize',
+    'VarnaSticker',
     'VarnaUpdate',
     'VarnaVideo',
     'VarnaVoice',
