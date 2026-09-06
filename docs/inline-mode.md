@@ -28,6 +28,37 @@ class SearchListener:
 - `location`
 - `answer(results, *, cache_time=None, is_personal=None, next_offset=None, button=None)`
 
+## Chosen inline results
+
+When a user taps an inline result and it is sent to their chat partner,
+Telegram delivers a `chosen_inline_result` update. Listen for it with
+`EventType.CHOSEN_INLINE_RESULT`:
+
+```python
+from varna import EventHandler, EventType
+
+
+class ChosenListener:
+    def __init__(self, bot):
+        self.bot = bot
+
+    @EventHandler(EventType.CHOSEN_INLINE_RESULT)
+    async def on_chosen_inline_result(self, chosen_inline_result):
+        print(chosen_inline_result.result_id)
+        print(chosen_inline_result.query)
+```
+
+`VarnaChosenInlineResult` exposes:
+
+- `result_id`
+- `from_user` (a `VarnaUser`)
+- `query`
+- `location`
+- `inline_message_id`
+
+Unlike `VarnaInlineQuery`, there is no method to answer it: it is a
+notification only.
+
 ## Inline query results
 
 Varna provides a class for every Telegram inline query result type:

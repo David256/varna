@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Any, Callable, Coroutine, Type, Union
 from varna.models import (
     VarnaCallbackQuery,
     VarnaChatJoinRequest,
+    VarnaChosenInlineResult,
     VarnaInlineQuery,
     VarnaMessage,
 )
@@ -18,6 +19,7 @@ EventHandlerMethodType = Callable[
             VarnaMessage,
             VarnaCallbackQuery,
             VarnaInlineQuery,
+            VarnaChosenInlineResult,
             VarnaChatJoinRequest,
         ]
     ],

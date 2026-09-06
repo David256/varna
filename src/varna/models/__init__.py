@@ -16,6 +16,7 @@ from .chat import VarnaChat
 from .chat_action import VarnaChatAction
 from .chat_join_request import VarnaChatJoinRequest
 from .chat_member import VarnaChatMember
+from .chosen_inline_result import VarnaChosenInlineResult
 from .document import VarnaDocument
 from .file import VarnaFile
 from .inline_query import (
@@ -69,6 +70,7 @@ __all__ = [
     'VarnaChat',
     'VarnaChatAction',
     'VarnaChatMember',
+    'VarnaChosenInlineResult',
     'VarnaMessage',
     'VarnaMessageEntity',
     'VarnaMessageEntities',

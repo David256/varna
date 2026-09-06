@@ -31,6 +31,7 @@ from varna.models import (
     VarnaChat,
     VarnaChatJoinRequest,
     VarnaChatMember,
+    VarnaChosenInlineResult,
     VarnaFile,
     VarnaInlineQuery,
     VarnaMessage,
@@ -168,6 +169,16 @@ class VarnaBot:
         ).values():
             await handler(inline_query)
 
+    async def process_chosen_inline_result(
+        self,
+        chosen_inline_result: VarnaChosenInlineResult,
+    ) -> None:
+        """Dispatch a chosen inline result to every matching listener."""
+        for handler in self.event_listener.listeners.get(
+            EventType.CHOSEN_INLINE_RESULT, {}
+        ).values():
+            await handler(chosen_inline_result)
+
     async def process_chat_join_request(
         self,
         chat_join_request: VarnaChatJoinRequest,
@@ -187,6 +198,8 @@ class VarnaBot:
             await self.process_callback_query(update.callback_query)
         if update.inline_query is not None:
             await self.process_inline_query(update.inline_query)
+        if update.chosen_inline_result is not None:
+            await self.process_chosen_inline_result(update.chosen_inline_result)
         if update.chat_join_request is not None:
             await self.process_chat_join_request(update.chat_join_request)
 

@@ -10,6 +10,7 @@ from varna._protocols import BotLike
 from .base import VarnaObject
 from .callback_query import VarnaCallbackQuery
 from .chat_join_request import VarnaChatJoinRequest
+from .chosen_inline_result import VarnaChosenInlineResult
 from .inline_query import VarnaInlineQuery
 from .message import VarnaMessage
 
@@ -40,6 +41,9 @@ class VarnaUpdate(VarnaObject):
         )
         self.callback_query: Optional[VarnaCallbackQuery] = self._build_callback_query()
         self.inline_query: Optional[VarnaInlineQuery] = self._build_inline_query()
+        self.chosen_inline_result: Optional[VarnaChosenInlineResult] = (
+            self._build_chosen_inline_result()
+        )
         self.chat_join_request: Optional[VarnaChatJoinRequest] = (
             self._build_chat_join_request()
         )
@@ -61,6 +65,12 @@ class VarnaUpdate(VarnaObject):
         if payload is None:
             return None
         return VarnaInlineQuery(payload, bot=self.bot)
+
+    def _build_chosen_inline_result(self) -> Optional[VarnaChosenInlineResult]:
+        payload = self._raw.get('chosen_inline_result')
+        if payload is None:
+            return None
+        return VarnaChosenInlineResult(payload, bot=self.bot)
 
     def _build_chat_join_request(self) -> Optional[VarnaChatJoinRequest]:
         payload = self._raw.get('chat_join_request')

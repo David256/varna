@@ -339,6 +339,7 @@ fields as attributes.
 - `VarnaUser`
 - `VarnaCallbackQuery`
 - `VarnaInlineQuery`
+- `VarnaChosenInlineResult`
 - `VarnaChatJoinRequest`
 - `VarnaChatAction`
 - `VarnaPhotoSize`
