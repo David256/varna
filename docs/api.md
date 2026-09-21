@@ -357,6 +357,20 @@ Models such as `VarnaMessage`, `VarnaCallbackQuery` and `VarnaInlineQuery`
 also expose outbound helpers (`.reply`, `.answer`, etc.) when a client is
 attached.
 
+### Replies
+
+When a message is a reply to another message, the original message is
+exposed as a fully-formed `VarnaMessage` through `message.replied_message`:
+
+```python
+if message.replied_message is not None:
+    print(message.replied_message.text)
+    print(message.replied_message.from_user)
+```
+
+The attribute is `None` for messages that are not replies. The replied-to
+message also receives the attached bot, so its helpers remain usable.
+
 ### Photos
 
 A photo message exposes its available sizes as `VarnaPhotoSize` objects

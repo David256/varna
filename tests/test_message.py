@@ -97,6 +97,57 @@ class TestVarnaMessageParsing:
         assert message.entities == []
         assert message.text is None
 
+    def test_parses_replied_message(self):
+        message = VarnaMessage(
+            {
+                'message_id': 2,
+                'date': 1600000001,
+                'chat': {'id': 111111, 'type': 'private'},
+                'text': 'reply',
+                'reply_to_message': {
+                    'message_id': 1,
+                    'date': 1600000000,
+                    'chat': {'id': 111111, 'type': 'private'},
+                    'text': 'original',
+                },
+            }
+        )
+
+        replied = message.replied_message
+        assert isinstance(replied, VarnaMessage)
+        assert replied.message_id == 1
+        assert replied.text == 'original'
+        assert replied.chat.id == 111111
+
+    def test_replied_message_defaults_to_none(self):
+        message = VarnaMessage(
+            {
+                'message_id': 1,
+                'date': 1600000000,
+                'chat': {'id': 1, 'type': 'private'},
+            }
+        )
+        assert message.replied_message is None
+
+    def test_replied_message_receives_bot(self):
+        bot = object()
+        message = VarnaMessage(
+            {
+                'message_id': 2,
+                'date': 1600000001,
+                'chat': {'id': 1, 'type': 'private'},
+                'reply_to_message': {
+                    'message_id': 1,
+                    'date': 1600000000,
+                    'chat': {'id': 1, 'type': 'private'},
+                },
+            },
+            bot=bot,
+        )
+
+        assert message.replied_message is not None
+        assert message.replied_message.bot is bot
+
     def test_message_id_is_required(self):
         with pytest.raises(KeyError):
             VarnaMessage(

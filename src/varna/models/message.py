@@ -115,6 +115,12 @@ class VarnaMessage(VarnaObject):
         # Sticker messages carry a single VarnaSticker.
         self.sticker: Optional[VarnaSticker] = self._build_sticker()
 
+        # A message can be a reply to another message. The replied-to
+        # message is exposed as a fully-formed VarnaMessage.
+        self.replied_message: Optional[VarnaMessage] = (
+            self._build_replied_message()
+        )
+
         # Helper bound to this chat that can broadcast chat actions.
         self.action: VarnaChatAction = VarnaChatAction(
             self.chat.id,
@@ -169,6 +175,13 @@ class VarnaMessage(VarnaObject):
         if not payload:
             return None
         return VarnaSticker(payload, bot=self.bot)
+
+    def _build_replied_message(self) -> Optional[VarnaMessage]:
+        """Build a VarnaMessage from the raw ``reply_to_message`` field."""
+        payload = self._raw.get('reply_to_message')
+        if payload is None:
+            return None
+        return VarnaMessage(payload, bot=self.bot)
 
     @property
     def is_photo(self) -> bool:
