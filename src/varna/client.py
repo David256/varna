@@ -270,15 +270,21 @@ class VarnaClient:
         *,
         content_type: str = 'application/json',
     ) -> tuple[int, str]:
-        """Perform a blocking HTTPS POST request.
+        """Perform a blocking HTTP/HTTPS POST request.
 
         Returns:
             A ``(status_code, response_text)`` tuple.
         """
         parsed = urlparse(url)
-        connection = http.client.HTTPSConnection(
+        connection_cls = (
+            http.client.HTTPSConnection
+            if parsed.scheme == 'https'
+            else http.client.HTTPConnection
+        )
+        default_port = 443 if parsed.scheme == 'https' else 80
+        connection = connection_cls(
             parsed.hostname or '',
-            parsed.port or 443,
+            parsed.port or default_port,
             timeout=timeout,
         )
         try:
@@ -297,15 +303,21 @@ class VarnaClient:
             connection.close()
 
     def _get(self, url: str, timeout: float) -> tuple[int, bytes]:
-        """Perform a blocking HTTPS GET request.
+        """Perform a blocking HTTP/HTTPS GET request.
 
         Returns:
             A ``(status_code, response_body)`` tuple.
         """
         parsed = urlparse(url)
-        connection = http.client.HTTPSConnection(
+        connection_cls = (
+            http.client.HTTPSConnection
+            if parsed.scheme == 'https'
+            else http.client.HTTPConnection
+        )
+        default_port = 443 if parsed.scheme == 'https' else 80
+        connection = connection_cls(
             parsed.hostname or '',
-            parsed.port or 443,
+            parsed.port or default_port,
             timeout=timeout,
         )
         try:
