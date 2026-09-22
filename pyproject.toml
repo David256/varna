@@ -1,6 +1,6 @@
 [project]
 name = "varna"
-version = "0.1.0"
+version = "0.2.0"
 description = "Python implementation for the Telegram Bot API (asynchronous)"
 authors = [{ name = "David256", email = "wasterdavid@gmail.com" }]
 license = "MIT"
