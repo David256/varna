@@ -778,5 +778,5 @@ class VarnaBot:
                 offset = raw_update['update_id'] + 1
                 try:
                     await self.process_update(raw_update)
-                except Exception:
-                    logger.exception('error while processing update')
+                except Exception as err:
+                    logger.exception('error while processing update: %s', err)
