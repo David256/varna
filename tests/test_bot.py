@@ -9,7 +9,12 @@ from varna.bot import VarnaBot
 from varna.client import VarnaClient
 from varna.event import EventHandler, EventType
 from varna.filters import FilterForCommand
-from varna.models import VarnaChat, VarnaChatMember, VarnaMessage
+from varna.models import (
+    VarnaChat,
+    VarnaChatInviteLink,
+    VarnaChatMember,
+    VarnaMessage,
+)
 
 
 def make_message(text=None, **extra):
@@ -414,6 +419,100 @@ class TestChatMemberHelpers:
             assert isinstance(result, VarnaChat)
             assert result.title == 'Devs'
             bot.client.get_chat.assert_awaited_once_with(-100)
+
+        asyncio.run(run())
+
+    def test_create_chat_invite_link_delegates_and_wraps(self):
+        async def run():
+            bot = self._bot()
+            bot.client.create_chat_invite_link = AsyncMock(
+                return_value={
+                    'invite_link': 'https://t.me/+abc',
+                    'creator': {'id': 1, 'first_name': 'A'},
+                    'creates_join_request': True,
+                    'is_primary': False,
+                    'is_revoked': False,
+                    'name': 'Temporary',
+                }
+            )
+
+            result = await bot.create_chat_invite_link(
+                -100,
+                name='Temporary',
+                member_limit=100,
+            )
+
+            assert isinstance(result, VarnaChatInviteLink)
+            assert result.invite_link == 'https://t.me/+abc'
+            assert result.name == 'Temporary'
+            bot.client.create_chat_invite_link.assert_awaited_once_with(
+                -100,
+                name='Temporary',
+                expire_date=None,
+                member_limit=100,
+                creates_join_request=None,
+            )
+
+        asyncio.run(run())
+
+    def test_edit_chat_invite_link_delegates_and_wraps(self):
+        async def run():
+            bot = self._bot()
+            bot.client.edit_chat_invite_link = AsyncMock(
+                return_value={
+                    'invite_link': 'https://t.me/+abc',
+                    'creator': {'id': 1, 'first_name': 'A'},
+                    'creates_join_request': False,
+                    'is_primary': False,
+                    'is_revoked': False,
+                    'name': 'VIP',
+                }
+            )
+
+            result = await bot.edit_chat_invite_link(
+                -100,
+                'https://t.me/+abc',
+                name='VIP',
+                member_limit=50,
+            )
+
+            assert isinstance(result, VarnaChatInviteLink)
+            assert result.name == 'VIP'
+            bot.client.edit_chat_invite_link.assert_awaited_once_with(
+                -100,
+                'https://t.me/+abc',
+                name='VIP',
+                expire_date=None,
+                member_limit=50,
+                creates_join_request=None,
+            )
+
+        asyncio.run(run())
+
+    def test_revoke_chat_invite_link_delegates_and_wraps(self):
+        async def run():
+            bot = self._bot()
+            bot.client.revoke_chat_invite_link = AsyncMock(
+                return_value={
+                    'invite_link': 'https://t.me/+abc',
+                    'creator': {'id': 1, 'first_name': 'A'},
+                    'creates_join_request': False,
+                    'is_primary': False,
+                    'is_revoked': True,
+                }
+            )
+
+            result = await bot.revoke_chat_invite_link(
+                -100,
+                'https://t.me/+abc',
+            )
+
+            assert isinstance(result, VarnaChatInviteLink)
+            assert result.is_revoked is True
+            bot.client.revoke_chat_invite_link.assert_awaited_once_with(
+                -100,
+                'https://t.me/+abc',
+            )
 
         asyncio.run(run())
 

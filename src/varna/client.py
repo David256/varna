@@ -1059,6 +1059,98 @@ class VarnaClient:
         response = await self.api_request('getChat', chat_id=chat_id)
         return response['result']
 
+    async def create_chat_invite_link(
+        self,
+        chat_id: ChatIdOrUsername,
+        *,
+        name: Optional[str] = None,
+        expire_date: Optional[int] = None,
+        member_limit: Optional[int] = None,
+        creates_join_request: Optional[bool] = None,
+    ) -> dict[str, Any]:
+        """Create an additional invite link for a chat.
+
+        Args:
+            chat_id: Unique identifier for the target chat or username of
+                the target channel in the format ``@channelusername``.
+            name: Optional name for the invite link, 0-32 characters.
+            expire_date: Optional Unix timestamp for when the link expires.
+            member_limit: Optional maximum number of users that can be
+                members of the chat simultaneously after joining via this
+                link, 1-99999.
+            creates_join_request: Pass ``True`` if users joining via this
+                link need to be approved by chat administrators.
+
+        See: https://core.telegram.org/bots/api#createchatinvitelink
+        """
+        response = await self.api_request(
+            'createChatInviteLink',
+            chat_id=chat_id,
+            name=name,
+            expire_date=expire_date,
+            member_limit=member_limit,
+            creates_join_request=creates_join_request,
+        )
+        return response['result']
+
+    async def edit_chat_invite_link(
+        self,
+        chat_id: ChatIdOrUsername,
+        invite_link: str,
+        *,
+        name: Optional[str] = None,
+        expire_date: Optional[int] = None,
+        member_limit: Optional[int] = None,
+        creates_join_request: Optional[bool] = None,
+    ) -> dict[str, Any]:
+        """Edit a non-primary invite link created by the bot.
+
+        Args:
+            chat_id: Unique identifier for the target chat or username of
+                the target channel in the format ``@channelusername``.
+            invite_link: The invite link to edit.
+            name: Optional new name for the invite link, 0-32 characters.
+            expire_date: Optional Unix timestamp for when the link expires.
+            member_limit: Optional maximum number of users that can be
+                members of the chat simultaneously after joining via this
+                link, 1-99999.
+            creates_join_request: Pass ``True`` if users joining via this
+                link need to be approved by chat administrators.
+
+        See: https://core.telegram.org/bots/api#editchatinvitelink
+        """
+        response = await self.api_request(
+            'editChatInviteLink',
+            chat_id=chat_id,
+            invite_link=invite_link,
+            name=name,
+            expire_date=expire_date,
+            member_limit=member_limit,
+            creates_join_request=creates_join_request,
+        )
+        return response['result']
+
+    async def revoke_chat_invite_link(
+        self,
+        chat_id: ChatIdOrUsername,
+        invite_link: str,
+    ) -> dict[str, Any]:
+        """Revoke an invite link created by the bot.
+
+        Args:
+            chat_id: Unique identifier for the target chat or username of
+                the target channel in the format ``@channelusername``.
+            invite_link: The invite link to revoke.
+
+        See: https://core.telegram.org/bots/api#revokechatinvitelink
+        """
+        response = await self.api_request(
+            'revokeChatInviteLink',
+            chat_id=chat_id,
+            invite_link=invite_link,
+        )
+        return response['result']
+
     async def get_chat_administrators(
         self,
         chat_id: ChatIdOrUsername,

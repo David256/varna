@@ -44,6 +44,8 @@ High-level methods (each mirrors a Bot API endpoint and returns model objects):
 - `get_me` → `VarnaUser`
 - `get_file` → `VarnaFile`; `download_file` → `bytes`
 - `get_chat` → `VarnaChat`
+- `create_chat_invite_link`, `edit_chat_invite_link`,
+  `revoke_chat_invite_link` → `VarnaChatInviteLink`
 - `get_chat_administrators` → `list[VarnaChatMember]`
 - `get_chat_member` → `VarnaChatMember`; `get_chat_member_count` → `int`
 - `get_user_personal_chat_messages` → `list[VarnaMessage]`
@@ -97,6 +99,9 @@ Available convenience methods include:
 - `get_file`
 - `download_file`
 - `get_chat`
+- `create_chat_invite_link`
+- `edit_chat_invite_link`
+- `revoke_chat_invite_link`
 - `get_chat_administrators`
 - `get_chat_member_count`
 - `get_chat_member`
@@ -268,6 +273,36 @@ for message in messages:
     print(message.text)
 ```
 
+Use `create_chat_invite_link` to create an additional invite link,
+`edit_chat_invite_link` to change one, and `revoke_chat_invite_link` to
+revoke one created by the bot. Each returns a `VarnaChatInviteLink`:
+
+```python
+link = await bot.create_chat_invite_link(
+    -100123,
+    name='Temporary',
+    member_limit=100,
+    creates_join_request=True,
+)
+print(link.invite_link, link.name, link.creator.full_name)
+
+edited = await bot.edit_chat_invite_link(
+    -100123,
+    link.invite_link,
+    name='VIP',
+    member_limit=50,
+)
+print(edited.name, edited.member_limit)
+
+revoked = await bot.revoke_chat_invite_link(-100123, link.invite_link)
+print(revoked.is_revoked)  # True
+```
+
+`VarnaChatInviteLink` exposes `invite_link`, `creator`, `name`,
+`expire_date`, `member_limit`, `creates_join_request`, `is_primary`,
+`is_revoked`, `pending_join_request_count`, `subscription_period`,
+`subscription_price` and `description`.
+
 `VarnaChatMember` models the `ChatMember` union. It exposes the shared
 `status` and `user` fields plus every field of the individual member types
 (`creator`, `administrator`, `member`, `restricted`, `left`, `kicked`).
@@ -335,6 +370,7 @@ fields as attributes.
 - `VarnaMessageEntity`
 - `VarnaMessageEntities`
 - `VarnaChat`
+- `VarnaChatInviteLink`
 - `VarnaChatMember`
 - `VarnaUser`
 - `VarnaCallbackQuery`

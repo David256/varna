@@ -29,6 +29,7 @@ from varna.models import (
     VarnaBotCommandScope,
     VarnaCallbackQuery,
     VarnaChat,
+    VarnaChatInviteLink,
     VarnaChatJoinRequest,
     VarnaChatMember,
     VarnaChosenInlineResult,
@@ -94,6 +95,13 @@ class VarnaBot:
     def _chat_member(self, data: dict[str, Any]) -> VarnaChatMember:
         """Wrap a raw chat member payload into a :class:`VarnaChatMember`."""
         return VarnaChatMember(data, bot=self)
+
+    def _chat_invite_link(
+        self,
+        data: dict[str, Any],
+    ) -> VarnaChatInviteLink:
+        """Wrap a raw invite link payload into a :class:`VarnaChatInviteLink`."""
+        return VarnaChatInviteLink(data, bot=self)
 
     # ------------------------------------------------------------------ #
     # Listener registration                                               #
@@ -533,6 +541,67 @@ class VarnaBot:
         See: https://core.telegram.org/bots/api#getchat
         """
         return VarnaChat(await self.client.get_chat(self._chat_id(chat)))
+
+    async def create_chat_invite_link(
+        self,
+        chat: Chat,
+        *,
+        name: Optional[str] = None,
+        expire_date: Optional[int] = None,
+        member_limit: Optional[int] = None,
+        creates_join_request: Optional[bool] = None,
+    ) -> VarnaChatInviteLink:
+        """Create an additional invite link for a chat.
+
+        See: https://core.telegram.org/bots/api#createchatinvitelink
+        """
+        result = await self.client.create_chat_invite_link(
+            self._chat_id(chat),
+            name=name,
+            expire_date=expire_date,
+            member_limit=member_limit,
+            creates_join_request=creates_join_request,
+        )
+        return self._chat_invite_link(result)
+
+    async def edit_chat_invite_link(
+        self,
+        chat: Chat,
+        invite_link: str,
+        *,
+        name: Optional[str] = None,
+        expire_date: Optional[int] = None,
+        member_limit: Optional[int] = None,
+        creates_join_request: Optional[bool] = None,
+    ) -> VarnaChatInviteLink:
+        """Edit a non-primary invite link created by the bot.
+
+        See: https://core.telegram.org/bots/api#editchatinvitelink
+        """
+        result = await self.client.edit_chat_invite_link(
+            self._chat_id(chat),
+            invite_link,
+            name=name,
+            expire_date=expire_date,
+            member_limit=member_limit,
+            creates_join_request=creates_join_request,
+        )
+        return self._chat_invite_link(result)
+
+    async def revoke_chat_invite_link(
+        self,
+        chat: Chat,
+        invite_link: str,
+    ) -> VarnaChatInviteLink:
+        """Revoke an invite link created by the bot.
+
+        See: https://core.telegram.org/bots/api#revokechatinvitelink
+        """
+        result = await self.client.revoke_chat_invite_link(
+            self._chat_id(chat),
+            invite_link,
+        )
+        return self._chat_invite_link(result)
 
     async def get_chat_administrators(
         self,

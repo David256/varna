@@ -404,6 +404,111 @@ class TestGetChat:
         asyncio.run(run())
 
 
+class TestCreateChatInviteLink:
+    def test_returns_result_and_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={
+                    'ok': True,
+                    'result': {
+                        'invite_link': 'https://t.me/+abc',
+                        'creator': {'id': 1, 'first_name': 'A'},
+                        'creates_join_request': True,
+                        'is_primary': False,
+                        'is_revoked': False,
+                    },
+                }
+            )
+
+            result = await client.create_chat_invite_link(
+                -100,
+                name='Temporary',
+                expire_date=1_700_000_000,
+                member_limit=100,
+                creates_join_request=True,
+            )
+
+            assert result['invite_link'] == 'https://t.me/+abc'
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': -100,
+                'name': 'Temporary',
+                'expire_date': 1_700_000_000,
+                'member_limit': 100,
+                'creates_join_request': True,
+            }
+
+        asyncio.run(run())
+
+
+class TestEditChatInviteLink:
+    def test_returns_result_and_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={
+                    'ok': True,
+                    'result': {
+                        'invite_link': 'https://t.me/+abc',
+                        'creator': {'id': 1, 'first_name': 'A'},
+                        'creates_join_request': False,
+                        'is_primary': False,
+                        'is_revoked': False,
+                    },
+                }
+            )
+
+            result = await client.edit_chat_invite_link(
+                -100,
+                'https://t.me/+abc',
+                name='VIP',
+                member_limit=50,
+            )
+
+            assert result['invite_link'] == 'https://t.me/+abc'
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': -100,
+                'invite_link': 'https://t.me/+abc',
+                'name': 'VIP',
+                'expire_date': None,
+                'member_limit': 50,
+                'creates_join_request': None,
+            }
+
+        asyncio.run(run())
+
+
+class TestRevokeChatInviteLink:
+    def test_returns_result_and_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={
+                    'ok': True,
+                    'result': {
+                        'invite_link': 'https://t.me/+abc',
+                        'creator': {'id': 1, 'first_name': 'A'},
+                        'creates_join_request': False,
+                        'is_primary': False,
+                        'is_revoked': True,
+                    },
+                }
+            )
+
+            result = await client.revoke_chat_invite_link(
+                -100,
+                'https://t.me/+abc',
+            )
+
+            assert result['is_revoked'] is True
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': -100,
+                'invite_link': 'https://t.me/+abc',
+            }
+
+        asyncio.run(run())
+
+
 class TestGetChatAdministrators:
     def test_returns_result_and_forwards_params(self):
         async def run():

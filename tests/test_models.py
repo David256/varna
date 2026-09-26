@@ -7,6 +7,7 @@ import pytest
 from varna.models import (
     VarnaCallbackQuery,
     VarnaChat,
+    VarnaChatInviteLink,
     VarnaChatJoinRequest,
     VarnaChatMember,
     VarnaUpdate,
@@ -734,6 +735,77 @@ class TestVarnaChatJoinRequest:
                 await chat_join_request.decline()
 
         asyncio.run(run())
+
+
+class TestVarnaChatInviteLink:
+    def test_parses_full_chat_invite_link(self):
+        invite_link = VarnaChatInviteLink(
+            {
+                'invite_link': 'https://t.me/+abc',
+                'creator': {'id': 1, 'first_name': 'Admin'},
+                'creates_join_request': True,
+                'is_primary': True,
+                'is_revoked': False,
+                'name': 'VIP',
+                'expire_date': 1700000000,
+                'member_limit': 100,
+                'pending_join_request_count': 3,
+                'subscription_period': 30,
+                'subscription_price': 100,
+                'description': 'Members only',
+            }
+        )
+
+        assert invite_link.invite_link == 'https://t.me/+abc'
+        assert invite_link.creator.id == 1
+        assert invite_link.creates_join_request is True
+        assert invite_link.is_primary is True
+        assert invite_link.is_revoked is False
+        assert invite_link.name == 'VIP'
+        assert invite_link.expire_date == 1700000000
+        assert invite_link.member_limit == 100
+        assert invite_link.pending_join_request_count == 3
+        assert invite_link.subscription_period == 30
+        assert invite_link.subscription_price == 100
+        assert invite_link.description == 'Members only'
+
+    def test_parses_minimal_chat_invite_link(self):
+        invite_link = VarnaChatInviteLink(
+            {
+                'invite_link': 'https://t.me/+abc',
+                'creator': {'id': 1, 'first_name': 'Admin'},
+                'creates_join_request': False,
+                'is_primary': False,
+                'is_revoked': False,
+            }
+        )
+
+        assert invite_link.name is None
+        assert invite_link.expire_date is None
+        assert invite_link.member_limit is None
+        assert invite_link.pending_join_request_count is None
+
+    def test_invite_link_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaChatInviteLink(
+                {
+                    'creator': {'id': 1, 'first_name': 'Admin'},
+                    'creates_join_request': False,
+                    'is_primary': False,
+                    'is_revoked': False,
+                }
+            )
+
+    def test_creator_is_required(self):
+        with pytest.raises(KeyError):
+            VarnaChatInviteLink(
+                {
+                    'invite_link': 'https://t.me/+abc',
+                    'creates_join_request': False,
+                    'is_primary': False,
+                    'is_revoked': False,
+                }
+            )
 
 
 class TestVarnaChatMember:
