@@ -16,7 +16,7 @@ import uuid
 from typing import TYPE_CHECKING, Any, Optional, Required, TypedDict, Union
 from urllib.parse import urlparse
 
-from varna.input_file import InputFile
+from varna.input_file import InputFile, PhotoInput, to_input_file
 
 if TYPE_CHECKING:
     from varna.models import (
@@ -431,7 +431,7 @@ class VarnaClient:
     async def send_photo(
         self,
         chat_id: ChatIdOrUsername,
-        photo: Union[str, InputFile],
+        photo: PhotoInput,
         *,
         business_connection_id: Optional[str] = None,
         message_thread_id: Optional[int] = None,
@@ -454,11 +454,15 @@ class VarnaClient:
     ) -> dict[str, Any]:
         """Send a photo.
 
-        ``photo`` may be a ``file_id``, an HTTP URL, or an
-        :class:`InputFile` for uploading a local file.
+        ``photo`` may be a ``file_id``, an HTTP URL, an
+        :class:`InputFile`, raw ``bytes``/``bytearray``, or a Pillow
+        :class:`PIL.Image.Image` (converted to RGB and encoded as JPEG).
 
         See: https://core.telegram.org/bots/api#sendphoto
         """
+        if not isinstance(photo, (str, InputFile)):
+            photo = to_input_file(photo)
+
         response = await self.api_request(
             'sendPhoto',
             chat_id=chat_id,

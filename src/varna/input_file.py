@@ -8,9 +8,96 @@ Reference: https://core.telegram.org/bots/api#sending-files
 
 from __future__ import annotations
 
+import io
 import mimetypes
 import os
-from typing import Any, Optional
+from typing import BinaryIO, Optional, Union
+
+from PIL import Image
+
+
+def to_input_file(
+    value: Union[bytes, bytearray, InputFile, Image.Image],
+    *,
+    filename: Optional[str] = None,
+    content_type: Optional[str] = None,
+    quality: int = 95,
+    extension: Optional[str] = None,
+) -> InputFile:
+    """Convert in-memory image data into an :class:`InputFile`.
+
+    ``value`` may be raw ``bytes``/``bytearray`` or a Pillow
+    :class:`PIL.Image.Image`. Pillow images are converted to RGB and encoded
+    as JPEG. Existing :class:`InputFile` instances are returned unchanged.
+
+    Args:
+        value: The image bytes or Pillow image object.
+        filename: Optional file name sent to Telegram. Defaults to
+            ``photo.jpg``.
+        content_type: Optional MIME type. Defaults to a guess based on the
+            file name.
+        quality: JPEG quality used when encoding a Pillow image (1-100).
+        extension: Optional file extension (and save format) used for
+            Pillow images when ``filename`` is not given. Defaults to
+            ``jpg`` (JPEG).
+
+    Returns:
+        An :class:`InputFile` wrapping the image data.
+
+    Raises:
+        TypeError: If ``value`` is not bytes nor a Pillow image.
+    """
+    if isinstance(value, InputFile):
+        return value
+
+    if isinstance(value, (bytes, bytearray)):
+        return InputFile(
+            bytes(value),
+            filename=filename,
+            content_type=content_type,
+        )
+
+    if isinstance(value, Image.Image):
+        return _pillow_to_input_file(
+            value,
+            filename=filename,
+            content_type=content_type,
+            quality=quality,
+            extension=extension,
+        )
+
+    raise TypeError(
+        f'unsupported image source: {type(value).__name__!r}'
+    )
+
+
+def _pillow_to_input_file(
+    image: Image.Image,
+    *,
+    filename: Optional[str] = None,
+    content_type: Optional[str] = None,
+    quality: int = 95,
+    extension: Optional[str] = None,
+) -> InputFile:
+    """Serialize a Pillow image into an :class:`InputFile`.
+
+    The image is converted to RGB and saved in the format derived from
+    ``extension`` (JPEG by default).
+    """
+    ext = (extension or 'jpg').lstrip('.').lower()
+    image_format = Image.registered_extensions().get(f'.{ext}', ext.upper())
+
+    if filename is None:
+        filename = f'photo.{ext}'
+
+    buffer = io.BytesIO()
+    image.convert('RGB').save(buffer, image_format, quality=quality)
+
+    return InputFile(
+        buffer.getvalue(),
+        filename=filename,
+        content_type=content_type,
+    )
 
 
 class InputFile:
@@ -36,7 +123,7 @@ class InputFile:
 
     def __init__(
         self,
-        source: Any,
+        source: Union[str, os.PathLike, bytes, bytearray, BinaryIO],
         *,
         filename: Optional[str] = None,
         content_type: Optional[str] = None,
@@ -87,3 +174,8 @@ class InputFile:
 
     def __repr__(self) -> str:
         return f'{type(self).__name__}(filename={self.filename!r})'
+
+
+# A photo accepted by ``send_photo``: a ``file_id``/URL string, an
+# :class:`InputFile`, raw bytes, or a Pillow image.
+PhotoInput = Union[str, InputFile, bytes, bytearray, Image.Image]

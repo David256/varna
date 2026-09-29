@@ -19,7 +19,7 @@ from varna.client import (
     VarnaClient,
 )
 from varna.event import EventListener, EventType
-from varna.input_file import InputFile
+from varna.input_file import InputFile, PhotoInput
 from varna.log import logger
 from varna.models import (
     InlineKeyboardMarkup,
@@ -246,10 +246,13 @@ class VarnaBot:
     async def send_photo(
         self,
         chat: Chat,
-        photo: Union[str, InputFile],
+        photo: PhotoInput,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send a photo and return it as a :class:`VarnaMessage`.
+
+        ``photo`` may be a ``file_id``, an HTTP URL, an :class:`InputFile`,
+        raw ``bytes``/``bytearray``, or a Pillow image.
 
         See: https://core.telegram.org/bots/api#sendphoto
         """

@@ -9,7 +9,7 @@ from typing import Any, Optional, Union
 
 from varna._protocols import BotLike
 from varna.command import VarnaCommand
-from varna.input_file import InputFile
+from varna.input_file import InputFile, PhotoInput
 
 from .animation import VarnaAnimation
 from .audio import VarnaAudio
@@ -298,13 +298,14 @@ class VarnaMessage(VarnaObject):
 
     async def send_photo(
         self,
-        photo: Union[str, InputFile],
+        photo: PhotoInput,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send a photo to this message's chat.
 
         Args:
-            photo: A ``file_id``, an HTTP URL, or an :class:`InputFile`.
+            photo: A ``file_id``, an HTTP URL, an :class:`InputFile`,
+                raw ``bytes``/``bytearray``, or a Pillow image.
             **kwargs: Extra parameters forwarded to
                 :meth:`VarnaBot.send_photo`.
 
@@ -323,7 +324,7 @@ class VarnaMessage(VarnaObject):
 
     async def reply_photo(
         self,
-        photo: Union[str, InputFile],
+        photo: PhotoInput,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Reply with a photo to this message in its chat."""

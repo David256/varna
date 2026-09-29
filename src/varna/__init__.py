@@ -5,7 +5,7 @@ from varna.command import VarnaCommand
 from varna.docs import docs_path, list_docs, read_doc
 from varna.event import EventHandler, EventListener, EventType
 from varna.filters import FilterForCommand
-from varna.input_file import InputFile
+from varna.input_file import InputFile, to_input_file
 from varna.models import (
     InlineKeyboardBuilder,
     InlineKeyboardButton,
@@ -124,6 +124,7 @@ __all__ = [
     'EventListener',
     'FilterForCommand',
     'InputFile',
+    'to_input_file',
     'docs_path',
     'list_docs',
     'read_doc',

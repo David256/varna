@@ -112,8 +112,9 @@ Available convenience methods include:
 
 ### Sending and downloading files
 
-Use `send_photo` to send a photo by `file_id`, URL, or by uploading a local
-file. Uploads are encoded automatically as `multipart/form-data`.
+Use `send_photo` to send a photo by `file_id`, URL, or by uploading an image.
+Uploads are encoded automatically as `multipart/form-data`. In addition to an
+`InputFile`, `send_photo` accepts raw `bytes`/`bytearray` and Pillow images:
 
 ```python
 from varna import InputFile
@@ -121,6 +122,24 @@ from varna import InputFile
 await client.send_photo(chat_id=123, photo='AgAC...')
 await client.send_photo(chat_id=123, photo='https://example.com/photo.jpg')
 await client.send_photo(chat_id=123, photo=InputFile('/tmp/photo.jpg'))
+await client.send_photo(chat_id=123, photo=open('/tmp/photo.jpg', 'rb').read())
+
+from PIL import Image
+image = Image.open('/tmp/photo.jpg')
+await client.send_photo(chat_id=123, photo=image)
+```
+
+Pillow is a project dependency. Pillow images are converted to RGB and encoded
+as JPEG (quality 95 by default). To control the JPEG quality, use
+`to_input_file`:
+
+```python
+from varna import to_input_file
+
+await client.send_photo(
+    chat_id=123,
+    photo=to_input_file(image, quality=80),
+)
 ```
 
 `send_photo` accepts every optional parameter documented by the Bot API

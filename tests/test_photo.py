@@ -5,9 +5,10 @@ import json
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from PIL import Image
 
 from varna.client import VarnaClient
-from varna.input_file import InputFile
+from varna.input_file import InputFile, to_input_file
 from varna.models import VarnaFile, VarnaMessage, VarnaPhotoSize
 
 
@@ -81,6 +82,51 @@ class TestInputFile:
         input_file = InputFile(b'data', filename='data')
 
         assert input_file.content_type == 'application/octet-stream'
+
+    def test_to_input_file_wraps_bytes(self):
+        input_file = to_input_file(b'RAW')
+
+        assert isinstance(input_file, InputFile)
+        assert input_file.read() == b'RAW'
+
+    def test_to_input_file_serializes_pillow_image(self):
+        image = Image.new('RGB', (4, 4), color=(255, 0, 0))
+
+        input_file = to_input_file(image)
+
+        assert input_file.filename == 'photo.jpg'
+        assert input_file.content_type == 'image/jpeg'
+        assert input_file.read()[:2] == b'\xff\xd8'  # JPEG SOI marker
+
+    def test_to_input_file_converts_rgba_to_rgb(self):
+        image = Image.new('RGBA', (4, 4), color=(255, 0, 0, 128))
+
+        input_file = to_input_file(image)
+
+        assert input_file.filename == 'photo.jpg'
+        assert input_file.read()[:2] == b'\xff\xd8'
+
+    def test_to_input_file_pillow_custom_extension(self):
+        image = Image.new('RGB', (4, 4), color=(255, 0, 0))
+
+        input_file = to_input_file(image, extension='.jpeg')
+
+        assert input_file.filename == 'photo.jpeg'
+        assert input_file.content_type == 'image/jpeg'
+        assert input_file.read()[:2] == b'\xff\xd8'
+
+    def test_to_input_file_pillow_extension_controls_save_format(self):
+        image = Image.new('RGB', (4, 4), color=(255, 0, 0))
+
+        input_file = to_input_file(image, extension='png')
+
+        assert input_file.filename == 'photo.png'
+        assert input_file.content_type == 'image/png'
+        assert input_file.read()[:8] == b'\x89PNG\r\n\x1a\n'
+
+    def test_to_input_file_rejects_unsupported_sources(self):
+        with pytest.raises(TypeError, match='unsupported'):
+            to_input_file(42)
 
 
 class TestVarnaPhotoSize:
@@ -406,6 +452,38 @@ class TestClientSendPhoto:
                 'caption': 'hello',
                 'has_spoiler': True,
             }
+
+        asyncio.run(run())
+
+    def test_send_photo_accepts_raw_bytes(self):
+        async def run():
+            client = self._client()
+            client._post = MagicMock(
+                return_value=(200, '{"ok": true, "result": {"message_id": 9}}')
+            )
+
+            await client.send_photo(10, b'RAWDATA', caption='bytes')
+
+            body = client._post.call_args[0][1]
+            assert b'RAWDATA' in body
+            assert b'name="photo"' in body
+
+        asyncio.run(run())
+
+    def test_send_photo_accepts_pillow_image(self):
+        async def run():
+            client = self._client()
+            client._post = MagicMock(
+                return_value=(200, '{"ok": true, "result": {"message_id": 10}}')
+            )
+
+            image = Image.new('RGB', (4, 4), color='green')
+
+            await client.send_photo(10, image)
+
+            body = client._post.call_args[0][1]
+            assert b'\xff\xd8' in body  # JPEG data
+            assert b'filename="photo.jpg"' in body
 
         asyncio.run(run())
 
