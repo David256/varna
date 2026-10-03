@@ -5,7 +5,10 @@ See: https://core.telegram.org/bots/api#chatfullinfo
 
 from typing import Any, Optional
 
+from varna._protocols import BotLike
+
 from .chat import VarnaChat
+from .chat_photo import VarnaChatPhoto
 
 
 class VarnaChatFullInfo(VarnaChat):
@@ -15,7 +18,11 @@ class VarnaChatFullInfo(VarnaChat):
     the regular :class:`VarnaChat` with a large set of additional fields.
     """
 
-    def __init__(self, data: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        data: dict[str, Any],
+        bot: Optional[BotLike] = None,
+    ) -> None:
         super().__init__(data)
 
         # Fields specific to ChatFullInfo.
@@ -23,7 +30,11 @@ class VarnaChatFullInfo(VarnaChat):
         self.max_reaction_count: Optional[int] = data.get(
             'max_reaction_count'
         )
-        self.photo: Optional[dict[str, Any]] = data.get('photo')
+        self.photo: Optional[VarnaChatPhoto] = (
+            VarnaChatPhoto(data['photo'], bot=bot)
+            if 'photo' in data
+            else None
+        )
         self.active_usernames: Optional[list[str]] = data.get(
             'active_usernames'
         )
@@ -126,3 +137,6 @@ class VarnaChatFullInfo(VarnaChat):
         )
         self.guard_bot: Optional[dict[str, Any]] = data.get('guard_bot')
         self.community: Optional[dict[str, Any]] = data.get('community')
+
+        # Object used to download the chat photo.
+        self.bot: Optional[BotLike] = bot

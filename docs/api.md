@@ -392,6 +392,7 @@ fields as attributes.
 - `VarnaChatFullInfo`
 - `VarnaChatInviteLink`
 - `VarnaChatMember`
+- `VarnaChatPhoto`
 - `VarnaUser`
 - `VarnaCallbackQuery`
 - `VarnaInlineQuery`

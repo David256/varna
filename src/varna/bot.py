@@ -545,7 +545,8 @@ class VarnaBot:
         See: https://core.telegram.org/bots/api#getchat
         """
         return VarnaChatFullInfo(
-            await self.client.get_chat(self._chat_id(chat))
+            await self.client.get_chat(self._chat_id(chat)),
+            bot=self,
         )
 
     async def create_chat_invite_link(

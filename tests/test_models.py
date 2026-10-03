@@ -11,6 +11,8 @@ from varna.models import (
     VarnaChatInviteLink,
     VarnaChatJoinRequest,
     VarnaChatMember,
+    VarnaChatPhoto,
+    VarnaFile,
     VarnaUpdate,
     VarnaUser,
 )
@@ -224,6 +226,12 @@ class TestVarnaChatFullInfo:
                 'bio': 'We build things',
                 'has_visible_history': True,
                 'personal_chat': {'id': 9, 'type': 'private'},
+                'photo': {
+                    'small_file_id': 'small',
+                    'small_file_unique_id': 'small-u',
+                    'big_file_id': 'big',
+                    'big_file_unique_id': 'big-u',
+                },
             }
         )
 
@@ -236,6 +244,9 @@ class TestVarnaChatFullInfo:
         assert info.has_visible_history is True
         assert isinstance(info.personal_chat, VarnaChat)
         assert info.personal_chat.id == 9
+        assert isinstance(info.photo, VarnaChatPhoto)
+        assert info.photo.small_file_id == 'small'
+        assert info.photo.big_file_id == 'big'
 
     def test_absent_optional_fields_default_to_none(self):
         info = VarnaChatFullInfo({'id': -100, 'type': 'supergroup'})
@@ -243,8 +254,85 @@ class TestVarnaChatFullInfo:
         assert info.accent_color_id is None
         assert info.max_reaction_count is None
         assert info.personal_chat is None
+        assert info.photo is None
         assert info.has_visible_history is False
         assert info.join_by_request is False
+
+
+class TestVarnaChatPhoto:
+    CHAT_PHOTO_JSON = {
+        'small_file_id': 'small-id',
+        'small_file_unique_id': 'small-u',
+        'big_file_id': 'big-id',
+        'big_file_unique_id': 'big-u',
+    }
+
+    def test_parses_fields(self):
+        photo = VarnaChatPhoto(self.CHAT_PHOTO_JSON)
+
+        assert photo.small_file_id == 'small-id'
+        assert photo.small_file_unique_id == 'small-u'
+        assert photo.big_file_id == 'big-id'
+        assert photo.big_file_unique_id == 'big-u'
+
+    def test_file_ids_are_required(self):
+        for missing in ('small_file_id', 'small_file_unique_id',
+                        'big_file_id', 'big_file_unique_id'):
+            payload = dict(self.CHAT_PHOTO_JSON)
+            del payload[missing]
+            with pytest.raises(KeyError):
+                VarnaChatPhoto(payload)
+
+    def test_download_small_returns_bytes(self):
+        async def run():
+            class FakeBot:
+                async def get_file(self, file_id):
+                    return VarnaFile(
+                        {'file_id': file_id, 'file_unique_id': 'u',
+                         'file_path': 'photos/small.jpg'},
+                        bot=self,
+                    )
+
+                async def download_file(self, file_path):
+                    assert file_path == 'photos/small.jpg'
+                    return b'SMALL'
+
+            bot = FakeBot()
+            photo = VarnaChatPhoto(self.CHAT_PHOTO_JSON, bot=bot)
+
+            assert await photo.download_small() == b'SMALL'
+
+        asyncio.run(run())
+
+    def test_download_big_returns_bytes(self):
+        async def run():
+            class FakeBot:
+                async def get_file(self, file_id):
+                    return VarnaFile(
+                        {'file_id': file_id, 'file_unique_id': 'u',
+                         'file_path': 'photos/big.jpg'},
+                        bot=self,
+                    )
+
+                async def download_file(self, file_path):
+                    assert file_path == 'photos/big.jpg'
+                    return b'BIG'
+
+            bot = FakeBot()
+            photo = VarnaChatPhoto(self.CHAT_PHOTO_JSON, bot=bot)
+
+            assert await photo.download_big() == b'BIG'
+
+        asyncio.run(run())
+
+    def test_get_file_without_bot_raises(self):
+        async def run():
+            photo = VarnaChatPhoto(self.CHAT_PHOTO_JSON)
+
+            with pytest.raises(RuntimeError, match='no bot'):
+                await photo.get_small_file()
+
+        asyncio.run(run())
 
 
 class TestVarnaUpdate:

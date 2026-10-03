@@ -14,6 +14,7 @@ from varna.models import (
     VarnaChatFullInfo,
     VarnaChatInviteLink,
     VarnaChatMember,
+    VarnaChatPhoto,
     VarnaMessage,
 )
 
@@ -414,6 +415,12 @@ class TestChatMemberHelpers:
                     'title': 'Devs',
                     'accent_color_id': 5,
                     'max_reaction_count': 11,
+                    'photo': {
+                        'small_file_id': 'small',
+                        'small_file_unique_id': 'small-u',
+                        'big_file_id': 'big',
+                        'big_file_unique_id': 'big-u',
+                    },
                 }
             )
 
@@ -424,6 +431,9 @@ class TestChatMemberHelpers:
             assert result.title == 'Devs'
             assert result.accent_color_id == 5
             assert result.max_reaction_count == 11
+            assert isinstance(result.photo, VarnaChatPhoto)
+            assert result.photo.small_file_id == 'small'
+            assert result.photo.bot is bot
             bot.client.get_chat.assert_awaited_once_with(-100)
 
         asyncio.run(run())
