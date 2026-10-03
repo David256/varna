@@ -7,6 +7,7 @@ import pytest
 from varna.models import (
     VarnaCallbackQuery,
     VarnaChat,
+    VarnaChatFullInfo,
     VarnaChatInviteLink,
     VarnaChatJoinRequest,
     VarnaChatMember,
@@ -209,6 +210,41 @@ class TestVarnaChat:
     )
     def test_full_name(self, payload, expected):
         assert VarnaChat(payload).full_name == expected
+
+
+class TestVarnaChatFullInfo:
+    def test_extends_chat_and_parses_extra_fields(self):
+        info = VarnaChatFullInfo(
+            {
+                'id': -100,
+                'type': 'supergroup',
+                'title': 'Devs',
+                'accent_color_id': 5,
+                'max_reaction_count': 11,
+                'bio': 'We build things',
+                'has_visible_history': True,
+                'personal_chat': {'id': 9, 'type': 'private'},
+            }
+        )
+
+        assert isinstance(info, VarnaChat)
+        assert info.id == -100
+        assert info.title == 'Devs'
+        assert info.accent_color_id == 5
+        assert info.max_reaction_count == 11
+        assert info.bio == 'We build things'
+        assert info.has_visible_history is True
+        assert isinstance(info.personal_chat, VarnaChat)
+        assert info.personal_chat.id == 9
+
+    def test_absent_optional_fields_default_to_none(self):
+        info = VarnaChatFullInfo({'id': -100, 'type': 'supergroup'})
+
+        assert info.accent_color_id is None
+        assert info.max_reaction_count is None
+        assert info.personal_chat is None
+        assert info.has_visible_history is False
+        assert info.join_by_request is False
 
 
 class TestVarnaUpdate:

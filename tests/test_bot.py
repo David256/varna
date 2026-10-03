@@ -11,6 +11,7 @@ from varna.event import EventHandler, EventType
 from varna.filters import FilterForCommand
 from varna.models import (
     VarnaChat,
+    VarnaChatFullInfo,
     VarnaChatInviteLink,
     VarnaChatMember,
     VarnaMessage,
@@ -411,13 +412,18 @@ class TestChatMemberHelpers:
                     'id': -100,
                     'type': 'supergroup',
                     'title': 'Devs',
+                    'accent_color_id': 5,
+                    'max_reaction_count': 11,
                 }
             )
 
             result = await bot.get_chat(-100)
 
+            assert isinstance(result, VarnaChatFullInfo)
             assert isinstance(result, VarnaChat)
             assert result.title == 'Devs'
+            assert result.accent_color_id == 5
+            assert result.max_reaction_count == 11
             bot.client.get_chat.assert_awaited_once_with(-100)
 
         asyncio.run(run())

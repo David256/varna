@@ -29,6 +29,7 @@ from varna.models import (
     VarnaBotCommandScope,
     VarnaCallbackQuery,
     VarnaChat,
+    VarnaChatFullInfo,
     VarnaChatInviteLink,
     VarnaChatJoinRequest,
     VarnaChatMember,
@@ -538,12 +539,14 @@ class VarnaBot:
     # Chats and members                                                   #
     # ------------------------------------------------------------------ #
 
-    async def get_chat(self, chat: Chat) -> VarnaChat:
+    async def get_chat(self, chat: Chat) -> VarnaChatFullInfo:
         """Return up-to-date information about a chat.
 
         See: https://core.telegram.org/bots/api#getchat
         """
-        return VarnaChat(await self.client.get_chat(self._chat_id(chat)))
+        return VarnaChatFullInfo(
+            await self.client.get_chat(self._chat_id(chat))
+        )
 
     async def create_chat_invite_link(
         self,

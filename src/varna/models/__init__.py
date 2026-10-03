@@ -14,6 +14,7 @@ from .bot_command import VarnaBotCommand, VarnaBotCommandScope
 from .callback_query import VarnaCallbackQuery
 from .chat import VarnaChat
 from .chat_action import VarnaChatAction
+from .chat_full_info import VarnaChatFullInfo
 from .chat_invite_link import VarnaChatInviteLink
 from .chat_join_request import VarnaChatJoinRequest
 from .chat_member import VarnaChatMember
@@ -69,6 +70,7 @@ __all__ = [
     'VarnaObject',
     'VarnaUser',
     'VarnaChat',
+    'VarnaChatFullInfo',
     'VarnaChatAction',
     'VarnaChatInviteLink',
     'VarnaChatMember',

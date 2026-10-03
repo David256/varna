@@ -29,6 +29,9 @@ class VarnaChat(VarnaObject):
         self.first_name: Optional[str] = data.get('first_name')
         self.last_name: Optional[str] = data.get('last_name')
         self.is_forum: Optional[bool] = data.get('is_forum')
+        self.is_direct_messages: Optional[bool] = data.get(
+            'is_direct_messages'
+        )
 
     @property
     def full_name(self) -> str:

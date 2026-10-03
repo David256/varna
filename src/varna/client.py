@@ -1058,6 +1058,8 @@ class VarnaClient:
     async def get_chat(self, chat_id: ChatIdOrUsername) -> dict[str, Any]:
         """Return up-to-date information about a chat.
 
+        Returns the raw ``ChatFullInfo`` payload.
+
         See: https://core.telegram.org/bots/api#getchat
         """
         response = await self.api_request('getChat', chat_id=chat_id)

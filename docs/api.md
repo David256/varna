@@ -43,7 +43,7 @@ High-level methods (each mirrors a Bot API endpoint and returns model objects):
 - `approve_chat_join_request`, `decline_chat_join_request` → `bool`
 - `get_me` → `VarnaUser`
 - `get_file` → `VarnaFile`; `download_file` → `bytes`
-- `get_chat` → `VarnaChat`
+- `get_chat` → `VarnaChatFullInfo`
 - `create_chat_invite_link`, `edit_chat_invite_link`,
   `revoke_chat_invite_link` → `VarnaChatInviteLink`
 - `get_chat_administrators` → `list[VarnaChatMember]`
@@ -389,6 +389,7 @@ fields as attributes.
 - `VarnaMessageEntity`
 - `VarnaMessageEntities`
 - `VarnaChat`
+- `VarnaChatFullInfo`
 - `VarnaChatInviteLink`
 - `VarnaChatMember`
 - `VarnaUser`
