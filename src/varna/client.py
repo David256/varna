@@ -1435,9 +1435,12 @@ class VarnaClient:
         limit: Optional[int] = None,
         timeout: Optional[int] = None,
         allowed_updates: Optional[list[str]] = None,
-        drop_pending_updates: Optional[bool] = None,
     ) -> list[dict[str, Any]]:
         """Receive incoming updates using long polling.
+
+        To discard updates queued before polling starts, call with
+        ``offset=-1`` (optionally ``limit=1`` and ``timeout=0``) and use the
+        returned ``update_id + 1`` as the next offset.
 
         See: https://core.telegram.org/bots/api#getupdates
         """
@@ -1452,6 +1455,5 @@ class VarnaClient:
             limit=limit,
             timeout=timeout,
             allowed_updates=allowed_updates,
-            drop_pending_updates=drop_pending_updates,
         )
         return response['result']

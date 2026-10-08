@@ -400,6 +400,77 @@ class TestRun:
 
         asyncio.run(main())
 
+    def test_run_drop_pending_updates_starts_after_backlog(self):
+        async def main():
+            received = []
+
+            class Listener:
+                def __init__(self, varna):
+                    self.varna = varna
+
+                @EventHandler(EventType.TEXT)
+                async def on_text(self, message):
+                    received.append(message.text)
+
+            bot = VarnaBot(token='TOKEN')
+            bot.add_listener(Listener)
+
+            class FakeClient:
+                def __init__(self):
+                    self.calls = []
+
+                async def get_updates(self, **kwargs):
+                    self.calls.append(kwargs)
+                    if kwargs.get('offset') == -1:
+                        # Stale backlog from a previous run; must be dropped.
+                        return [
+                            {
+                                'update_id': 7,
+                                'message': {
+                                    'message_id': 7,
+                                    'date': 1,
+                                    'chat': {'id': 1, 'type': 'private'},
+                                    'text': 'stale',
+                                },
+                            }
+                        ]
+                    if len(self.calls) == 2:
+                        return [
+                            {
+                                'update_id': 8,
+                                'message': {
+                                    'message_id': 8,
+                                    'date': 1,
+                                    'chat': {'id': 1, 'type': 'private'},
+                                    'text': 'fresh',
+                                },
+                            }
+                        ]
+                    await asyncio.Event().wait()
+                    return []
+
+            bot.client = FakeClient()
+
+            task = asyncio.create_task(
+                bot.run(timeout=0, drop_pending_updates=True)
+            )
+            while len(bot.client.calls) < 3:
+                await asyncio.sleep(0)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+
+            assert received == ['fresh']
+            assert bot.client.calls[0] == {
+                'offset': -1,
+                'limit': 1,
+                'timeout': 0,
+            }
+            assert bot.client.calls[1]['offset'] == 8
+            assert bot.client.calls[2]['offset'] == 9
+
+        asyncio.run(main())
+
 
 class TestChatMemberHelpers:
     def _bot(self):

@@ -833,9 +833,51 @@ class VarnaBot:
     # Polling                                                            #
     # ------------------------------------------------------------------ #
 
-    async def run(self, *, timeout: int = 10, limit: int = 100) -> None:
-        """Start long polling and process updates forever."""
+    async def _drop_pending_updates(self) -> Optional[int]:
+        """Confirm and discard the updates queued before this run started.
+
+        Asking Telegram for the last pending update with ``offset=-1``
+        confirms every older update without dispatching it. The returned
+        offset makes the next poll start right after that last update.
+
+        Returns:
+            The offset to resume from, or ``None`` when there was nothing
+            pending or the drain failed.
+        """
+        try:
+            updates = await self.client.get_updates(
+                offset=-1,
+                limit=1,
+                timeout=0,
+            )
+        except TelegramError as exc:
+            logger.warning('failed to drop pending updates: %s', exc)
+            return None
+
+        if not updates:
+            return None
+        return updates[-1]['update_id'] + 1
+
+    async def run(
+        self,
+        *,
+        timeout: int = 10,
+        limit: int = 100,
+        drop_pending_updates: bool = False,
+    ) -> None:
+        """Start long polling and process updates forever.
+
+        Args:
+            timeout: Long-polling timeout in seconds.
+            limit: Maximum number of updates returned per request.
+            drop_pending_updates: If True, discard updates queued before this
+                run started (for example stale callback queries from a
+                previous run) and start polling from the latest update.
+        """
         offset: Optional[int] = None
+        if drop_pending_updates:
+            offset = await self._drop_pending_updates()
+
         logger.info('starting long polling')
 
         while True:

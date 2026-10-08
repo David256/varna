@@ -29,7 +29,9 @@ class MyListener:
 - `add_listener(cls)` registers a listener class.
 - `process_update(raw_update)` builds a `VarnaUpdate` and dispatches its
   contents.
-- `run(*, timeout=10, limit=100)` starts long polling.
+- `run(*, timeout=10, limit=100, drop_pending_updates=False)` starts long
+  polling. Pass `drop_pending_updates=True` to discard updates queued from
+  previous runs (for example stale callback queries) before polling.
 
 High-level methods (each mirrors a Bot API endpoint and returns model objects):
 
