@@ -25,6 +25,8 @@ if TYPE_CHECKING:
         InlineQueryResultsButton,
         VarnaBotCommand,
         VarnaBotCommandScope,
+        VarnaInputSticker,
+        VarnaMaskPosition,
     )
 
 DEFAULT_BASE_URL = 'https://api.telegram.org'
@@ -1455,5 +1457,253 @@ class VarnaClient:
             limit=limit,
             timeout=timeout,
             allowed_updates=allowed_updates,
+        )
+        return response['result']
+
+    # ------------------------------------------------------------------ #
+    # Sticker sets                                                        #
+    # ------------------------------------------------------------------ #
+
+    async def get_sticker_set(self, name: str) -> dict[str, Any]:
+        """Return a sticker set.
+
+        See: https://core.telegram.org/bots/api#getstickerset
+        """
+        response = await self.api_request('getStickerSet', name=name)
+        return response['result']
+
+    async def get_custom_emoji_stickers(
+        self,
+        custom_emoji_ids: list[str],
+    ) -> list[dict[str, Any]]:
+        """Return custom emoji stickers by their identifiers.
+
+        See: https://core.telegram.org/bots/api#getcustomemojistickers
+        """
+        response = await self.api_request(
+            'getCustomEmojiStickers',
+            custom_emoji_ids=custom_emoji_ids,
+        )
+        return response['result']
+
+    async def upload_sticker_file(
+        self,
+        user_id: int,
+        sticker: InputFile,
+        sticker_format: str,
+    ) -> dict[str, Any]:
+        """Upload a sticker file for later use in a sticker set.
+
+        See: https://core.telegram.org/bots/api#uploadstickerfile
+        """
+        response = await self.api_request(
+            'uploadStickerFile',
+            user_id=user_id,
+            sticker=sticker,
+            sticker_format=sticker_format,
+        )
+        return response['result']
+
+    async def create_new_sticker_set(
+        self,
+        user_id: int,
+        name: str,
+        title: str,
+        stickers: list[VarnaInputSticker],
+        *,
+        sticker_type: Optional[str] = None,
+        needs_repainting: Optional[bool] = None,
+    ) -> bool:
+        """Create a new sticker set owned by a user.
+
+        See: https://core.telegram.org/bots/api#createnewstickerset
+        """
+        response = await self.api_request(
+            'createNewStickerSet',
+            user_id=user_id,
+            name=name,
+            title=title,
+            stickers=stickers,
+            sticker_type=sticker_type,
+            needs_repainting=needs_repainting,
+        )
+        return response['result']
+
+    async def add_sticker_to_set(
+        self,
+        user_id: int,
+        name: str,
+        sticker: VarnaInputSticker,
+    ) -> bool:
+        """Add a new sticker to a set created by the bot.
+
+        See: https://core.telegram.org/bots/api#addstickertoset
+        """
+        response = await self.api_request(
+            'addStickerToSet',
+            user_id=user_id,
+            name=name,
+            sticker=sticker,
+        )
+        return response['result']
+
+    async def set_sticker_position_in_set(
+        self,
+        sticker: str,
+        position: int,
+    ) -> bool:
+        """Move a sticker in a set created by the bot to a position.
+
+        See: https://core.telegram.org/bots/api#setstickerpositioninset
+        """
+        response = await self.api_request(
+            'setStickerPositionInSet',
+            sticker=sticker,
+            position=position,
+        )
+        return response['result']
+
+    async def delete_sticker_from_set(self, sticker: str) -> bool:
+        """Delete a sticker from a set created by the bot.
+
+        See: https://core.telegram.org/bots/api#deletestickerfromset
+        """
+        response = await self.api_request(
+            'deleteStickerFromSet',
+            sticker=sticker,
+        )
+        return response['result']
+
+    async def replace_sticker_in_set(
+        self,
+        user_id: int,
+        name: str,
+        old_sticker: str,
+        sticker: VarnaInputSticker,
+    ) -> bool:
+        """Replace an existing sticker in a sticker set with a new one.
+
+        See: https://core.telegram.org/bots/api#replacestickerinset
+        """
+        response = await self.api_request(
+            'replaceStickerInSet',
+            user_id=user_id,
+            name=name,
+            old_sticker=old_sticker,
+            sticker=sticker,
+        )
+        return response['result']
+
+    async def set_sticker_emoji_list(
+        self,
+        sticker: str,
+        emoji_list: list[str],
+    ) -> bool:
+        """Change the list of emoji assigned to a sticker.
+
+        See: https://core.telegram.org/bots/api#setstickeremojilist
+        """
+        response = await self.api_request(
+            'setStickerEmojiList',
+            sticker=sticker,
+            emoji_list=emoji_list,
+        )
+        return response['result']
+
+    async def set_sticker_keywords(
+        self,
+        sticker: str,
+        *,
+        keywords: Optional[list[str]] = None,
+    ) -> bool:
+        """Change search keywords assigned to a sticker.
+
+        See: https://core.telegram.org/bots/api#setstickerkeywords
+        """
+        response = await self.api_request(
+            'setStickerKeywords',
+            sticker=sticker,
+            keywords=keywords,
+        )
+        return response['result']
+
+    async def set_sticker_mask_position(
+        self,
+        sticker: str,
+        *,
+        mask_position: Optional[VarnaMaskPosition] = None,
+    ) -> bool:
+        """Change the mask position of a mask sticker.
+
+        See: https://core.telegram.org/bots/api#setstickermaskposition
+        """
+        response = await self.api_request(
+            'setStickerMaskPosition',
+            sticker=sticker,
+            mask_position=mask_position,
+        )
+        return response['result']
+
+    async def set_sticker_set_title(
+        self,
+        name: str,
+        title: str,
+    ) -> bool:
+        """Set the title of a created sticker set.
+
+        See: https://core.telegram.org/bots/api#setstickersettitle
+        """
+        response = await self.api_request(
+            'setStickerSetTitle',
+            name=name,
+            title=title,
+        )
+        return response['result']
+
+    async def set_sticker_set_thumbnail(
+        self,
+        name: str,
+        user_id: int,
+        thumbnail: Union[str, InputFile],
+        format: str,
+    ) -> bool:
+        """Set the thumbnail of a regular or mask sticker set.
+
+        See: https://core.telegram.org/bots/api#setstickersetthumbnail
+        """
+        response = await self.api_request(
+            'setStickerSetThumbnail',
+            name=name,
+            user_id=user_id,
+            thumbnail=thumbnail,
+            format=format,
+        )
+        return response['result']
+
+    async def set_custom_emoji_sticker_set_thumbnail(
+        self,
+        name: str,
+        *,
+        custom_emoji_id: Optional[str] = None,
+    ) -> bool:
+        """Set the thumbnail of a custom emoji sticker set.
+
+        See: https://core.telegram.org/bots/api#setcustomemojistickersetthumbnail
+        """
+        response = await self.api_request(
+            'setCustomEmojiStickerSetThumbnail',
+            name=name,
+            custom_emoji_id=custom_emoji_id,
+        )
+        return response['result']
+
+    async def delete_sticker_set(self, name: str) -> bool:
+        """Delete a sticker set that was created by the bot.
+
+        See: https://core.telegram.org/bots/api#deletestickerset
+        """
+        response = await self.api_request(
+            'deleteStickerSet',
+            name=name,
         )
         return response['result']

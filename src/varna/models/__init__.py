@@ -59,6 +59,7 @@ from .message import VarnaMessage
 from .message_entity import VarnaMessageEntities, VarnaMessageEntity
 from .photo import VarnaPhotoSize
 from .sticker import VarnaSticker
+from .sticker_set import VarnaInputSticker, VarnaStickerSet
 from .update import VarnaUpdate
 from .user import VarnaUser
 from .video import VarnaVideo
@@ -88,6 +89,8 @@ __all__ = [
     'VarnaMaskPosition',
     'VarnaPhotoSize',
     'VarnaSticker',
+    'VarnaInputSticker',
+    'VarnaStickerSet',
     'VarnaUpdate',
     'VarnaVideo',
     'VarnaVoice',

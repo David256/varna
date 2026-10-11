@@ -53,6 +53,15 @@ High-level methods (each mirrors a Bot API endpoint and returns model objects):
 - `get_user_personal_chat_messages` → `list[VarnaMessage]`
 - `set_my_commands`, `delete_my_commands` → `bool`
 - `get_my_commands` → `list[VarnaBotCommand]`
+- sticker set helpers: `get_sticker_set` → `VarnaStickerSet`;
+  `get_custom_emoji_stickers` → `list[VarnaSticker]`;
+  `upload_sticker_file` → `VarnaFile`; `create_new_sticker_set`,
+  `add_sticker_to_set`, `set_sticker_position_in_set`,
+  `delete_sticker_from_set`, `replace_sticker_in_set`,
+  `set_sticker_emoji_list`, `set_sticker_keywords`,
+  `set_sticker_mask_position`, `set_sticker_set_title`,
+  `set_sticker_set_thumbnail`, `set_custom_emoji_sticker_set_thumbnail`,
+  `delete_sticker_set` → `bool`
 - ephemeral helpers: `edit_ephemeral_message_text`,
   `edit_ephemeral_message_media`, `edit_ephemeral_message_caption`,
   `edit_ephemeral_message_reply_markup`, `delete_ephemeral_message` → `bool`
@@ -82,6 +91,21 @@ Available convenience methods include:
 - `send_animation`
 - `send_voice`
 - `send_sticker`
+- `get_sticker_set`
+- `get_custom_emoji_stickers`
+- `upload_sticker_file`
+- `create_new_sticker_set`
+- `add_sticker_to_set`
+- `set_sticker_position_in_set`
+- `delete_sticker_from_set`
+- `replace_sticker_in_set`
+- `set_sticker_emoji_list`
+- `set_sticker_keywords`
+- `set_sticker_mask_position`
+- `set_sticker_set_title`
+- `set_sticker_set_thumbnail`
+- `set_custom_emoji_sticker_set_thumbnail`
+- `delete_sticker_set`
 - `send_chat_action`
 - `answer_callback_query`
 - `answer_inline_query`
@@ -554,6 +578,18 @@ The `mask_position` attribute is a `VarnaMaskPosition` with `point`,
 `x_shift`, `y_shift` and `scale` attributes.
 `VarnaMessage` also provides `send_sticker()`, `reply_sticker()` and
 `download_sticker()` when a bot is attached.
+
+Sticker sets are available through `bot.get_sticker_set(name)`, which
+returns a `VarnaStickerSet` with `name`, `title`, `sticker_type`,
+`stickers` (a list of `VarnaSticker`) and an optional `thumbnail`. To
+build or modify sticker sets, use `VarnaInputSticker` and the sticker set
+helpers on `VarnaBot` (`create_new_sticker_set`, `add_sticker_to_set`,
+`replace_sticker_in_set`, `set_sticker_position_in_set`,
+`set_sticker_emoji_list`, `set_sticker_keywords`,
+`set_sticker_mask_position`, `set_sticker_set_title`,
+`set_sticker_set_thumbnail`, `set_custom_emoji_sticker_set_thumbnail` and
+`delete_sticker_set`). `upload_sticker_file` uploads a local file before
+referencing it in a `VarnaInputSticker`.
 
 ### Message entities
 
