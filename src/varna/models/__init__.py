@@ -54,6 +54,7 @@ from .keyboard import (
     button,
     keyboard,
 )
+from .mask_position import VarnaMaskPosition
 from .message import VarnaMessage
 from .message_entity import VarnaMessageEntities, VarnaMessageEntity
 from .photo import VarnaPhotoSize
@@ -84,6 +85,7 @@ __all__ = [
     'VarnaChatJoinRequest',
     'VarnaDocument',
     'VarnaFile',
+    'VarnaMaskPosition',
     'VarnaPhotoSize',
     'VarnaSticker',
     'VarnaUpdate',

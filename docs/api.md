@@ -550,6 +550,8 @@ if message.is_sticker:
 `height`, `is_animated`, `is_video`, `thumbnail`, `emoji`, `set_name`,
 `premium_animation`, `mask_position`, `custom_emoji_id`,
 `needs_repainting` and `file_size`, plus `get_file()` and `download()`.
+The `mask_position` attribute is a `VarnaMaskPosition` with `point`,
+`x_shift`, `y_shift` and `scale` attributes.
 `VarnaMessage` also provides `send_sticker()`, `reply_sticker()` and
 `download_sticker()` when a bot is attached.
 

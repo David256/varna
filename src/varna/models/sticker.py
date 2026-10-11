@@ -11,6 +11,7 @@ from varna._protocols import BotLike
 
 from .base import VarnaObject
 from .file import VarnaFile
+from .mask_position import VarnaMaskPosition
 from .photo import VarnaPhotoSize
 
 
@@ -50,8 +51,10 @@ class VarnaSticker(VarnaObject):
             if 'premium_animation' in data
             else None
         )
-        self.mask_position: Optional[dict[str, Any]] = data.get(
-            'mask_position'
+        self.mask_position: Optional[VarnaMaskPosition] = (
+            VarnaMaskPosition(data['mask_position'])
+            if 'mask_position' in data
+            else None
         )
         self.custom_emoji_id: Optional[str] = data.get('custom_emoji_id')
         self.needs_repainting: Optional[bool] = data.get('needs_repainting')

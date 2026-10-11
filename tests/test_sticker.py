@@ -8,7 +8,7 @@ import pytest
 
 from varna.client import VarnaClient
 from varna.input_file import InputFile
-from varna.models import VarnaFile, VarnaMessage, VarnaSticker
+from varna.models import VarnaFile, VarnaMaskPosition, VarnaMessage, VarnaSticker
 
 
 STICKER_JSON = {
@@ -27,6 +27,12 @@ STICKER_JSON = {
         'file_unique_id': 'thumb-unique',
         'width': 128,
         'height': 128,
+    },
+    'mask_position': {
+        'point': 'eyes',
+        'x_shift': -0.5,
+        'y_shift': 0.25,
+        'scale': 1.5,
     },
 }
 
@@ -57,6 +63,11 @@ class TestVarnaSticker:
         assert sticker.set_name == 'thumbsup'
         assert sticker.file_size == 12345
         assert sticker.thumbnail.file_id == 'thumb-id'
+        assert isinstance(sticker.mask_position, VarnaMaskPosition)
+        assert sticker.mask_position.point == 'eyes'
+        assert sticker.mask_position.x_shift == -0.5
+        assert sticker.mask_position.y_shift == 0.25
+        assert sticker.mask_position.scale == 1.5
 
     def test_parses_minimal_sticker(self):
         sticker = VarnaSticker(
