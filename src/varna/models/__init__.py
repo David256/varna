@@ -48,9 +48,13 @@ from .inline_query import (
     VarnaInlineQuery,
 )
 from .keyboard import (
+    ForceReply,
     InlineKeyboardBuilder,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    KeyboardButton,
+    ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
     button,
     keyboard,
 )
@@ -120,6 +124,10 @@ __all__ = [
     'InlineKeyboardButton',
     'InlineKeyboardMarkup',
     'InlineKeyboardBuilder',
+    'KeyboardButton',
+    'ReplyKeyboardMarkup',
+    'ReplyKeyboardRemove',
+    'ForceReply',
     'button',
     'keyboard',
 ]

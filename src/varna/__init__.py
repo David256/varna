@@ -7,6 +7,7 @@ from varna.event import EventHandler, EventListener, EventType
 from varna.filters import FilterForCommand
 from varna.input_file import InputFile, to_input_file
 from varna.models import (
+    ForceReply,
     InlineKeyboardBuilder,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
@@ -61,6 +62,9 @@ from varna.models import (
     VarnaUser,
     VarnaVideo,
     VarnaVoice,
+    KeyboardButton,
+    ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
     button,
     keyboard,
 )
@@ -122,6 +126,10 @@ __all__ = [
     'InlineKeyboardButton',
     'InlineKeyboardMarkup',
     'InlineKeyboardBuilder',
+    'KeyboardButton',
+    'ReplyKeyboardMarkup',
+    'ReplyKeyboardRemove',
+    'ForceReply',
     'button',
     'keyboard',
     'VarnaCommand',

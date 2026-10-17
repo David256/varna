@@ -3,9 +3,13 @@
 import pytest
 
 from varna.models import (
+    ForceReply,
     InlineKeyboardBuilder,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    KeyboardButton,
+    ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
     button,
     keyboard,
 )
@@ -193,3 +197,138 @@ class TestInlineKeyboardBuilder:
 
         assert isinstance(builder, InlineKeyboardBuilder)
         assert builder.to_dict() == {'inline_keyboard': []}
+
+
+class TestKeyboardButton:
+    def test_text_button(self):
+        btn = KeyboardButton('Hello')
+
+        assert btn.to_dict() == {'text': 'Hello'}
+
+    def test_request_contact(self):
+        btn = KeyboardButton('Share', request_contact=True)
+
+        assert btn.to_dict() == {'text': 'Share', 'request_contact': True}
+
+    def test_omits_none_fields(self):
+        btn = KeyboardButton('X')
+
+        assert btn.to_dict() == {'text': 'X'}
+        assert 'request_location' not in btn.to_dict()
+
+    def test_empty_text_raises(self):
+        with pytest.raises(ValueError, match='must not be empty'):
+            KeyboardButton('')
+
+    def test_all_fields_serialized(self):
+        btn = KeyboardButton(
+            'All',
+            icon_custom_emoji_id='emoji-id',
+            style='primary',
+            request_users={'request_id': 1},
+            request_chat={'request_id': 2, 'chat_is_channel': True},
+            request_managed_bot={'request_id': 3},
+            request_contact=True,
+            request_location=True,
+            request_poll={'type': 'quiz'},
+            web_app={'url': 'https://app.example.com'},
+        )
+
+        assert btn.to_dict() == {
+            'text': 'All',
+            'icon_custom_emoji_id': 'emoji-id',
+            'style': 'primary',
+            'request_users': {'request_id': 1},
+            'request_chat': {'request_id': 2, 'chat_is_channel': True},
+            'request_managed_bot': {'request_id': 3},
+            'request_contact': True,
+            'request_location': True,
+            'request_poll': {'type': 'quiz'},
+            'web_app': {'url': 'https://app.example.com'},
+        }
+
+
+class TestReplyKeyboardMarkup:
+    def test_empty_keyboard(self):
+        assert ReplyKeyboardMarkup().to_dict() == {'keyboard': []}
+
+    def test_rows_serialize(self):
+        markup = ReplyKeyboardMarkup(
+            [
+                [KeyboardButton('A'), KeyboardButton('B')],
+                [KeyboardButton('C')],
+            ]
+        )
+
+        assert markup.to_dict() == {
+            'keyboard': [
+                [{'text': 'A'}, {'text': 'B'}],
+                [{'text': 'C'}],
+            ]
+        }
+
+    def test_options_serialize(self):
+        markup = ReplyKeyboardMarkup(
+            [[KeyboardButton('A')]],
+            resize_keyboard=True,
+            one_time_keyboard=True,
+            input_field_placeholder='Select',
+            selective=True,
+            is_persistent=True,
+            force_reply=True,
+        )
+
+        assert markup.to_dict() == {
+            'keyboard': [[{'text': 'A'}]],
+            'is_persistent': True,
+            'resize_keyboard': True,
+            'one_time_keyboard': True,
+            'input_field_placeholder': 'Select',
+            'selective': True,
+            'force_reply': True,
+        }
+
+    def test_options_omitted_by_default(self):
+        markup = ReplyKeyboardMarkup([[KeyboardButton('A')]])
+
+        assert 'resize_keyboard' not in markup.to_dict()
+        assert 'one_time_keyboard' not in markup.to_dict()
+
+    def test_from_grid(self):
+        markup = ReplyKeyboardMarkup.from_grid(
+            [KeyboardButton(str(i)) for i in range(5)],
+            columns=2,
+        )
+
+        rows = markup.to_dict()['keyboard']
+        assert [len(row) for row in rows] == [2, 2, 1]
+
+    def test_from_grid_invalid_columns(self):
+        with pytest.raises(ValueError, match='at least 1'):
+            ReplyKeyboardMarkup.from_grid([], columns=0)
+
+
+class TestReplyKeyboardRemove:
+    def test_to_dict(self):
+        assert ReplyKeyboardRemove().to_dict() == {'remove_keyboard': True}
+
+    def test_selective(self):
+        assert ReplyKeyboardRemove(selective=True).to_dict() == {
+            'remove_keyboard': True,
+            'selective': True,
+        }
+
+
+class TestForceReply:
+    def test_to_dict(self):
+        assert ForceReply().to_dict() == {'force_reply': True}
+
+    def test_full(self):
+        assert ForceReply(
+            input_field_placeholder='Answer',
+            selective=True,
+        ).to_dict() == {
+            'force_reply': True,
+            'input_field_placeholder': 'Answer',
+            'selective': True,
+        }

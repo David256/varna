@@ -632,3 +632,39 @@ is_admin = await message.from_user.is_admin(chat_id)
 is_member = await message.from_user.is_member(chat_id)
 is_banned = await message.from_user.is_banned(chat_id)
 ```
+
+### Keyboard helpers
+
+Varna bundles helpers for both inline and reply keyboards. They serialize
+themselves to the JSON payloads accepted by the Bot API via `.to_dict()`, so
+they can be passed as the `reply_markup` argument of any send method.
+
+Inline keyboards use `InlineKeyboardButton`, `InlineKeyboardMarkup`, and the
+`button`/`keyboard` builder helpers.
+
+Reply keyboards use `KeyboardButton` and `ReplyKeyboardMarkup`:
+
+```python
+from varna import KeyboardButton, ReplyKeyboardMarkup
+
+markup = ReplyKeyboardMarkup(
+    [
+        [KeyboardButton('Yes'), KeyboardButton('No')],
+        [KeyboardButton('Cancel')],
+    ],
+    resize_keyboard=True,
+    one_time_keyboard=True,
+)
+
+await message.reply('Choose an option', reply_markup=markup)
+```
+
+`ReplyKeyboardRemove` removes the current reply keyboard, and `ForceReply`
+forces a reply from the user:
+
+```python
+from varna import ForceReply, ReplyKeyboardRemove
+
+await message.reply('Done', reply_markup=ReplyKeyboardRemove())
+await message.reply('What is your name?', reply_markup=ForceReply())
+```

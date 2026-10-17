@@ -22,7 +22,8 @@ that dispatches Telegram updates to decorated methods.
   `is_member`.
 - Ephemeral message support: ephemeral commands, private group replies, and
   edit/delete helpers for ephemeral messages.
-- Inline keyboard and inline query result helpers.
+- Inline and reply keyboard helpers (inline keyboard, reply keyboard,
+  keyboard removal, and force-reply), plus inline query result helpers.
 - Offline-friendly models that can be parsed without touching the network.
 
 ## Installation

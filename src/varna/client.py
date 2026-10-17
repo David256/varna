@@ -20,9 +20,12 @@ from varna.input_file import InputFile, PhotoInput, to_input_file
 
 if TYPE_CHECKING:
     from varna.models import (
+        ForceReply,
         InlineKeyboardMarkup,
         InlineQueryResult,
         InlineQueryResultsButton,
+        ReplyKeyboardMarkup,
+        ReplyKeyboardRemove,
         VarnaBotCommand,
         VarnaBotCommandScope,
         VarnaInputSticker,
@@ -451,7 +454,7 @@ class VarnaClient:
         message_effect_id: Optional[str] = None,
         suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
         reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a photo.
@@ -511,7 +514,7 @@ class VarnaClient:
         message_effect_id: Optional[str] = None,
         suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
         reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a general file (document).
@@ -569,7 +572,7 @@ class VarnaClient:
         message_effect_id: Optional[str] = None,
         suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
         reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send an audio file to be shown in the music player.
@@ -634,7 +637,7 @@ class VarnaClient:
         message_effect_id: Optional[str] = None,
         suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
         reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a video file.
@@ -701,7 +704,7 @@ class VarnaClient:
         message_effect_id: Optional[str] = None,
         suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
         reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send an animation file (GIF or H.264/MPEG-4 AVC video).
@@ -760,7 +763,7 @@ class VarnaClient:
         message_effect_id: Optional[str] = None,
         suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
         reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a voice note.
@@ -811,7 +814,7 @@ class VarnaClient:
         message_effect_id: Optional[str] = None,
         suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
         reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a sticker.

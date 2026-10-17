@@ -17,7 +17,12 @@ from .base import VarnaObject
 from .chat import VarnaChat
 from .chat_action import VarnaChatAction
 from .document import VarnaDocument
-from .keyboard import InlineKeyboardMarkup
+from .keyboard import (
+    ForceReply,
+    InlineKeyboardMarkup,
+    ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
+)
 from .message_entity import VarnaMessageEntities
 from .photo import VarnaPhotoSize
 from .sticker import VarnaSticker
@@ -249,7 +254,15 @@ class VarnaMessage(VarnaObject):
         text: str,
         *,
         reply_to_message_id: Optional[int] = None,
-        reply_markup: Optional[InlineKeyboardMarkup] = None,
+        reply_markup: Optional[
+            Union[
+                InlineKeyboardMarkup,
+                ReplyKeyboardMarkup,
+                ReplyKeyboardRemove,
+                ForceReply,
+                dict[str, Any],
+            ]
+        ] = None,
     ) -> VarnaMessage:
         """Send a text message to this message's chat.
 
@@ -257,7 +270,7 @@ class VarnaMessage(VarnaObject):
             text: The message text.
             reply_to_message_id: If set, the message is sent as a reply to
                 that message id.
-            reply_markup: Optional inline keyboard to attach to the message.
+            reply_markup: Optional keyboard to attach to the message.
 
         Returns:
             The sent message as a :class:`VarnaMessage`.
@@ -287,7 +300,15 @@ class VarnaMessage(VarnaObject):
         self,
         text: str,
         *,
-        reply_markup: Optional[InlineKeyboardMarkup] = None,
+        reply_markup: Optional[
+            Union[
+                InlineKeyboardMarkup,
+                ReplyKeyboardMarkup,
+                ReplyKeyboardRemove,
+                ForceReply,
+                dict[str, Any],
+            ]
+        ] = None,
     ) -> VarnaMessage:
         """Reply to this message in its chat."""
         return await self.send_text(
@@ -898,7 +919,15 @@ class VarnaMessage(VarnaObject):
         self,
         text: str,
         *,
-        reply_markup: Optional[InlineKeyboardMarkup] = None,
+        reply_markup: Optional[
+            Union[
+                InlineKeyboardMarkup,
+                ReplyKeyboardMarkup,
+                ReplyKeyboardRemove,
+                ForceReply,
+                dict[str, Any],
+            ]
+        ] = None,
     ) -> VarnaMessage:
         """Reply to this ephemeral message with another ephemeral message.
 
@@ -907,7 +936,7 @@ class VarnaMessage(VarnaObject):
 
         Args:
             text: The reply text.
-            reply_markup: Optional inline keyboard to attach to the message.
+            reply_markup: Optional keyboard to attach to the message.
 
         Returns:
             The sent message as a :class:`VarnaMessage`.
