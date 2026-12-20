@@ -27,6 +27,7 @@ from varna.models import (
     InlineQueryResultsButton,
     VarnaBotCommand,
     VarnaBotCommandScope,
+    VarnaBotFullInfo,
     VarnaCallbackQuery,
     VarnaChat,
     VarnaChatFullInfo,
@@ -993,12 +994,12 @@ class VarnaBot:
     # Bot metadata and command menu                                       #
     # ------------------------------------------------------------------ #
 
-    async def get_me(self) -> VarnaUser:
-        """Return information about the bot itself as a :class:`VarnaUser`.
+    async def get_me(self) -> VarnaBotFullInfo:
+        """Return information about the bot itself as a :class:`VarnaBotFullInfo`.
 
         See: https://core.telegram.org/bots/api#getme
         """
-        return VarnaUser(await self.client.get_me(), bot=self)
+        return VarnaBotFullInfo(await self.client.get_me(), bot=self)
 
     async def set_my_commands(
         self,

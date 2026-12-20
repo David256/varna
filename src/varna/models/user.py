@@ -39,17 +39,6 @@ class VarnaUser(VarnaObject):
         self.added_to_attachment_menu: Optional[bool] = data.get(
             'added_to_attachment_menu'
         )
-        self.can_join_groups: Optional[bool] = data.get('can_join_groups')
-        self.can_read_all_group_messages: Optional[bool] = data.get(
-            'can_read_all_group_messages'
-        )
-        self.supports_inline_queries: Optional[bool] = data.get(
-            'supports_inline_queries'
-        )
-        self.can_connect_to_business: Optional[bool] = data.get(
-            'can_connect_to_business'
-        )
-        self.has_main_web_app: Optional[bool] = data.get('has_main_web_app')
 
         # Object used to query this user's chat membership.
         self.bot: Optional[BotLike] = bot

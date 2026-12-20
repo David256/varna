@@ -11,6 +11,7 @@ from .animation import VarnaAnimation
 from .audio import VarnaAudio
 from .base import VarnaObject
 from .bot_command import VarnaBotCommand, VarnaBotCommandScope
+from .bot_full_info import VarnaBotFullInfo
 from .callback_query import VarnaCallbackQuery
 from .chat import VarnaChat
 from .chat_action import VarnaChatAction
@@ -74,6 +75,7 @@ __all__ = [
     'VarnaAudio',
     'VarnaBotCommand',
     'VarnaBotCommandScope',
+    'VarnaBotFullInfo',
     'VarnaObject',
     'VarnaUser',
     'VarnaChat',

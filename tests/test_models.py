@@ -5,6 +5,7 @@ import asyncio
 import pytest
 
 from varna.models import (
+    VarnaBotFullInfo,
     VarnaCallbackQuery,
     VarnaChat,
     VarnaChatFullInfo,
@@ -27,11 +28,28 @@ FULL_USER_JSON = {
     'language_code': 'en',
     'is_premium': True,
     'added_to_attachment_menu': False,
+}
+
+
+FULL_BOT_JSON = {
+    'id': 123456789,
+    'is_bot': True,
+    'first_name': 'Bot',
+    'username': 'bot',
+    'active_usernames': ['bot', 'bot2'],
     'can_join_groups': True,
     'can_read_all_group_messages': True,
+    'supports_guest_queries': False,
     'supports_inline_queries': True,
+    'inline_query_placeholder': 'Search…',
+    'needs_inline_query_location': True,
     'can_connect_to_business': False,
     'has_main_web_app': True,
+    'has_topics_enabled': True,
+    'allows_users_to_create_topics': False,
+    'has_topic_sidebar': True,
+    'can_manage_bots': False,
+    'supports_join_request_queries': True,
 }
 
 
@@ -47,11 +65,6 @@ class TestVarnaUser:
         assert user.language_code == 'en'
         assert user.is_premium is True
         assert user.added_to_attachment_menu is False
-        assert user.can_join_groups is True
-        assert user.can_read_all_group_messages is True
-        assert user.supports_inline_queries is True
-        assert user.can_connect_to_business is False
-        assert user.has_main_web_app is True
 
     def test_parses_minimal_user_with_defaults(self):
         user = VarnaUser({'id': 42, 'is_bot': True, 'first_name': 'Bot'})
@@ -95,6 +108,58 @@ class TestVarnaUser:
     def test_mention(self, payload, expected):
         user = VarnaUser(payload)
         assert user.mention == expected
+
+
+class TestVarnaBotFullInfo:
+    def test_parses_full_bot(self):
+        bot = VarnaBotFullInfo(FULL_BOT_JSON)
+
+        # Inherited User fields.
+        assert bot.id == 123456789
+        assert bot.is_bot is True
+        assert bot.first_name == 'Bot'
+        assert bot.username == 'bot'
+
+        # BotFullInfo-specific fields.
+        assert bot.active_usernames == ['bot', 'bot2']
+        assert bot.can_join_groups is True
+        assert bot.can_read_all_group_messages is True
+        assert bot.supports_guest_queries is False
+        assert bot.supports_inline_queries is True
+        assert bot.inline_query_placeholder == 'Search…'
+        assert bot.needs_inline_query_location is True
+        assert bot.can_connect_to_business is False
+        assert bot.has_main_web_app is True
+        assert bot.has_topics_enabled is True
+        assert bot.allows_users_to_create_topics is False
+        assert bot.has_topic_sidebar is True
+        assert bot.can_manage_bots is False
+        assert bot.supports_join_request_queries is True
+
+    def test_parses_minimal_bot_with_defaults(self):
+        bot = VarnaBotFullInfo({'id': 42, 'is_bot': True, 'first_name': 'Bot'})
+
+        assert bot.id == 42
+        assert bot.is_bot is True
+        assert bot.first_name == 'Bot'
+        assert bot.active_usernames is None
+        assert bot.can_join_groups is None
+        assert bot.can_read_all_group_messages is None
+        assert bot.supports_guest_queries is None
+        assert bot.supports_inline_queries is None
+        assert bot.inline_query_placeholder is None
+        assert bot.needs_inline_query_location is None
+        assert bot.can_connect_to_business is None
+        assert bot.has_main_web_app is None
+        assert bot.has_topics_enabled is None
+        assert bot.allows_users_to_create_topics is None
+        assert bot.has_topic_sidebar is None
+        assert bot.can_manage_bots is None
+        assert bot.supports_join_request_queries is None
+
+    def test_is_a_varna_user(self):
+        bot = VarnaBotFullInfo({'id': 42, 'is_bot': True, 'first_name': 'Bot'})
+        assert isinstance(bot, VarnaUser)
 
 
 PRIVATE_CHAT_JSON = {

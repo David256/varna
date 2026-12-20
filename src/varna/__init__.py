@@ -37,6 +37,7 @@ from varna.models import (
     VarnaAudio,
     VarnaBotCommand,
     VarnaBotCommandScope,
+    VarnaBotFullInfo,
     VarnaCallbackQuery,
     VarnaChat,
     VarnaChatAction,
@@ -73,6 +74,7 @@ __version__ = '0.2.0'
 
 __all__ = [
     'VarnaObject',
+    'VarnaBotFullInfo',
     'VarnaUser',
     'VarnaChat',
     'VarnaChatFullInfo',
