@@ -15,6 +15,7 @@ from varna._protocols import Chat, ChatIdOrUsername, User
 from varna.client import (
     DEFAULT_REQUEST_TIMEOUT,
     MessageEntityDict,
+    ReactionType,
     TelegramError,
     VarnaClient,
 )
@@ -760,6 +761,30 @@ class VarnaBot:
         """
         return await self.client.delete_message(
             self._chat_id(chat), message_id
+        )
+
+    async def set_message_reaction(
+        self,
+        chat: Chat,
+        message_id: int,
+        reaction: Optional[list[ReactionType]] = None,
+        *,
+        is_big: Optional[bool] = None,
+    ) -> bool:
+        """Change the chosen reactions on a message.
+
+        ``reaction`` is a list of reaction types, each of them either a raw
+        payload dictionary or a :class:`VarnaReactionType` object (``emoji``,
+        ``custom_emoji`` or ``paid``). Pass an empty list to remove all
+        reactions from the message.
+
+        See: https://core.telegram.org/bots/api#setmessagereaction
+        """
+        return await self.client.set_message_reaction(
+            self._chat_id(chat),
+            message_id,
+            reaction,
+            is_big=is_big,
         )
 
     # ------------------------------------------------------------------ #

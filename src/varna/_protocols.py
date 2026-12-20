@@ -102,6 +102,15 @@ class BotLike(Protocol):
         self, chat: Chat, message_id: int
     ) -> bool: ...
 
+    async def set_message_reaction(
+        self,
+        chat: Chat,
+        message_id: int,
+        reaction: Any = None,
+        *,
+        is_big: Optional[bool] = None,
+    ) -> bool: ...
+
     async def answer_callback_query(
         self,
         callback_query_id: str,

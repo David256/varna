@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from varna.client import DEFAULT_REQUEST_TIMEOUT, TelegramError, VarnaClient
+from varna.models import emoji_reaction
 
 
 class TestVarnaClientInit:
@@ -372,6 +373,52 @@ class TestDeleteMessage:
             assert client.api_request.call_args.kwargs == {
                 'chat_id': 5,
                 'message_id': 8,
+            }
+
+        asyncio.run(run())
+
+
+class TestSetMessageReaction:
+    def test_set_message_reaction_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={'ok': True, 'result': True}
+            )
+
+            result = await client.set_message_reaction(
+                5,
+                8,
+                [{'type': 'emoji', 'emoji': '❤'}],
+                is_big=True,
+            )
+
+            assert result is True
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': 5,
+                'message_id': 8,
+                'reaction': [{'type': 'emoji', 'emoji': '❤'}],
+                'is_big': True,
+            }
+
+        asyncio.run(run())
+
+    def test_set_message_reaction_accepts_reaction_objects(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={'ok': True, 'result': True}
+            )
+
+            reaction = emoji_reaction('❤')
+            result = await client.set_message_reaction(5, 8, [reaction])
+
+            assert result is True
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': 5,
+                'message_id': 8,
+                'reaction': [reaction],
+                'is_big': None,
             }
 
         asyncio.run(run())

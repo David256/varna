@@ -30,6 +30,7 @@ if TYPE_CHECKING:
         VarnaBotCommandScope,
         VarnaInputSticker,
         VarnaMaskPosition,
+        VarnaReactionType,
     )
 
 DEFAULT_BASE_URL = 'https://api.telegram.org'
@@ -82,6 +83,22 @@ class SuggestedPostParametersDict(TypedDict, total=False):
     entities: list[MessageEntityDict]
     disable_web_page_preview: bool
     reply_to_message_id: int
+
+
+class ReactionTypeDict(TypedDict, total=False):
+    """Typed payload for a reaction type.
+
+    See: https://core.telegram.org/bots/api#reactiontype
+    """
+
+    type: Required[str]
+    emoji: str
+    custom_emoji_id: str
+
+
+# A reaction type accepted by ``setMessageReaction``: either a raw payload
+# dictionary or a :class:`VarnaReactionType` object.
+ReactionType = Union[ReactionTypeDict, 'VarnaReactionType']
 
 
 def _to_jsonable(value: Any) -> Any:
@@ -1053,6 +1070,32 @@ class VarnaClient:
             'deleteMessage',
             chat_id=chat_id,
             message_id=message_id,
+        )
+        return response['result']
+
+    async def set_message_reaction(
+        self,
+        chat_id: ChatIdOrUsername,
+        message_id: int,
+        reaction: Optional[list[ReactionType]] = None,
+        *,
+        is_big: Optional[bool] = None,
+    ) -> bool:
+        """Change the chosen reactions on a message.
+
+        ``reaction`` is a list of reaction types, each of them either a raw
+        payload dictionary or a :class:`VarnaReactionType` object (``emoji``,
+        ``custom_emoji`` or ``paid``). Pass an empty list to remove all
+        reactions from the message.
+
+        See: https://core.telegram.org/bots/api#setmessagereaction
+        """
+        response = await self.api_request(
+            'setMessageReaction',
+            chat_id=chat_id,
+            message_id=message_id,
+            reaction=reaction,
+            is_big=is_big,
         )
         return response['result']
 

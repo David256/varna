@@ -16,6 +16,7 @@ from varna.models import (
     VarnaChatMember,
     VarnaChatPhoto,
     VarnaMessage,
+    emoji_reaction,
 )
 
 
@@ -683,6 +684,48 @@ class TestChatMemberHelpers:
             bot.client.get_user_personal_chat_messages.assert_awaited_once_with(
                 42,
                 20,
+            )
+
+        asyncio.run(run())
+
+
+class TestSetMessageReaction:
+    def test_set_message_reaction_delegates(self):
+        async def run():
+            bot = VarnaBot(token='TOKEN')
+            bot.client.set_message_reaction = AsyncMock(return_value=True)
+
+            result = await bot.set_message_reaction(
+                VarnaChat({'id': 5, 'type': 'private'}),
+                8,
+                [{'type': 'emoji', 'emoji': '❤'}],
+                is_big=True,
+            )
+
+            assert result is True
+            bot.client.set_message_reaction.assert_awaited_once_with(
+                5,
+                8,
+                [{'type': 'emoji', 'emoji': '❤'}],
+                is_big=True,
+            )
+
+        asyncio.run(run())
+
+    def test_set_message_reaction_accepts_reaction_objects(self):
+        async def run():
+            bot = VarnaBot(token='TOKEN')
+            bot.client.set_message_reaction = AsyncMock(return_value=True)
+
+            reaction = emoji_reaction('❤')
+            result = await bot.set_message_reaction(5, 8, [reaction])
+
+            assert result is True
+            bot.client.set_message_reaction.assert_awaited_once_with(
+                5,
+                8,
+                [reaction],
+                is_big=None,
             )
 
         asyncio.run(run())

@@ -10,6 +10,7 @@ from varna.models import (
     VarnaChat,
     VarnaMessage,
     VarnaUser,
+    emoji_reaction,
 )
 
 
@@ -324,6 +325,65 @@ class TestVarnaMessageSending:
             message = self._message()
             with pytest.raises(RuntimeError, match='no bot attached'):
                 await message.delete()
+
+        asyncio.run(run())
+
+    def test_set_reaction_returns_true(self):
+        async def run():
+            calls = []
+
+            class FakeBot:
+                async def set_message_reaction(
+                    self, chat, message_id, reaction, *, is_big=None
+                ):
+                    calls.append((chat, message_id, reaction, is_big))
+                    return True
+
+            message = self._message(FakeBot())
+
+            result = await message.set_reaction(
+                [{'type': 'emoji', 'emoji': '❤'}],
+                is_big=True,
+            )
+
+            assert result is True
+            assert calls == [
+                (
+                    message.chat,
+                    1234,
+                    [{'type': 'emoji', 'emoji': '❤'}],
+                    True,
+                )
+            ]
+
+        asyncio.run(run())
+
+    def test_set_reaction_accepts_reaction_objects(self):
+        async def run():
+            calls = []
+
+            class FakeBot:
+                async def set_message_reaction(
+                    self, chat, message_id, reaction, *, is_big=None
+                ):
+                    calls.append((chat, message_id, reaction, is_big))
+                    return True
+
+            message = self._message(FakeBot())
+            reaction = emoji_reaction('❤')
+
+            result = await message.set_reaction([reaction])
+
+            assert result is True
+            assert calls == [(message.chat, 1234, [reaction], None)]
+
+        asyncio.run(run())
+
+    def test_set_reaction_without_bot_raises(self):
+        async def run():
+            message = self._message()
+            with pytest.raises(RuntimeError, match='no bot attached'):
+                await message.set_reaction([{'type': 'emoji', 'emoji': '❤'}])
 
         asyncio.run(run())
 

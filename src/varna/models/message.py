@@ -25,6 +25,7 @@ from .keyboard import (
 )
 from .message_entity import VarnaMessageEntities
 from .photo import VarnaPhotoSize
+from .reaction import VarnaReactionType
 from .sticker import VarnaSticker
 from .user import VarnaUser
 from .video import VarnaVideo
@@ -655,6 +656,39 @@ class VarnaMessage(VarnaObject):
             )
 
         return await self.bot.delete_message(self.chat, self.message_id)
+
+    async def set_reaction(
+        self,
+        reaction: Optional[list[Union[dict[str, Any], VarnaReactionType]]] = None,
+        *,
+        is_big: Optional[bool] = None,
+    ) -> bool:
+        """Change the chosen reactions on this message.
+
+        Args:
+            reaction: A list of reaction types, each of them either a raw
+                payload dictionary or a :class:`VarnaReactionType` object
+                (``emoji``, ``custom_emoji`` or ``paid``). Pass an empty
+                list to remove all reactions from the message.
+            is_big: Pass ``True`` to set the reaction with a big animation.
+
+        Returns:
+            ``True`` on success.
+
+        Raises:
+            RuntimeError: If this message has no bot attached.
+        """
+        if self.bot is None:
+            raise RuntimeError(
+                'cannot set reaction: this VarnaMessage has no bot attached'
+            )
+
+        return await self.bot.set_message_reaction(
+            self.chat,
+            self.message_id,
+            reaction,
+            is_big=is_big,
+        )
 
     async def edit_text(self, text: str, **kwargs: Any) -> VarnaMessage:
         """Edit the text of this message.

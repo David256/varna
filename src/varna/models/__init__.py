@@ -63,6 +63,15 @@ from .mask_position import VarnaMaskPosition
 from .message import VarnaMessage
 from .message_entity import VarnaMessageEntities, VarnaMessageEntity
 from .photo import VarnaPhotoSize
+from .reaction import (
+    VarnaReactionType,
+    VarnaReactionTypeCustomEmoji,
+    VarnaReactionTypeEmoji,
+    VarnaReactionTypePaid,
+    custom_emoji_reaction,
+    emoji_reaction,
+    paid_reaction,
+)
 from .sticker import VarnaSticker
 from .sticker_set import VarnaInputSticker, VarnaStickerSet
 from .update import VarnaUpdate
@@ -94,6 +103,13 @@ __all__ = [
     'VarnaFile',
     'VarnaMaskPosition',
     'VarnaPhotoSize',
+    'VarnaReactionType',
+    'VarnaReactionTypeEmoji',
+    'VarnaReactionTypeCustomEmoji',
+    'VarnaReactionTypePaid',
+    'emoji_reaction',
+    'custom_emoji_reaction',
+    'paid_reaction',
     'VarnaSticker',
     'VarnaInputSticker',
     'VarnaStickerSet',

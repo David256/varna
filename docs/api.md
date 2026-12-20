@@ -39,7 +39,7 @@ High-level methods (each mirrors a Bot API endpoint and returns model objects):
   `send_animation`, `send_voice`, `send_sticker` → `VarnaMessage`
 - `edit_message_text`, `edit_message_caption`, `edit_message_reply_markup` →
   `VarnaMessage`
-- `delete_message` → `bool`
+- `delete_message`, `set_message_reaction` → `bool`
 - `send_chat_action` → `bool`
 - `answer_callback_query`, `answer_inline_query` → `bool`
 - `approve_chat_join_request`, `decline_chat_join_request` → `bool`
@@ -115,6 +115,7 @@ Available convenience methods include:
 - `edit_message_reply_markup`
 - `edit_message_caption`
 - `delete_message`
+- `set_message_reaction`
 - `edit_ephemeral_message_text`
 - `edit_ephemeral_message_media`
 - `edit_ephemeral_message_caption`
@@ -405,6 +406,39 @@ The client exposes the matching low-level methods:
 `edit_ephemeral_message_caption`, `edit_ephemeral_message_reply_markup` and
 `delete_ephemeral_message`.
 
+### Reactions
+
+Set or change reactions on a message with `set_message_reaction`. The
+`reaction` parameter is a list of reaction type payloads:
+
+```python
+await bot.set_message_reaction(
+    chat_id,
+    message_id,
+    reaction=[{'type': 'emoji', 'emoji': '❤'}],
+    is_big=True,
+)
+```
+
+`{'type': 'custom_emoji', 'custom_emoji_id': '...'}` selects a custom emoji.
+Pass an empty list to remove all reactions. From a `VarnaMessage` object the
+same action is available as `await message.set_reaction(reaction, is_big=...)`.
+
+Reactions can also be built with the specialized `ReactionType` helpers:
+
+```python
+from varna import custom_emoji_reaction, emoji_reaction, paid_reaction
+
+await message.set_reaction([emoji_reaction('❤')])
+await message.set_reaction([custom_emoji_reaction('emoji-id')])
+await message.set_reaction([paid_reaction()])
+```
+
+The matching classes are `VarnaReactionTypeEmoji`, `VarnaReactionTypeCustomEmoji`
+and `VarnaReactionTypePaid`, all extending `VarnaReactionType`. Use
+`VarnaReactionType.from_dict(data)` to parse a raw `ReactionType` payload
+(for example the items of `VarnaChatFullInfo.available_reactions`).
+
 ## Models
 
 Every model wraps the raw JSON dictionary returned by the API and exposes its
@@ -434,6 +468,10 @@ fields as attributes.
 - `VarnaVideo`
 - `VarnaVoice`
 - `VarnaSticker`
+- `VarnaReactionType`
+- `VarnaReactionTypeEmoji`
+- `VarnaReactionTypeCustomEmoji`
+- `VarnaReactionTypePaid`
 - `VarnaBotCommand`
 - `VarnaBotCommandScope`
 
