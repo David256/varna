@@ -24,6 +24,7 @@ if TYPE_CHECKING:
         InlineKeyboardMarkup,
         InlineQueryResult,
         InlineQueryResultsButton,
+        InputMedia,
         ReplyKeyboardMarkup,
         ReplyKeyboardRemove,
         VarnaBotCommand,
@@ -124,6 +125,8 @@ def _contains_input_file(value: Any) -> bool:
         return any(_contains_input_file(item) for item in value.values())
     if isinstance(value, (list, tuple)):
         return any(_contains_input_file(item) for item in value)
+    if hasattr(value, 'to_dict'):
+        return _contains_input_file(value.to_dict())
     return False
 
 
@@ -158,6 +161,8 @@ def _multipart_parts(
             }
         if isinstance(value, (list, tuple)):
             return [transform(item, field_prefix) for item in value]
+        if hasattr(value, 'to_dict'):
+            return transform(value.to_dict(), field_prefix)
         return _to_jsonable(value)
 
     for key, value in params.items():
@@ -859,6 +864,44 @@ class VarnaClient:
             suggested_post_parameters=suggested_post_parameters,
             reply_parameters=reply_parameters,
             reply_markup=reply_markup,
+            **kwargs,
+        )
+        return response['result']
+
+    async def send_media_group(
+        self,
+        chat_id: ChatIdOrUsername,
+        media: list[Union[InputMedia, dict[str, Any]]],
+        *,
+        business_connection_id: Optional[str] = None,
+        message_thread_id: Optional[int] = None,
+        direct_messages_topic_id: Optional[int] = None,
+        disable_notification: Optional[bool] = None,
+        protect_content: Optional[bool] = None,
+        allow_paid_broadcast: Optional[bool] = None,
+        message_effect_id: Optional[str] = None,
+        reply_parameters: Optional[ReplyParametersDict] = None,
+        **kwargs: Any,
+    ) -> list[dict[str, Any]]:
+        """Send a group of photos, videos, documents or audios as an album.
+
+        ``media`` is a list of 2-10 :class:`InputMedia` objects (or raw
+        payload dictionaries) describing the messages to send.
+
+        See: https://core.telegram.org/bots/api#sendmediagroup
+        """
+        response = await self.api_request(
+            'sendMediaGroup',
+            chat_id=chat_id,
+            media=media,
+            business_connection_id=business_connection_id,
+            message_thread_id=message_thread_id,
+            direct_messages_topic_id=direct_messages_topic_id,
+            disable_notification=disable_notification,
+            protect_content=protect_content,
+            allow_paid_broadcast=allow_paid_broadcast,
+            message_effect_id=message_effect_id,
+            reply_parameters=reply_parameters,
             **kwargs,
         )
         return response['result']

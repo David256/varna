@@ -23,6 +23,14 @@ from .chat_photo import VarnaChatPhoto
 from .chosen_inline_result import VarnaChosenInlineResult
 from .document import VarnaDocument
 from .file import VarnaFile
+from .input_media import (
+    InputMedia,
+    InputMediaAudio,
+    InputMediaDocument,
+    InputMediaLivePhoto,
+    InputMediaPhoto,
+    InputMediaVideo,
+)
 from .inline_query import (
     InlineQueryResult,
     InlineQueryResultArticle,
@@ -113,6 +121,12 @@ __all__ = [
     'VarnaSticker',
     'VarnaInputSticker',
     'VarnaStickerSet',
+    'InputMedia',
+    'InputMediaPhoto',
+    'InputMediaVideo',
+    'InputMediaAudio',
+    'InputMediaDocument',
+    'InputMediaLivePhoto',
     'VarnaUpdate',
     'VarnaVideo',
     'VarnaVoice',

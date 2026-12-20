@@ -7,6 +7,7 @@ import pytest
 from varna.models import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    InputMediaPhoto,
     VarnaChat,
     VarnaMessage,
     VarnaUser,
@@ -384,6 +385,67 @@ class TestVarnaMessageSending:
             message = self._message()
             with pytest.raises(RuntimeError, match='no bot attached'):
                 await message.set_reaction([{'type': 'emoji', 'emoji': '❤'}])
+
+        asyncio.run(run())
+
+    def test_send_media_group_uses_chat(self):
+        async def run():
+            calls = []
+
+            class FakeBot:
+                async def send_media_group(self, chat, media, **kwargs):
+                    calls.append((chat, media, kwargs))
+                    return [
+                        VarnaMessage(
+                            {
+                                'message_id': 1,
+                                'date': 1600000000,
+                                'chat': {'id': chat.id, 'type': 'private'},
+                            },
+                            bot=self,
+                        )
+                    ]
+
+            message = self._message(FakeBot())
+            media = [InputMediaPhoto('p1')]
+
+            result = await message.send_media_group(media)
+
+            assert len(result) == 1
+            assert result[0].message_id == 1
+            assert calls == [(message.chat, media, {})]
+
+        asyncio.run(run())
+
+    def test_reply_media_group_sets_reply_parameters(self):
+        async def run():
+            calls = []
+
+            class FakeBot:
+                async def send_media_group(self, chat, media, **kwargs):
+                    calls.append((chat, media, kwargs))
+                    return []
+
+            message = self._message(FakeBot())
+            media = [InputMediaPhoto('p1')]
+
+            await message.reply_media_group(media)
+
+            assert calls == [
+                (
+                    message.chat,
+                    media,
+                    {'reply_parameters': {'message_id': 1234}},
+                )
+            ]
+
+        asyncio.run(run())
+
+    def test_send_media_group_without_bot_raises(self):
+        async def run():
+            message = self._message()
+            with pytest.raises(RuntimeError, match='no bot attached'):
+                await message.send_media_group([InputMediaPhoto('p1')])
 
         asyncio.run(run())
 

@@ -37,6 +37,7 @@ High-level methods (each mirrors a Bot API endpoint and returns model objects):
 
 - `send_message`, `send_photo`, `send_document`, `send_audio`, `send_video`,
   `send_animation`, `send_voice`, `send_sticker` → `VarnaMessage`
+- `send_media_group` → `list[VarnaMessage]`
 - `edit_message_text`, `edit_message_caption`, `edit_message_reply_markup` →
   `VarnaMessage`
 - `delete_message`, `set_message_reaction` → `bool`
@@ -91,6 +92,7 @@ Available convenience methods include:
 - `send_animation`
 - `send_voice`
 - `send_sticker`
+- `send_media_group`
 - `get_sticker_set`
 - `get_custom_emoji_stickers`
 - `upload_sticker_file`
@@ -472,6 +474,12 @@ fields as attributes.
 - `VarnaReactionTypeEmoji`
 - `VarnaReactionTypeCustomEmoji`
 - `VarnaReactionTypePaid`
+- `InputMedia`
+- `InputMediaPhoto`
+- `InputMediaVideo`
+- `InputMediaAudio`
+- `InputMediaDocument`
+- `InputMediaLivePhoto`
 - `VarnaBotCommand`
 - `VarnaBotCommandScope`
 
@@ -629,6 +637,32 @@ helpers on `VarnaBot` (`create_new_sticker_set`, `add_sticker_to_set`,
 `set_sticker_set_thumbnail`, `set_custom_emoji_sticker_set_thumbnail` and
 `delete_sticker_set`). `upload_sticker_file` uploads a local file before
 referencing it in a `VarnaInputSticker`.
+
+### Media groups
+
+Send an album of 2-10 media with `send_media_group`, describing each item
+with an `InputMedia` object:
+
+```python
+from varna import InputMediaPhoto, InputMediaVideo
+
+await bot.send_media_group(
+    chat,
+    [
+        InputMediaPhoto('photo-file-id', caption='before'),
+        InputMediaVideo('video-file-id', caption='after'),
+    ],
+)
+```
+
+The supported types are `InputMediaPhoto`, `InputMediaVideo`,
+`InputMediaAudio`, `InputMediaDocument` and `InputMediaLivePhoto`, all
+extending `InputMedia`. The `media` argument of each accepts a `file_id`,
+an HTTP URL, or an `InputFile` for local uploads; `InputMediaVideo` also
+accepts `thumbnail` and `cover`, and `InputMediaLivePhoto` requires a
+`photo` (its static image). From a `VarnaMessage` object the same action is
+available as `await message.send_media_group(media)` and
+`await message.reply_media_group(media)`.
 
 ### Message entities
 

@@ -7,7 +7,8 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from varna.client import DEFAULT_REQUEST_TIMEOUT, TelegramError, VarnaClient
-from varna.models import emoji_reaction
+from varna.input_file import InputFile
+from varna.models import InputMediaPhoto, InputMediaVideo, emoji_reaction
 
 
 class TestVarnaClientInit:
@@ -420,6 +421,71 @@ class TestSetMessageReaction:
                 'reaction': [reaction],
                 'is_big': None,
             }
+
+        asyncio.run(run())
+
+
+class TestSendMediaGroup:
+    def test_send_media_group_returns_result_and_forwards_params(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client.api_request = AsyncMock(
+                return_value={
+                    'ok': True,
+                    'result': [
+                        {'message_id': 1},
+                        {'message_id': 2},
+                    ],
+                }
+            )
+
+            media = [InputMediaPhoto('p1'), InputMediaVideo('v1')]
+            result = await client.send_media_group(
+                5,
+                media,
+                disable_notification=True,
+            )
+
+            assert result == [{'message_id': 1}, {'message_id': 2}]
+            assert client.api_request.call_args.kwargs == {
+                'chat_id': 5,
+                'media': media,
+                'business_connection_id': None,
+                'message_thread_id': None,
+                'direct_messages_topic_id': None,
+                'disable_notification': True,
+                'protect_content': None,
+                'allow_paid_broadcast': None,
+                'message_effect_id': None,
+                'reply_parameters': None,
+            }
+
+        asyncio.run(run())
+
+    def test_send_media_group_uploads_input_files(self):
+        async def run():
+            client = VarnaClient('TOKEN')
+            client._post = MagicMock(
+                return_value=(
+                    200,
+                    '{"ok": true, "result": [{"message_id": 1}]}',
+                )
+            )
+
+            media = [
+                InputMediaPhoto(InputFile(b'PHOTO', filename='a.jpg')),
+                InputMediaVideo('video-file-id'),
+            ]
+            await client.send_media_group(5, media)
+
+            url, body, timeout = client._post.call_args[0]
+            kwargs = client._post.call_args.kwargs
+
+            assert url == 'https://api.telegram.org/botTOKEN/sendMediaGroup'
+            assert 'multipart/form-data; boundary=' in kwargs['content_type']
+            assert b'PHOTO' in body
+            assert b'name="media0"; filename="a.jpg"' in body
+            assert b'attach://media0' in body
 
         asyncio.run(run())
 

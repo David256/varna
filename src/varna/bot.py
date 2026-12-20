@@ -26,6 +26,7 @@ from varna.models import (
     InlineKeyboardMarkup,
     InlineQueryResult,
     InlineQueryResultsButton,
+    InputMedia,
     VarnaBotCommand,
     VarnaBotCommandScope,
     VarnaBotFullInfo,
@@ -364,6 +365,24 @@ class VarnaBot:
                 self._chat_id(chat), sticker, **kwargs
             )
         )
+
+    async def send_media_group(
+        self,
+        chat: Chat,
+        media: list[Union[InputMedia, dict[str, Any]]],
+        **kwargs: Any,
+    ) -> list[VarnaMessage]:
+        """Send an album and return the messages as ``VarnaMessage`` objects.
+
+        ``media`` is a list of 2-10 :class:`InputMedia` objects (or raw
+        payload dictionaries) describing the messages to send.
+
+        See: https://core.telegram.org/bots/api#sendmediagroup
+        """
+        result = await self.client.send_media_group(
+            self._chat_id(chat), media, **kwargs
+        )
+        return [self._message(item) for item in result]
 
     # ------------------------------------------------------------------ #
     # Files                                                               #

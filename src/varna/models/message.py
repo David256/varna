@@ -17,6 +17,7 @@ from .base import VarnaObject
 from .chat import VarnaChat
 from .chat_action import VarnaChatAction
 from .document import VarnaDocument
+from .input_media import InputMedia
 from .keyboard import (
     ForceReply,
     InlineKeyboardMarkup,
@@ -640,6 +641,42 @@ class VarnaMessage(VarnaObject):
             )
 
         return await self.sticker.download()
+
+    async def send_media_group(
+        self,
+        media: list[Union[InputMedia, dict[str, Any]]],
+        **kwargs: Any,
+    ) -> list[VarnaMessage]:
+        """Send an album to this message's chat.
+
+        Args:
+            media: A list of 2-10 :class:`InputMedia` objects (or raw
+                payload dictionaries) describing the messages to send.
+            **kwargs: Extra parameters forwarded to
+                :meth:`VarnaBot.send_media_group`.
+
+        Returns:
+            The sent messages as a list of :class:`VarnaMessage`.
+
+        Raises:
+            RuntimeError: If this message has no bot attached.
+        """
+        if self.bot is None:
+            raise RuntimeError(
+                'cannot send a media group: this VarnaMessage has no bot '
+                'attached'
+            )
+
+        return await self.bot.send_media_group(self.chat, media, **kwargs)
+
+    async def reply_media_group(
+        self,
+        media: list[Union[InputMedia, dict[str, Any]]],
+        **kwargs: Any,
+    ) -> list[VarnaMessage]:
+        """Reply with an album to this message in its chat."""
+        kwargs.setdefault('reply_parameters', {'message_id': self.message_id})
+        return await self.send_media_group(media, **kwargs)
 
     async def delete(self) -> bool:
         """Delete this message.

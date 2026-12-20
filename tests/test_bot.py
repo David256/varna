@@ -10,6 +10,7 @@ from varna.client import VarnaClient
 from varna.event import EventHandler, EventType
 from varna.filters import FilterForCommand
 from varna.models import (
+    InputMediaPhoto,
     VarnaChat,
     VarnaChatFullInfo,
     VarnaChatInviteLink,
@@ -685,6 +686,29 @@ class TestChatMemberHelpers:
                 42,
                 20,
             )
+
+        asyncio.run(run())
+
+
+class TestSendMediaGroup:
+    def test_send_media_group_delegates_and_wraps(self):
+        async def run():
+            bot = VarnaBot(token='TOKEN')
+            bot.client.send_media_group = AsyncMock(
+                return_value=[
+                    {'message_id': 1, 'date': 1, 'chat': {'id': 5, 'type': 'private'}},
+                    {'message_id': 2, 'date': 1, 'chat': {'id': 5, 'type': 'private'}},
+                ]
+            )
+
+            media = [InputMediaPhoto('p1')]
+            result = await bot.send_media_group(5, media)
+
+            assert len(result) == 2
+            assert all(isinstance(item, VarnaMessage) for item in result)
+            assert [item.message_id for item in result] == [1, 2]
+            assert result[0].bot is bot
+            bot.client.send_media_group.assert_awaited_once_with(5, media)
 
         asyncio.run(run())
 
