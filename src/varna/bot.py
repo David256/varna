@@ -27,9 +27,13 @@ from varna.models import (
     InlineQueryResult,
     InlineQueryResultsButton,
     InputMedia,
+    InputProfilePhoto,
     VarnaBotCommand,
     VarnaBotCommandScope,
+    VarnaBotDescription,
     VarnaBotFullInfo,
+    VarnaBotName,
+    VarnaBotShortDescription,
     VarnaCallbackQuery,
     VarnaChat,
     VarnaChatFullInfo,
@@ -1142,6 +1146,111 @@ class VarnaBot:
             )
             for item in result
         ]
+
+    async def set_my_name(
+        self,
+        *,
+        name: Optional[str] = None,
+        language_code: Optional[str] = None,
+    ) -> bool:
+        """Change the bot's name.
+
+        See: https://core.telegram.org/bots/api#setmyname
+        """
+        return await self.client.set_my_name(
+            name=name,
+            language_code=language_code,
+        )
+
+    async def get_my_name(
+        self,
+        *,
+        language_code: Optional[str] = None,
+    ) -> VarnaBotName:
+        """Return the current bot name for a language.
+
+        See: https://core.telegram.org/bots/api#getmyname
+        """
+        return VarnaBotName(
+            await self.client.get_my_name(language_code=language_code)
+        )
+
+    async def set_my_description(
+        self,
+        *,
+        description: Optional[str] = None,
+        language_code: Optional[str] = None,
+    ) -> bool:
+        """Change the bot's description.
+
+        See: https://core.telegram.org/bots/api#setmydescription
+        """
+        return await self.client.set_my_description(
+            description=description,
+            language_code=language_code,
+        )
+
+    async def get_my_description(
+        self,
+        *,
+        language_code: Optional[str] = None,
+    ) -> VarnaBotDescription:
+        """Return the current bot description for a language.
+
+        See: https://core.telegram.org/bots/api#getmydescription
+        """
+        return VarnaBotDescription(
+            await self.client.get_my_description(
+                language_code=language_code
+            )
+        )
+
+    async def set_my_short_description(
+        self,
+        *,
+        short_description: Optional[str] = None,
+        language_code: Optional[str] = None,
+    ) -> bool:
+        """Change the bot's short description.
+
+        See: https://core.telegram.org/bots/api#setmyshortdescription
+        """
+        return await self.client.set_my_short_description(
+            short_description=short_description,
+            language_code=language_code,
+        )
+
+    async def get_my_short_description(
+        self,
+        *,
+        language_code: Optional[str] = None,
+    ) -> VarnaBotShortDescription:
+        """Return the current bot short description for a language.
+
+        See: https://core.telegram.org/bots/api#getmyshortdescription
+        """
+        return VarnaBotShortDescription(
+            await self.client.get_my_short_description(
+                language_code=language_code
+            )
+        )
+
+    async def set_my_profile_photo(
+        self,
+        photo: InputProfilePhoto,
+    ) -> bool:
+        """Change the bot's profile photo.
+
+        See: https://core.telegram.org/bots/api#setmyprofilephoto
+        """
+        return await self.client.set_my_profile_photo(photo)
+
+    async def remove_my_profile_photo(self) -> bool:
+        """Remove the bot's profile photo.
+
+        See: https://core.telegram.org/bots/api#removemyprofilephoto
+        """
+        return await self.client.remove_my_profile_photo()
 
     # ------------------------------------------------------------------ #
     # Polling                                                            #

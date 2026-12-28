@@ -12,6 +12,11 @@ from .audio import VarnaAudio
 from .base import VarnaObject
 from .bot_command import VarnaBotCommand, VarnaBotCommandScope
 from .bot_full_info import VarnaBotFullInfo
+from .bot_name import (
+    VarnaBotDescription,
+    VarnaBotName,
+    VarnaBotShortDescription,
+)
 from .callback_query import VarnaCallbackQuery
 from .chat import VarnaChat
 from .chat_action import VarnaChatAction
@@ -30,6 +35,11 @@ from .input_media import (
     InputMediaLivePhoto,
     InputMediaPhoto,
     InputMediaVideo,
+)
+from .input_profile_photo import (
+    InputProfilePhoto,
+    InputProfilePhotoAnimated,
+    InputProfilePhotoStatic,
 )
 from .inline_query import (
     InlineQueryResult,
@@ -92,7 +102,10 @@ __all__ = [
     'VarnaAudio',
     'VarnaBotCommand',
     'VarnaBotCommandScope',
+    'VarnaBotDescription',
     'VarnaBotFullInfo',
+    'VarnaBotName',
+    'VarnaBotShortDescription',
     'VarnaObject',
     'VarnaUser',
     'VarnaChat',
@@ -127,6 +140,9 @@ __all__ = [
     'InputMediaAudio',
     'InputMediaDocument',
     'InputMediaLivePhoto',
+    'InputProfilePhoto',
+    'InputProfilePhotoStatic',
+    'InputProfilePhotoAnimated',
     'VarnaUpdate',
     'VarnaVideo',
     'VarnaVoice',

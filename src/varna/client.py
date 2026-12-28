@@ -25,6 +25,7 @@ if TYPE_CHECKING:
         InlineQueryResult,
         InlineQueryResultsButton,
         InputMedia,
+        InputProfilePhoto,
         ReplyKeyboardMarkup,
         ReplyKeyboardRemove,
         VarnaBotCommand,
@@ -1562,6 +1563,129 @@ class VarnaClient:
             scope=scope,
             language_code=language_code,
         )
+        return response['result']
+
+    async def set_my_name(
+        self,
+        *,
+        name: Optional[str] = None,
+        language_code: Optional[str] = None,
+    ) -> bool:
+        """Change the bot's name.
+
+        See: https://core.telegram.org/bots/api#setmyname
+        """
+        response = await self.api_request(
+            'setMyName',
+            name=name,
+            language_code=language_code,
+        )
+        return response['result']
+
+    async def get_my_name(
+        self,
+        *,
+        language_code: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Return the current bot name for a language.
+
+        See: https://core.telegram.org/bots/api#getmyname
+        """
+        response = await self.api_request(
+            'getMyName',
+            language_code=language_code,
+        )
+        return response['result']
+
+    async def set_my_description(
+        self,
+        *,
+        description: Optional[str] = None,
+        language_code: Optional[str] = None,
+    ) -> bool:
+        """Change the bot's description.
+
+        See: https://core.telegram.org/bots/api#setmydescription
+        """
+        response = await self.api_request(
+            'setMyDescription',
+            description=description,
+            language_code=language_code,
+        )
+        return response['result']
+
+    async def get_my_description(
+        self,
+        *,
+        language_code: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Return the current bot description for a language.
+
+        See: https://core.telegram.org/bots/api#getmydescription
+        """
+        response = await self.api_request(
+            'getMyDescription',
+            language_code=language_code,
+        )
+        return response['result']
+
+    async def set_my_short_description(
+        self,
+        *,
+        short_description: Optional[str] = None,
+        language_code: Optional[str] = None,
+    ) -> bool:
+        """Change the bot's short description.
+
+        See: https://core.telegram.org/bots/api#setmyshortdescription
+        """
+        response = await self.api_request(
+            'setMyShortDescription',
+            short_description=short_description,
+            language_code=language_code,
+        )
+        return response['result']
+
+    async def get_my_short_description(
+        self,
+        *,
+        language_code: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Return the current bot short description for a language.
+
+        See: https://core.telegram.org/bots/api#getmyshortdescription
+        """
+        response = await self.api_request(
+            'getMyShortDescription',
+            language_code=language_code,
+        )
+        return response['result']
+
+    async def set_my_profile_photo(
+        self,
+        photo: InputProfilePhoto,
+    ) -> bool:
+        """Change the bot's profile photo.
+
+        Args:
+            photo: An :class:`InputProfilePhoto` describing the new photo.
+                Profile photos can only be uploaded as new files, so the
+                underlying media must be a local :class:`InputFile`.
+
+        See: https://core.telegram.org/bots/api#setmyprofilephoto
+        """
+        response = await self.api_request(
+            'setMyProfilePhoto',
+            photo=photo,
+        )
+        return response['result']
+
+    async def remove_my_profile_photo(self) -> bool:
+        """Remove the bot's profile photo.
+
+        See: https://core.telegram.org/bots/api#removemyprofilephoto
+        """
+        response = await self.api_request('removeMyProfilePhoto')
         return response['result']
 
     async def get_updates(
