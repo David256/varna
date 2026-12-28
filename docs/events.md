@@ -28,10 +28,11 @@ bot.add_listener(MyListener)
 - `EventType.TEXT`
 - `EventType.COMMAND`
 - `EventType.HASHTAG`
+- `EventType.MESSAGE` (matches any message)
 - `EventType.CALLBACK_QUERY`
 - `EventType.INLINE_QUERY`
 - `EventType.CHOSEN_INLINE_RESULT`
-- `EventType.PHOTO`, `DOCUMENT`, `VIDEO`, `ANIMATION`, `AUDIO`, `VOICE`, `STICKER`, `DICE`
+- `EventType.PHOTO`, `DOCUMENT`, `VIDEO`, `VIDEO_NOTE`, `ANIMATION`, `AUDIO`, `VOICE`, `STICKER`, `DICE`
 - `EventType.NEW_CHAT_MEMBERS`
 - `EventType.CHAT_JOIN_REQUEST`
 - ... and more.

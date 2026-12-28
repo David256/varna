@@ -149,10 +149,14 @@ class VarnaBot:
         """Return the event types that match a message's content."""
         raw = message.raw
 
+        # Every message matches the generic MESSAGE event type.
+        event_types: list[EventType] = [EventType.MESSAGE]
+
         media_types = (
             ('photo', EventType.PHOTO),
             ('document', EventType.DOCUMENT),
             ('video', EventType.VIDEO),
+            ('video_note', EventType.VIDEO_NOTE),
             ('animation', EventType.ANIMATION),
             ('audio', EventType.AUDIO),
             ('voice', EventType.VOICE),
@@ -162,17 +166,21 @@ class VarnaBot:
         )
         for key, event_type in media_types:
             if key in raw:
-                return [event_type]
+                event_types.append(event_type)
+                return event_types
 
         if message.command is not None:
-            return [EventType.COMMAND]
+            event_types.append(EventType.COMMAND)
+            return event_types
 
         if message.text is not None:
             if message.text.startswith('#'):
-                return [EventType.HASHTAG]
-            return [EventType.TEXT]
+                event_types.append(EventType.HASHTAG)
+            else:
+                event_types.append(EventType.TEXT)
+            return event_types
 
-        return []
+        return event_types
 
     async def process_message(self, message: VarnaMessage) -> None:
         """Dispatch a single message to every matching listener."""

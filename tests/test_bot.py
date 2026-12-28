@@ -207,10 +207,10 @@ class TestEventTypes:
     @pytest.mark.parametrize(
         'message,expected',
         [
-            (make_message('/start'), [EventType.COMMAND]),
-            (make_message('hola'), [EventType.TEXT]),
-            (make_message('#hola'), [EventType.HASHTAG]),
-            (make_message(photo=[{'file_id': 'x'}]), [EventType.PHOTO]),
+            (make_message('/start'), [EventType.MESSAGE, EventType.COMMAND]),
+            (make_message('hola'), [EventType.MESSAGE, EventType.TEXT]),
+            (make_message('#hola'), [EventType.MESSAGE, EventType.HASHTAG]),
+            (make_message(photo=[{'file_id': 'x'}]), [EventType.MESSAGE, EventType.PHOTO]),
             (
                 make_message(
                     video={
@@ -221,7 +221,18 @@ class TestEventTypes:
                         'duration': 10,
                     }
                 ),
-                [EventType.VIDEO],
+                [EventType.MESSAGE, EventType.VIDEO],
+            ),
+            (
+                make_message(
+                    video_note={
+                        'file_id': 'x',
+                        'file_unique_id': 'u',
+                        'length': 10,
+                        'duration': 5,
+                    }
+                ),
+                [EventType.MESSAGE, EventType.VIDEO_NOTE],
             ),
             (
                 make_message(
@@ -233,7 +244,7 @@ class TestEventTypes:
                         'duration': 3,
                     }
                 ),
-                [EventType.ANIMATION],
+                [EventType.MESSAGE, EventType.ANIMATION],
             ),
             (
                 make_message(
@@ -243,7 +254,7 @@ class TestEventTypes:
                         'duration': 3,
                     }
                 ),
-                [EventType.AUDIO],
+                [EventType.MESSAGE, EventType.AUDIO],
             ),
             (
                 make_message(
@@ -253,7 +264,7 @@ class TestEventTypes:
                         'duration': 5,
                     }
                 ),
-                [EventType.VOICE],
+                [EventType.MESSAGE, EventType.VOICE],
             ),
             (
                 make_message(
@@ -267,12 +278,12 @@ class TestEventTypes:
                         'is_video': False,
                     }
                 ),
-                [EventType.STICKER],
+                [EventType.MESSAGE, EventType.STICKER],
             ),
-            (make_message(dice={'emoji': '🎲'}), [EventType.DICE]),
+            (make_message(dice={'emoji': '🎲'}), [EventType.MESSAGE, EventType.DICE]),
             (
                 make_message(new_chat_members=[{'id': 1}]),
-                [EventType.NEW_CHAT_MEMBERS],
+                [EventType.MESSAGE, EventType.NEW_CHAT_MEMBERS],
             ),
         ],
     )
@@ -282,7 +293,7 @@ class TestEventTypes:
 
     def test_no_content_returns_no_events(self):
         bot = VarnaBot(token='TOKEN')
-        assert bot._event_types_for(make_message()) == []
+        assert bot._event_types_for(make_message()) == [EventType.MESSAGE]
 
 
 class TestProcessUpdate:

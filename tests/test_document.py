@@ -390,7 +390,10 @@ class TestDocumentEventDispatch:
         bot = VarnaBot(token='TOKEN')
         message = document_message()
 
-        assert bot._event_types_for(message) == [EventType.DOCUMENT]
+        assert bot._event_types_for(message) == [
+            EventType.MESSAGE,
+            EventType.DOCUMENT,
+        ]
 
     def test_document_listener_receives_document(self):
         async def main():

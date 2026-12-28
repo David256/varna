@@ -40,6 +40,7 @@ class EventType(enum.Enum):
     PHOTO = 'PHOTO'
     DOCUMENT = 'DOCUMENT'
     VIDEO = 'VIDEO'
+    VIDEO_NOTE = 'VIDEO_NOTE'
     AUDIO = 'AUDIO'
     VOICE = 'VOICE'
     ANIMATION = 'ANIMATION'
@@ -49,6 +50,7 @@ class EventType(enum.Enum):
     INLINE_QUERY = 'INLINE_QUERY'
     CHOSEN_INLINE_RESULT = 'CHOSEN_INLINE_RESULT'
     CHAT_JOIN_REQUEST = 'CHAT_JOIN_REQUEST'
+    MESSAGE = 'MESSAGE'
 
 
 class EventListener:
@@ -71,6 +73,7 @@ class EventListener:
             EventType.PHOTO: {},
             EventType.DOCUMENT: {},
             EventType.VIDEO: {},
+            EventType.VIDEO_NOTE: {},
             EventType.CALLBACK_QUERY: {},
             EventType.AUDIO: {},
             EventType.VOICE: {},
@@ -81,6 +84,7 @@ class EventListener:
             EventType.INLINE_QUERY: {},
             EventType.CHOSEN_INLINE_RESULT: {},
             EventType.CHAT_JOIN_REQUEST: {},
+            EventType.MESSAGE: {},
         }
 
     def register_listener(self, cls: type[Any]) -> None:
