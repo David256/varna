@@ -106,6 +106,7 @@ class EventListener:
         self,
         method: EventHandlerMethodType,
         *event_types: EventType,
+        prefix: str | None = None,
     ) -> None:
         """Register a single handler method for the given event types.
 
@@ -118,8 +119,18 @@ class EventListener:
             method: The async handler to register.
             *event_types: One or more :class:`EventType` values the handler
                 should respond to.
+            prefix: Optional prefix for the registration key. When provided
+                it is prepended to the generated key (separated by a dot).
         """
-        key = method.__name__
+        owner = getattr(method, '__self__', None)
+        if owner is not None:
+            key = f'{type(owner).__name__}.{method.__name__}'
+        else:
+            key = method.__name__
+
+        if prefix:
+            key = f'{prefix}.{key}'
+
         for event_type in event_types:
             self.listeners[event_type][key] = method
 
