@@ -61,6 +61,37 @@ class TestVarnaBotInit:
             for key in bot.event_listener.listeners[EventType.TEXT]
         )
 
+    def test_registers_single_handler_method(self):
+        async def on_text(message):
+            pass
+
+        bot = VarnaBot(token='TOKEN')
+        bot.event_listener.register_handler(on_text, EventType.TEXT)
+
+        assert (
+            bot.event_listener.listeners[EventType.TEXT]['on_text'] is on_text
+        )
+
+    def test_registers_single_handler_for_multiple_events(self):
+        async def on_media(message):
+            pass
+
+        bot = VarnaBot(token='TOKEN')
+        bot.event_listener.register_handler(
+            on_media,
+            EventType.PHOTO,
+            EventType.DOCUMENT,
+        )
+
+        assert (
+            bot.event_listener.listeners[EventType.PHOTO]['on_media']
+            is on_media
+        )
+        assert (
+            bot.event_listener.listeners[EventType.DOCUMENT]['on_media']
+            is on_media
+        )
+
 
 class TestDispatch:
     def test_text_listener_receives_text(self):

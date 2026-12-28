@@ -98,6 +98,27 @@ class EventListener:
                 for each in event_type:
                     self.listeners[each][key] = method
 
+    def register_handler(
+        self,
+        method: EventHandlerMethodType,
+        *event_types: EventType,
+    ) -> None:
+        """Register a single handler method for the given event types.
+
+        Unlike :meth:`register_listener`, which scans a listener class for
+        decorated methods, this registers one callable directly.
+
+        Prefer using :meth:`register_listener` over this method.
+
+        Args:
+            method: The async handler to register.
+            *event_types: One or more :class:`EventType` values the handler
+                should respond to.
+        """
+        key = method.__name__
+        for event_type in event_types:
+            self.listeners[event_type][key] = method
+
 
 class EventHandler:
     """Event handler"""
