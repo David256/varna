@@ -9,7 +9,7 @@ for advanced use).
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Optional, Type, Union
+from typing import Any
 
 from varna._protocols import Chat, ChatIdOrUsername, User
 from varna.client import (
@@ -52,16 +52,17 @@ from varna.models import (
     VarnaUser,
 )
 
+
 class VarnaBot:
     """Poll updates from Telegram and dispatch them to registered listeners."""
 
     def __init__(
         self,
-        token: Optional[str] = None,
+        token: str | None = None,
         *,
-        client: Optional[VarnaClient] = None,
-        base_url: Optional[str] = None,
-        listeners: Optional[list[Type[Any]]] = None,
+        client: VarnaClient | None = None,
+        base_url: str | None = None,
+        listeners: list[type[Any]] | None = None,
     ) -> None:
         """Create a bot.
 
@@ -80,11 +81,15 @@ class VarnaBot:
         if client is not None:
             self.client = client
         elif token:
-            self.client = VarnaClient(token, base_url=base_url) if base_url is not None else VarnaClient(token)
+            self.client = (
+                VarnaClient(token, base_url=base_url)
+                if base_url is not None
+                else VarnaClient(token)
+            )
         else:
             raise ValueError('a token or a client is required')
 
-        self.listener_classes: list[Type[Any]] = []
+        self.listener_classes: list[type[Any]] = []
         for listener in listeners or []:
             self.add_listener(listener)
 
@@ -127,7 +132,7 @@ class VarnaBot:
     # Listener registration                                               #
     # ------------------------------------------------------------------ #
 
-    def add_listener(self, cls: Type[Any]) -> None:
+    def add_listener(self, cls: type[Any]) -> None:
         """Register a listener class.
 
         The class is instantiated with the bot itself and every method
@@ -227,7 +232,9 @@ class VarnaBot:
         if update.inline_query is not None:
             await self.process_inline_query(update.inline_query)
         if update.chosen_inline_result is not None:
-            await self.process_chosen_inline_result(update.chosen_inline_result)
+            await self.process_chosen_inline_result(
+                update.chosen_inline_result
+            )
         if update.chat_join_request is not None:
             await self.process_chat_join_request(update.chat_join_request)
 
@@ -240,9 +247,9 @@ class VarnaBot:
         chat: Chat,
         text: str,
         *,
-        reply_to_message_id: Optional[int] = None,
-        receiver_user_id: Optional[User] = None,
-        callback_query_id: Optional[str] = None,
+        reply_to_message_id: int | None = None,
+        receiver_user_id: User | None = None,
+        callback_query_id: str | None = None,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send a text message and return it as a :class:`VarnaMessage`.
@@ -283,7 +290,7 @@ class VarnaBot:
     async def send_document(
         self,
         chat: Chat,
-        document: Union[str, InputFile],
+        document: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send a document and return it as a :class:`VarnaMessage`.
@@ -299,7 +306,7 @@ class VarnaBot:
     async def send_audio(
         self,
         chat: Chat,
-        audio: Union[str, InputFile],
+        audio: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send an audio file and return it as a :class:`VarnaMessage`.
@@ -313,7 +320,7 @@ class VarnaBot:
     async def send_video(
         self,
         chat: Chat,
-        video: Union[str, InputFile],
+        video: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send a video and return it as a :class:`VarnaMessage`.
@@ -327,7 +334,7 @@ class VarnaBot:
     async def send_animation(
         self,
         chat: Chat,
-        animation: Union[str, InputFile],
+        animation: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send an animation (GIF) and return it as a :class:`VarnaMessage`.
@@ -343,7 +350,7 @@ class VarnaBot:
     async def send_voice(
         self,
         chat: Chat,
-        voice: Union[str, InputFile],
+        voice: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send a voice note and return it as a :class:`VarnaMessage`.
@@ -357,7 +364,7 @@ class VarnaBot:
     async def send_sticker(
         self,
         chat: Chat,
-        sticker: Union[str, InputFile],
+        sticker: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send a sticker and return it as a :class:`VarnaMessage`.
@@ -373,7 +380,7 @@ class VarnaBot:
     async def send_media_group(
         self,
         chat: Chat,
-        media: list[Union[InputMedia, dict[str, Any]]],
+        media: list[InputMedia | dict[str, Any]],
         **kwargs: Any,
     ) -> list[VarnaMessage]:
         """Send an album and return the messages as ``VarnaMessage`` objects.
@@ -433,9 +440,7 @@ class VarnaBot:
 
         See: https://core.telegram.org/bots/api#getcustomemojistickers
         """
-        result = await self.client.get_custom_emoji_stickers(
-            custom_emoji_ids
-        )
+        result = await self.client.get_custom_emoji_stickers(custom_emoji_ids)
         return [self._sticker(item) for item in result]
 
     async def upload_sticker_file(
@@ -462,8 +467,8 @@ class VarnaBot:
         title: str,
         stickers: list[VarnaInputSticker],
         *,
-        sticker_type: Optional[str] = None,
-        needs_repainting: Optional[bool] = None,
+        sticker_type: str | None = None,
+        needs_repainting: bool | None = None,
     ) -> bool:
         """Create a new sticker set owned by a user.
 
@@ -551,7 +556,7 @@ class VarnaBot:
         self,
         sticker: str,
         *,
-        keywords: Optional[list[str]] = None,
+        keywords: list[str] | None = None,
     ) -> bool:
         """Change search keywords assigned to a sticker.
 
@@ -566,7 +571,7 @@ class VarnaBot:
         self,
         sticker: str,
         *,
-        mask_position: Optional[VarnaMaskPosition] = None,
+        mask_position: VarnaMaskPosition | None = None,
     ) -> bool:
         """Change the mask position of a mask sticker.
 
@@ -592,7 +597,7 @@ class VarnaBot:
         self,
         name: str,
         user_id: User,
-        thumbnail: Union[str, InputFile],
+        thumbnail: str | InputFile,
         format: str,
     ) -> bool:
         """Set the thumbnail of a regular or mask sticker set.
@@ -610,7 +615,7 @@ class VarnaBot:
         self,
         name: str,
         *,
-        custom_emoji_id: Optional[str] = None,
+        custom_emoji_id: str | None = None,
     ) -> bool:
         """Set the thumbnail of a custom emoji sticker set.
 
@@ -654,10 +659,10 @@ class VarnaBot:
         self,
         callback_query_id: str,
         *,
-        text: Optional[str] = None,
-        show_alert: Optional[bool] = None,
-        url: Optional[str] = None,
-        cache_time: Optional[int] = None,
+        text: str | None = None,
+        show_alert: bool | None = None,
+        url: str | None = None,
+        cache_time: int | None = None,
     ) -> bool:
         """Answer a callback query.
 
@@ -676,10 +681,10 @@ class VarnaBot:
         inline_query_id: str,
         results: list[InlineQueryResult],
         *,
-        cache_time: Optional[int] = None,
-        is_personal: Optional[bool] = None,
-        next_offset: Optional[str] = None,
-        button: Optional[InlineQueryResultsButton] = None,
+        cache_time: int | None = None,
+        is_personal: bool | None = None,
+        next_offset: str | None = None,
+        button: InlineQueryResultsButton | None = None,
     ) -> bool:
         """Answer an inline query.
 
@@ -736,11 +741,11 @@ class VarnaBot:
     async def edit_message_reply_markup(
         self,
         *,
-        chat_id: Optional[Chat] = None,
-        message_id: Optional[int] = None,
-        inline_message_id: Optional[str] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
-    ) -> Union[VarnaMessage, bool]:
+        chat_id: Chat | None = None,
+        message_id: int | None = None,
+        inline_message_id: str | None = None,
+        reply_markup: InlineKeyboardMarkup | dict[str, Any] | None = None,
+    ) -> VarnaMessage | bool:
         """Edit only the reply markup of a message.
 
         Passing ``reply_markup=None`` removes the current inline keyboard.
@@ -790,9 +795,9 @@ class VarnaBot:
         self,
         chat: Chat,
         message_id: int,
-        reaction: Optional[list[ReactionType]] = None,
+        reaction: list[ReactionType] | None = None,
         *,
-        is_big: Optional[bool] = None,
+        is_big: bool | None = None,
     ) -> bool:
         """Change the chosen reactions on a message.
 
@@ -828,10 +833,10 @@ class VarnaBot:
         self,
         chat: Chat,
         *,
-        name: Optional[str] = None,
-        expire_date: Optional[int] = None,
-        member_limit: Optional[int] = None,
-        creates_join_request: Optional[bool] = None,
+        name: str | None = None,
+        expire_date: int | None = None,
+        member_limit: int | None = None,
+        creates_join_request: bool | None = None,
     ) -> VarnaChatInviteLink:
         """Create an additional invite link for a chat.
 
@@ -851,10 +856,10 @@ class VarnaBot:
         chat: Chat,
         invite_link: str,
         *,
-        name: Optional[str] = None,
-        expire_date: Optional[int] = None,
-        member_limit: Optional[int] = None,
-        creates_join_request: Optional[bool] = None,
+        name: str | None = None,
+        expire_date: int | None = None,
+        member_limit: int | None = None,
+        creates_join_request: bool | None = None,
     ) -> VarnaChatInviteLink:
         """Edit a non-primary invite link created by the bot.
 
@@ -889,7 +894,7 @@ class VarnaBot:
         self,
         chat: Chat,
         *,
-        return_bots: Optional[bool] = None,
+        return_bots: bool | None = None,
     ) -> list[VarnaChatMember]:
         """Return the list of administrators in a chat.
 
@@ -982,10 +987,10 @@ class VarnaBot:
         receiver_user_id: User,
         ephemeral_message_id: int,
         *,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[MessageEntityDict]] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[MessageEntityDict] | None = None,
+        reply_markup: InlineKeyboardMarkup | dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> bool:
         """Edit the caption of an ephemeral message.
@@ -1009,7 +1014,7 @@ class VarnaBot:
         receiver_user_id: User,
         ephemeral_message_id: int,
         *,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        reply_markup: InlineKeyboardMarkup | dict[str, Any] | None = None,
     ) -> bool:
         """Edit only the reply markup of an ephemeral message.
 
@@ -1052,21 +1057,21 @@ class VarnaBot:
     async def set_my_settings(
         self,
         *,
-        supports_inline_queries: Optional[bool] = None,
-        inline_query_placeholder: Optional[str] = None,
-        needs_inline_query_location: Optional[bool] = None,
-        inline_feedback_share_denominator: Optional[int] = None,
-        can_join_groups: Optional[bool] = None,
-        can_read_all_group_messages: Optional[bool] = None,
-        can_connect_to_business: Optional[bool] = None,
-        can_manage_bots: Optional[bool] = None,
-        supports_guest_queries: Optional[bool] = None,
-        supports_join_request_queries: Optional[bool] = None,
-        has_topics_enabled: Optional[bool] = None,
-        allows_users_to_create_topics: Optional[bool] = None,
-        has_topic_sidebar: Optional[bool] = None,
-        can_communicate_with_bots: Optional[bool] = None,
-        callback_query_mode: Optional[str] = None,
+        supports_inline_queries: bool | None = None,
+        inline_query_placeholder: str | None = None,
+        needs_inline_query_location: bool | None = None,
+        inline_feedback_share_denominator: int | None = None,
+        can_join_groups: bool | None = None,
+        can_read_all_group_messages: bool | None = None,
+        can_connect_to_business: bool | None = None,
+        can_manage_bots: bool | None = None,
+        supports_guest_queries: bool | None = None,
+        supports_join_request_queries: bool | None = None,
+        has_topics_enabled: bool | None = None,
+        allows_users_to_create_topics: bool | None = None,
+        has_topic_sidebar: bool | None = None,
+        can_communicate_with_bots: bool | None = None,
+        callback_query_mode: str | None = None,
     ) -> bool:
         """Change the bot's settings.
 
@@ -1096,8 +1101,8 @@ class VarnaBot:
         self,
         commands: list[VarnaBotCommand],
         *,
-        scope: Optional[VarnaBotCommandScope] = None,
-        language_code: Optional[str] = None,
+        scope: VarnaBotCommandScope | None = None,
+        language_code: str | None = None,
     ) -> bool:
         """Set the bot's command menu, globally or for a scope.
 
@@ -1112,8 +1117,8 @@ class VarnaBot:
     async def delete_my_commands(
         self,
         *,
-        scope: Optional[VarnaBotCommandScope] = None,
-        language_code: Optional[str] = None,
+        scope: VarnaBotCommandScope | None = None,
+        language_code: str | None = None,
     ) -> bool:
         """Delete the bot's command menu for a scope and language.
 
@@ -1127,8 +1132,8 @@ class VarnaBot:
     async def get_my_commands(
         self,
         *,
-        scope: Optional[VarnaBotCommandScope] = None,
-        language_code: Optional[str] = None,
+        scope: VarnaBotCommandScope | None = None,
+        language_code: str | None = None,
     ) -> list[VarnaBotCommand]:
         """Return the bot's command menu for a scope and language.
 
@@ -1150,8 +1155,8 @@ class VarnaBot:
     async def set_my_name(
         self,
         *,
-        name: Optional[str] = None,
-        language_code: Optional[str] = None,
+        name: str | None = None,
+        language_code: str | None = None,
     ) -> bool:
         """Change the bot's name.
 
@@ -1165,7 +1170,7 @@ class VarnaBot:
     async def get_my_name(
         self,
         *,
-        language_code: Optional[str] = None,
+        language_code: str | None = None,
     ) -> VarnaBotName:
         """Return the current bot name for a language.
 
@@ -1178,8 +1183,8 @@ class VarnaBot:
     async def set_my_description(
         self,
         *,
-        description: Optional[str] = None,
-        language_code: Optional[str] = None,
+        description: str | None = None,
+        language_code: str | None = None,
     ) -> bool:
         """Change the bot's description.
 
@@ -1193,23 +1198,21 @@ class VarnaBot:
     async def get_my_description(
         self,
         *,
-        language_code: Optional[str] = None,
+        language_code: str | None = None,
     ) -> VarnaBotDescription:
         """Return the current bot description for a language.
 
         See: https://core.telegram.org/bots/api#getmydescription
         """
         return VarnaBotDescription(
-            await self.client.get_my_description(
-                language_code=language_code
-            )
+            await self.client.get_my_description(language_code=language_code)
         )
 
     async def set_my_short_description(
         self,
         *,
-        short_description: Optional[str] = None,
-        language_code: Optional[str] = None,
+        short_description: str | None = None,
+        language_code: str | None = None,
     ) -> bool:
         """Change the bot's short description.
 
@@ -1223,7 +1226,7 @@ class VarnaBot:
     async def get_my_short_description(
         self,
         *,
-        language_code: Optional[str] = None,
+        language_code: str | None = None,
     ) -> VarnaBotShortDescription:
         """Return the current bot short description for a language.
 
@@ -1256,7 +1259,7 @@ class VarnaBot:
     # Polling                                                            #
     # ------------------------------------------------------------------ #
 
-    async def _drop_pending_updates(self) -> Optional[int]:
+    async def _drop_pending_updates(self) -> int | None:
         """Confirm and discard the updates queued before this run started.
 
         Asking Telegram for the last pending update with ``offset=-1``
@@ -1297,7 +1300,7 @@ class VarnaBot:
                 run started (for example stale callback queries from a
                 previous run) and start polling from the latest update.
         """
-        offset: Optional[int] = None
+        offset: int | None = None
         if drop_pending_updates:
             offset = await self._drop_pending_updates()
 
@@ -1319,5 +1322,5 @@ class VarnaBot:
                 offset = raw_update['update_id'] + 1
                 try:
                     await self.process_update(raw_update)
-                except Exception as err:
+                except Exception as err:  # noqa: BLE001
                     logger.exception('error while processing update: %s', err)

@@ -10,15 +10,15 @@ Reference: https://core.telegram.org/bots/api#inputmedia
 
 from __future__ import annotations
 
-from typing import Any, Optional, Union
+from typing import Any
 
 from varna.input_file import InputFile
 
 # A media source: a ``file_id``, an HTTP URL, or a local :class:`InputFile`.
-MediaSource = Union[str, InputFile]
+MediaSource = str | InputFile
 
 
-def _non_empty(value: str, field: str) -> None:
+def _non_empty(value: MediaSource, field: str) -> None:
     """Raise ``ValueError`` when ``value`` is an empty string."""
     if isinstance(value, str) and not value:
         raise ValueError(f'{field} must not be empty')
@@ -113,11 +113,11 @@ class InputMediaPhoto(InputMedia):
         self,
         media: MediaSource,
         *,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        has_spoiler: Optional[bool] = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
     ) -> None:
         """Create an input photo.
 
@@ -164,18 +164,18 @@ class InputMediaVideo(InputMedia):
         self,
         media: MediaSource,
         *,
-        thumbnail: Optional[MediaSource] = None,
-        cover: Optional[MediaSource] = None,
-        start_timestamp: Optional[int] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        width: Optional[int] = None,
-        height: Optional[int] = None,
-        duration: Optional[int] = None,
-        supports_streaming: Optional[bool] = None,
-        has_spoiler: Optional[bool] = None,
+        thumbnail: MediaSource | None = None,
+        cover: MediaSource | None = None,
+        start_timestamp: int | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        show_caption_above_media: bool | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        duration: int | None = None,
+        supports_streaming: bool | None = None,
+        has_spoiler: bool | None = None,
     ) -> None:
         """Create an input video.
 
@@ -243,13 +243,13 @@ class InputMediaAudio(InputMedia):
         self,
         media: MediaSource,
         *,
-        thumbnail: Optional[MediaSource] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        duration: Optional[int] = None,
-        performer: Optional[str] = None,
-        title: Optional[str] = None,
+        thumbnail: MediaSource | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        duration: int | None = None,
+        performer: str | None = None,
+        title: str | None = None,
     ) -> None:
         """Create an input audio file.
 
@@ -302,11 +302,11 @@ class InputMediaDocument(InputMedia):
         self,
         media: MediaSource,
         *,
-        thumbnail: Optional[MediaSource] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        disable_content_type_detection: Optional[bool] = None,
+        thumbnail: MediaSource | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        disable_content_type_detection: bool | None = None,
     ) -> None:
         """Create an input document.
 
@@ -355,11 +355,11 @@ class InputMediaLivePhoto(InputMedia):
         media: MediaSource,
         photo: MediaSource,
         *,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        has_spoiler: Optional[bool] = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
     ) -> None:
         """Create an input live photo.
 

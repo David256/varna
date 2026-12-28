@@ -11,18 +11,18 @@ from __future__ import annotations
 import io
 import mimetypes
 import os
-from typing import BinaryIO, Optional, Union
+from typing import BinaryIO
 
 from PIL import Image
 
 
 def to_input_file(
-    value: Union[bytes, bytearray, InputFile, Image.Image],
+    value: bytes | bytearray | InputFile | Image.Image,
     *,
-    filename: Optional[str] = None,
-    content_type: Optional[str] = None,
+    filename: str | None = None,
+    content_type: str | None = None,
     quality: int = 95,
-    extension: Optional[str] = None,
+    extension: str | None = None,
 ) -> InputFile:
     """Convert in-memory image data into an :class:`InputFile`.
 
@@ -66,18 +66,16 @@ def to_input_file(
             extension=extension,
         )
 
-    raise TypeError(
-        f'unsupported image source: {type(value).__name__!r}'
-    )
+    raise TypeError(f'unsupported image source: {type(value).__name__!r}')
 
 
 def _pillow_to_input_file(
     image: Image.Image,
     *,
-    filename: Optional[str] = None,
-    content_type: Optional[str] = None,
+    filename: str | None = None,
+    content_type: str | None = None,
     quality: int = 95,
-    extension: Optional[str] = None,
+    extension: str | None = None,
 ) -> InputFile:
     """Serialize a Pillow image into an :class:`InputFile`.
 
@@ -123,10 +121,10 @@ class InputFile:
 
     def __init__(
         self,
-        source: Union[str, os.PathLike, bytes, bytearray, BinaryIO],
+        source: str | os.PathLike | bytes | bytearray | BinaryIO,
         *,
-        filename: Optional[str] = None,
-        content_type: Optional[str] = None,
+        filename: str | None = None,
+        content_type: str | None = None,
     ) -> None:
         self._source = source
         self._filename = filename
@@ -178,4 +176,4 @@ class InputFile:
 
 # A photo accepted by ``send_photo``: a ``file_id``/URL string, an
 # :class:`InputFile`, raw bytes, or a Pillow image.
-PhotoInput = Union[str, InputFile, bytes, bytearray, Image.Image]
+PhotoInput = str | InputFile | bytes | bytearray | Image.Image

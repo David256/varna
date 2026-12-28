@@ -61,7 +61,9 @@ class Secret:
         if message.is_ephemeral:
             await message.reply_ephemeral('Only you can see this')
         else:
-            await message.reply('Send this from the chat menu as an ephemeral command')
+            await message.reply(
+                'Send this from the chat menu as an ephemeral command'
+            )
 
 
 async def main():

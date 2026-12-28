@@ -9,7 +9,7 @@ See: https://core.telegram.org/bots/api#botcommandscope
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from varna.client import ChatIdOrUsername
 
@@ -22,7 +22,7 @@ class VarnaBotCommand:
         command: str,
         description: str,
         *,
-        is_ephemeral: Optional[bool] = None,
+        is_ephemeral: bool | None = None,
     ) -> None:
         """Create a bot command.
 
@@ -78,8 +78,8 @@ class VarnaBotCommandScope:
         self,
         type: str,
         *,
-        chat_id: Optional[ChatIdOrUsername] = None,
-        user_id: Optional[int] = None,
+        chat_id: ChatIdOrUsername | None = None,
+        user_id: int | None = None,
     ) -> None:
         self.type = type
         self.chat_id = chat_id
@@ -120,7 +120,9 @@ class VarnaBotCommandScope:
         return cls(cls.CHAT, chat_id=chat_id)
 
     @classmethod
-    def chat_administrators(cls, chat_id: ChatIdOrUsername) -> VarnaBotCommandScope:
+    def chat_administrators(
+        cls, chat_id: ChatIdOrUsername
+    ) -> VarnaBotCommandScope:
         """Commands shown to administrators of a specific chat."""
         return cls(cls.CHAT_ADMINISTRATORS, chat_id=chat_id)
 

@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#user
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any
 
 from varna._protocols import BotLike
 from varna.client import ChatIdOrUsername
@@ -22,7 +22,7 @@ class VarnaUser(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -31,17 +31,18 @@ class VarnaUser(VarnaObject):
 
         # Optional fields.
         self.is_bot: bool = data.get('is_bot', False)
-        self.first_name: Optional[str] = data.get('first_name')
-        self.last_name: Optional[str] = data.get('last_name')
-        self.username: Optional[str] = data.get('username')
-        self.language_code: Optional[str] = data.get('language_code')
-        self.is_premium: Optional[bool] = data.get('is_premium')
-        self.added_to_attachment_menu: Optional[bool] = data.get(
+        self.first_name: str | None = data.get('first_name')
+        self.last_name: str | None = data.get('last_name')
+        self.username: str | None = data.get('username')
+        """without @"""
+        self.language_code: str | None = data.get('language_code')
+        self.is_premium: bool | None = data.get('is_premium')
+        self.added_to_attachment_menu: bool | None = data.get(
             'added_to_attachment_menu'
         )
 
         # Object used to query this user's chat membership.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot
 
     @property
     def full_name(self) -> str:

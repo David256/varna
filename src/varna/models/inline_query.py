@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#inline-mode
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -33,7 +33,7 @@ class VarnaInlineQuery(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -44,20 +44,20 @@ class VarnaInlineQuery(VarnaObject):
         self.offset: str = data['offset']
 
         # Optional fields.
-        self.chat_type: Optional[str] = data.get('chat_type')
-        self.location: Optional[dict[str, Any]] = data.get('location')
+        self.chat_type: str | None = data.get('chat_type')
+        self.location: dict[str, Any] | None = data.get('location')
 
         # Object used to answer the inline query.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot
 
     async def answer(
         self,
         results: list[InlineQueryResult],
         *,
-        cache_time: Optional[int] = None,
-        is_personal: Optional[bool] = None,
-        next_offset: Optional[str] = None,
-        button: Optional[InlineQueryResultsButton] = None,
+        cache_time: int | None = None,
+        is_personal: bool | None = None,
+        next_offset: str | None = None,
+        button: InlineQueryResultsButton | None = None,
     ) -> bool:
         """Answer this inline query.
 
@@ -102,8 +102,8 @@ class InlineQueryResultsButton:
         self,
         text: str,
         *,
-        web_app: Optional[dict[str, Any]] = None,
-        start_parameter: Optional[str] = None,
+        web_app: dict[str, Any] | None = None,
+        start_parameter: str | None = None,
     ) -> None:
         """Create an inline query results button.
 
@@ -192,11 +192,11 @@ class InlineQueryResultCachedAudio(InlineQueryResult):
         id: str,
         audio_file_id: str,
         *,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.audio_file_id = audio_file_id
@@ -230,12 +230,12 @@ class InlineQueryResultCachedDocument(InlineQueryResult):
         title: str,
         document_file_id: str,
         *,
-        description: Optional[str] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        description: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.title = title
@@ -271,13 +271,13 @@ class InlineQueryResultCachedGif(InlineQueryResult):
         id: str,
         gif_file_id: str,
         *,
-        title: Optional[str] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        title: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        show_caption_above_media: bool | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.gif_file_id = gif_file_id
@@ -313,13 +313,13 @@ class InlineQueryResultCachedMpeg4Gif(InlineQueryResult):
         id: str,
         mpeg4_file_id: str,
         *,
-        title: Optional[str] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        title: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        show_caption_above_media: bool | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.mpeg4_file_id = mpeg4_file_id
@@ -356,14 +356,14 @@ class InlineQueryResultCachedPhoto(InlineQueryResult):
         id: str,
         photo_file_id: str,
         *,
-        title: Optional[str] = None,
-        description: Optional[str] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        title: str | None = None,
+        description: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        show_caption_above_media: bool | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.photo_file_id = photo_file_id
@@ -392,8 +392,8 @@ class InlineQueryResultCachedSticker(InlineQueryResult):
         id: str,
         sticker_file_id: str,
         *,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.sticker_file_id = sticker_file_id
@@ -425,13 +425,13 @@ class InlineQueryResultCachedVideo(InlineQueryResult):
         video_file_id: str,
         title: str,
         *,
-        description: Optional[str] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        description: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        show_caption_above_media: bool | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.video_file_id = video_file_id
@@ -467,11 +467,11 @@ class InlineQueryResultCachedVoice(InlineQueryResult):
         voice_file_id: str,
         title: str,
         *,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.voice_file_id = voice_file_id
@@ -507,13 +507,13 @@ class InlineQueryResultArticle(InlineQueryResult):
         title: str,
         input_message_content: Any,
         *,
-        url: Optional[str] = None,
-        description: Optional[str] = None,
-        thumbnail_url: Optional[str] = None,
-        thumbnail_width: Optional[int] = None,
-        thumbnail_height: Optional[int] = None,
-        hide_url: Optional[bool] = None,
-        reply_markup: Optional[Any] = None,
+        url: str | None = None,
+        description: str | None = None,
+        thumbnail_url: str | None = None,
+        thumbnail_width: int | None = None,
+        thumbnail_height: int | None = None,
+        hide_url: bool | None = None,
+        reply_markup: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.title = title
@@ -551,13 +551,13 @@ class InlineQueryResultAudio(InlineQueryResult):
         audio_url: str,
         title: str,
         *,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        performer: Optional[str] = None,
-        audio_duration: Optional[int] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        performer: str | None = None,
+        audio_duration: int | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.audio_url = audio_url
@@ -595,13 +595,13 @@ class InlineQueryResultContact(InlineQueryResult):
         phone_number: str,
         first_name: str,
         *,
-        last_name: Optional[str] = None,
-        vcard: Optional[str] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
-        thumbnail_url: Optional[str] = None,
-        thumbnail_width: Optional[int] = None,
-        thumbnail_height: Optional[int] = None,
+        last_name: str | None = None,
+        vcard: str | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
+        thumbnail_url: str | None = None,
+        thumbnail_width: int | None = None,
+        thumbnail_height: int | None = None,
     ) -> None:
         super().__init__(id)
         self.phone_number = phone_number
@@ -630,7 +630,7 @@ class InlineQueryResultGame(InlineQueryResult):
         id: str,
         game_short_name: str,
         *,
-        reply_markup: Optional[Any] = None,
+        reply_markup: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.game_short_name = game_short_name
@@ -664,15 +664,15 @@ class InlineQueryResultDocument(InlineQueryResult):
         document_url: str,
         mime_type: str,
         *,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        description: Optional[str] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
-        thumbnail_url: Optional[str] = None,
-        thumbnail_width: Optional[int] = None,
-        thumbnail_height: Optional[int] = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        description: str | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
+        thumbnail_url: str | None = None,
+        thumbnail_width: int | None = None,
+        thumbnail_height: int | None = None,
     ) -> None:
         super().__init__(id)
         self.title = title
@@ -717,17 +717,17 @@ class InlineQueryResultGif(InlineQueryResult):
         gif_url: str,
         thumbnail_url: str,
         *,
-        gif_width: Optional[int] = None,
-        gif_height: Optional[int] = None,
-        gif_duration: Optional[int] = None,
-        thumbnail_mime_type: Optional[str] = None,
-        title: Optional[str] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        gif_width: int | None = None,
+        gif_height: int | None = None,
+        gif_duration: int | None = None,
+        thumbnail_mime_type: str | None = None,
+        title: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        show_caption_above_media: bool | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.gif_url = gif_url
@@ -772,15 +772,15 @@ class InlineQueryResultLocation(InlineQueryResult):
         longitude: float,
         title: str,
         *,
-        horizontal_accuracy: Optional[float] = None,
-        live_period: Optional[int] = None,
-        heading: Optional[int] = None,
-        proximity_alert_radius: Optional[int] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
-        thumbnail_url: Optional[str] = None,
-        thumbnail_width: Optional[int] = None,
-        thumbnail_height: Optional[int] = None,
+        horizontal_accuracy: float | None = None,
+        live_period: int | None = None,
+        heading: int | None = None,
+        proximity_alert_radius: int | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
+        thumbnail_url: str | None = None,
+        thumbnail_width: int | None = None,
+        thumbnail_height: int | None = None,
     ) -> None:
         super().__init__(id)
         self.latitude = latitude
@@ -825,17 +825,17 @@ class InlineQueryResultMpeg4Gif(InlineQueryResult):
         mpeg4_url: str,
         thumbnail_url: str,
         *,
-        mpeg4_width: Optional[int] = None,
-        mpeg4_height: Optional[int] = None,
-        mpeg4_duration: Optional[int] = None,
-        thumbnail_mime_type: Optional[str] = None,
-        title: Optional[str] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        mpeg4_width: int | None = None,
+        mpeg4_height: int | None = None,
+        mpeg4_duration: int | None = None,
+        thumbnail_mime_type: str | None = None,
+        title: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        show_caption_above_media: bool | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.mpeg4_url = mpeg4_url
@@ -880,16 +880,16 @@ class InlineQueryResultPhoto(InlineQueryResult):
         photo_url: str,
         thumbnail_url: str,
         *,
-        photo_width: Optional[int] = None,
-        photo_height: Optional[int] = None,
-        title: Optional[str] = None,
-        description: Optional[str] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        photo_width: int | None = None,
+        photo_height: int | None = None,
+        title: str | None = None,
+        description: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        show_caption_above_media: bool | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.photo_url = photo_url
@@ -934,15 +934,15 @@ class InlineQueryResultVenue(InlineQueryResult):
         title: str,
         address: str,
         *,
-        foursquare_id: Optional[str] = None,
-        foursquare_type: Optional[str] = None,
-        google_place_id: Optional[str] = None,
-        google_place_type: Optional[str] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
-        thumbnail_url: Optional[str] = None,
-        thumbnail_width: Optional[int] = None,
-        thumbnail_height: Optional[int] = None,
+        foursquare_id: str | None = None,
+        foursquare_type: str | None = None,
+        google_place_id: str | None = None,
+        google_place_type: str | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
+        thumbnail_url: str | None = None,
+        thumbnail_width: int | None = None,
+        thumbnail_height: int | None = None,
     ) -> None:
         super().__init__(id)
         self.latitude = latitude
@@ -989,16 +989,16 @@ class InlineQueryResultVideo(InlineQueryResult):
         thumbnail_url: str,
         title: str,
         *,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        video_width: Optional[int] = None,
-        video_height: Optional[int] = None,
-        video_duration: Optional[int] = None,
-        description: Optional[str] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        show_caption_above_media: bool | None = None,
+        video_width: int | None = None,
+        video_height: int | None = None,
+        video_duration: int | None = None,
+        description: str | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.video_url = video_url
@@ -1040,12 +1040,12 @@ class InlineQueryResultVoice(InlineQueryResult):
         voice_url: str,
         title: str,
         *,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[dict[str, Any]]] = None,
-        voice_duration: Optional[int] = None,
-        reply_markup: Optional[Any] = None,
-        input_message_content: Optional[Any] = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[dict[str, Any]] | None = None,
+        voice_duration: int | None = None,
+        reply_markup: Any | None = None,
+        input_message_content: Any | None = None,
     ) -> None:
         super().__init__(id)
         self.voice_url = voice_url

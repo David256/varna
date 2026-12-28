@@ -154,6 +154,7 @@ await client.send_photo(chat_id=123, photo=InputFile('/tmp/photo.jpg'))
 await client.send_photo(chat_id=123, photo=open('/tmp/photo.jpg', 'rb').read())
 
 from PIL import Image
+
 image = Image.open('/tmp/photo.jpg')
 await client.send_photo(chat_id=123, photo=image)
 ```
@@ -580,7 +581,11 @@ Animation messages expose `message.animation` as a `VarnaAnimation` and
 
 ```python
 if message.is_animation:
-    print(message.animation.width, message.animation.height, message.animation.duration)
+    print(
+        message.animation.width,
+        message.animation.height,
+        message.animation.duration,
+    )
     contents = await message.download_animation()
 ```
 
@@ -674,10 +679,10 @@ available as `await message.send_media_group(media)` and
 for entity in message.message_entities:
     print(entity.type, entity.text)
 
-message.message_entities.urls          # ['https://...']
-message.message_entities.mentions      # ['ada']
-message.message_entities.hashtags      # ['hola']
-message.message_entities.commands      # [VarnaCommand(...)]
+message.message_entities.urls  # ['https://...']
+message.message_entities.mentions  # ['ada']
+message.message_entities.hashtags  # ['hola']
+message.message_entities.commands  # [VarnaCommand(...)]
 message.message_entities.of_type('bold')  # list of bold entities
 ```
 

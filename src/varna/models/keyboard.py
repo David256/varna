@@ -8,7 +8,8 @@ Reference: https://core.telegram.org/bots/api#inlinekeyboardmarkup
 
 from __future__ import annotations
 
-from typing import Any, Iterable, Optional
+from collections.abc import Iterable
+from typing import Any
 
 
 class InlineKeyboardButton:
@@ -31,16 +32,16 @@ class InlineKeyboardButton:
         self,
         text: str,
         *,
-        callback_data: Optional[str] = None,
-        url: Optional[str] = None,
-        web_app: Optional[dict[str, Any]] = None,
-        login_url: Optional[dict[str, Any]] = None,
-        switch_inline_query: Optional[str] = None,
-        switch_inline_query_current_chat: Optional[str] = None,
-        switch_inline_query_chosen_chat: Optional[dict[str, Any]] = None,
-        copy_text: Optional[dict[str, Any]] = None,
-        callback_game: Optional[Any] = None,
-        pay: Optional[bool] = None,
+        callback_data: str | None = None,
+        url: str | None = None,
+        web_app: dict[str, Any] | None = None,
+        login_url: dict[str, Any] | None = None,
+        switch_inline_query: str | None = None,
+        switch_inline_query_current_chat: str | None = None,
+        switch_inline_query_chosen_chat: dict[str, Any] | None = None,
+        copy_text: dict[str, Any] | None = None,
+        callback_game: Any | None = None,
+        pay: bool | None = None,
     ) -> None:
         """Create an inline keyboard button.
 
@@ -69,7 +70,9 @@ class InlineKeyboardButton:
         self.web_app = web_app
         self.login_url = login_url
         self.switch_inline_query = switch_inline_query
-        self.switch_inline_query_current_chat = switch_inline_query_current_chat
+        self.switch_inline_query_current_chat = (
+            switch_inline_query_current_chat
+        )
         self.switch_inline_query_chosen_chat = switch_inline_query_chosen_chat
         self.copy_text = copy_text
         self.callback_game = callback_game
@@ -93,7 +96,8 @@ class InlineKeyboardMarkup:
 
     def __init__(
         self,
-        inline_keyboard: Optional[Iterable[Iterable[InlineKeyboardButton]]] = None,
+        inline_keyboard: Iterable[Iterable[InlineKeyboardButton]]
+        | None = None,
     ) -> None:
         """Wrap an iterable of button rows.
 
@@ -122,7 +126,7 @@ class InlineKeyboardMarkup:
 
         buttons = list(buttons)
         rows = [
-            buttons[index:index + columns]
+            buttons[index : index + columns]
             for index in range(0, len(buttons), columns)
         ]
         return cls(rows)
@@ -159,15 +163,15 @@ class KeyboardButton:
         self,
         text: str,
         *,
-        icon_custom_emoji_id: Optional[str] = None,
-        style: Optional[str] = None,
-        request_users: Optional[dict[str, Any]] = None,
-        request_chat: Optional[dict[str, Any]] = None,
-        request_managed_bot: Optional[dict[str, Any]] = None,
-        request_contact: Optional[bool] = None,
-        request_location: Optional[bool] = None,
-        request_poll: Optional[dict[str, Any]] = None,
-        web_app: Optional[dict[str, Any]] = None,
+        icon_custom_emoji_id: str | None = None,
+        style: str | None = None,
+        request_users: dict[str, Any] | None = None,
+        request_chat: dict[str, Any] | None = None,
+        request_managed_bot: dict[str, Any] | None = None,
+        request_contact: bool | None = None,
+        request_location: bool | None = None,
+        request_poll: dict[str, Any] | None = None,
+        web_app: dict[str, Any] | None = None,
     ) -> None:
         """Create a reply keyboard button.
 
@@ -218,14 +222,14 @@ class ReplyKeyboardMarkup:
 
     def __init__(
         self,
-        keyboard: Optional[Iterable[Iterable[KeyboardButton]]] = None,
+        keyboard: Iterable[Iterable[KeyboardButton]] | None = None,
         *,
-        is_persistent: Optional[bool] = None,
-        resize_keyboard: Optional[bool] = None,
-        one_time_keyboard: Optional[bool] = None,
-        input_field_placeholder: Optional[str] = None,
-        selective: Optional[bool] = None,
-        force_reply: Optional[bool] = None,
+        is_persistent: bool | None = None,
+        resize_keyboard: bool | None = None,
+        one_time_keyboard: bool | None = None,
+        input_field_placeholder: str | None = None,
+        selective: bool | None = None,
+        force_reply: bool | None = None,
     ) -> None:
         """Wrap an iterable of button rows.
 
@@ -267,7 +271,7 @@ class ReplyKeyboardMarkup:
 
         buttons = list(buttons)
         rows = [
-            buttons[index:index + columns]
+            buttons[index : index + columns]
             for index in range(0, len(buttons), columns)
         ]
         return cls(rows)
@@ -276,8 +280,7 @@ class ReplyKeyboardMarkup:
         """Serialize the keyboard to its Bot API JSON representation."""
         data: dict[str, Any] = {
             'keyboard': [
-                [button.to_dict() for button in row]
-                for row in self.keyboard
+                [button.to_dict() for button in row] for row in self.keyboard
             ]
         }
         for field in (
@@ -300,7 +303,7 @@ class ReplyKeyboardMarkup:
 class ReplyKeyboardRemove:
     """Removes the current custom keyboard."""
 
-    def __init__(self, *, selective: Optional[bool] = None) -> None:
+    def __init__(self, *, selective: bool | None = None) -> None:
         """Create a keyboard-removal payload.
 
         Args:
@@ -325,8 +328,8 @@ class ForceReply:
     def __init__(
         self,
         *,
-        input_field_placeholder: Optional[str] = None,
-        selective: Optional[bool] = None,
+        input_field_placeholder: str | None = None,
+        selective: bool | None = None,
     ) -> None:
         """Create a force-reply payload.
 
@@ -397,8 +400,8 @@ class InlineKeyboardBuilder:
 def button(
     text: str,
     *,
-    callback_data: Optional[str] = None,
-    url: Optional[str] = None,
+    callback_data: str | None = None,
+    url: str | None = None,
     **kwargs: Any,
 ) -> InlineKeyboardButton:
     """Create an :class:`InlineKeyboardButton`.

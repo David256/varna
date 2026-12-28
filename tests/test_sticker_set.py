@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from varna.bot import VarnaBot
 from varna.client import VarnaClient
 from varna.input_file import InputFile
 from varna.models import (
@@ -15,9 +16,6 @@ from varna.models import (
     VarnaSticker,
     VarnaStickerSet,
 )
-
-from varna.bot import VarnaBot
-
 
 STICKER_JSON = {
     'file_id': 'sticker-id',
@@ -148,7 +146,7 @@ class TestClientStickerSet:
             result = await client.get_sticker_set('set_by_bot')
 
             assert result == {'name': 'set'}
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == 'https://api.telegram.org/botTOKEN/getStickerSet'
             assert json.loads(body.decode('utf-8')) == {'name': 'set_by_bot'}
 
@@ -164,7 +162,7 @@ class TestClientStickerSet:
             result = await client.get_custom_emoji_stickers(['emoji-1'])
 
             assert result == []
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == (
                 'https://api.telegram.org/botTOKEN/getCustomEmojiStickers'
             )
@@ -184,7 +182,7 @@ class TestClientStickerSet:
             sticker = InputFile(b'WEBPDATA', filename='sticker.webp')
             await client.upload_sticker_file(10, sticker, 'static')
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             kwargs = client._post.call_args.kwargs
 
             assert url == (
@@ -221,7 +219,7 @@ class TestClientStickerSet:
             )
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == (
                 'https://api.telegram.org/botTOKEN/createNewStickerSet'
             )
@@ -254,7 +252,7 @@ class TestClientStickerSet:
             result = await client.add_sticker_to_set(10, 'set', sticker)
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == 'https://api.telegram.org/botTOKEN/addStickerToSet'
             assert json.loads(body.decode('utf-8')) == {
                 'user_id': 10,
@@ -278,7 +276,7 @@ class TestClientStickerSet:
             result = await client.set_sticker_position_in_set('file-id', 3)
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == (
                 'https://api.telegram.org/botTOKEN/setStickerPositionInSet'
             )
@@ -299,7 +297,7 @@ class TestClientStickerSet:
             result = await client.delete_sticker_from_set('file-id')
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == (
                 'https://api.telegram.org/botTOKEN/deleteStickerFromSet'
             )
@@ -320,7 +318,7 @@ class TestClientStickerSet:
             )
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == (
                 'https://api.telegram.org/botTOKEN/replaceStickerInSet'
             )
@@ -349,7 +347,7 @@ class TestClientStickerSet:
             )
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == (
                 'https://api.telegram.org/botTOKEN/setStickerEmojiList'
             )
@@ -370,7 +368,7 @@ class TestClientStickerSet:
             result = await client.set_sticker_keywords('file-id')
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == (
                 'https://api.telegram.org/botTOKEN/setStickerKeywords'
             )
@@ -399,7 +397,7 @@ class TestClientStickerSet:
             )
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == (
                 'https://api.telegram.org/botTOKEN/setStickerMaskPosition'
             )
@@ -425,7 +423,7 @@ class TestClientStickerSet:
             result = await client.set_sticker_set_title('set', 'New Title')
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == (
                 'https://api.telegram.org/botTOKEN/setStickerSetTitle'
             )
@@ -448,7 +446,7 @@ class TestClientStickerSet:
             )
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == (
                 'https://api.telegram.org/botTOKEN/setStickerSetThumbnail'
             )
@@ -473,10 +471,9 @@ class TestClientStickerSet:
             )
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == (
-                'https://api.telegram.org/botTOKEN/'
-                'setCustomEmojiStickerSetThumbnail'
+                'https://api.telegram.org/botTOKEN/setCustomEmojiStickerSetThumbnail'
             )
             assert json.loads(body.decode('utf-8')) == {
                 'name': 'set',
@@ -495,7 +492,7 @@ class TestClientStickerSet:
             result = await client.delete_sticker_set('set')
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == (
                 'https://api.telegram.org/botTOKEN/deleteStickerSet'
             )

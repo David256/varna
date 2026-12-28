@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#video
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -20,7 +20,7 @@ class VarnaVideo(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -32,24 +32,24 @@ class VarnaVideo(VarnaObject):
         self.duration: int = data['duration']
 
         # Optional fields.
-        self.thumbnail: Optional[VarnaPhotoSize] = (
+        self.thumbnail: VarnaPhotoSize | None = (
             VarnaPhotoSize(data['thumbnail'], bot=bot)
             if 'thumbnail' in data
             else None
         )
-        self.cover: Optional[list[VarnaPhotoSize]] = (
+        self.cover: list[VarnaPhotoSize] | None = (
             [VarnaPhotoSize(item, bot=bot) for item in data['cover']]
             if 'cover' in data
             else None
         )
-        self.start_timestamp: Optional[int] = data.get('start_timestamp')
-        self.file_name: Optional[str] = data.get('file_name')
-        self.mime_type: Optional[str] = data.get('mime_type')
-        self.file_size: Optional[int] = data.get('file_size')
+        self.start_timestamp: int | None = data.get('start_timestamp')
+        self.file_name: str | None = data.get('file_name')
+        self.mime_type: str | None = data.get('mime_type')
+        self.file_size: int | None = data.get('file_size')
 
         # Object used to download the video file. It must provide an async
         # ``get_file(file_id)`` method.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot
 
     async def get_file(self) -> VarnaFile:
         """Return information about this video file.

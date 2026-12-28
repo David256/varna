@@ -1,5 +1,6 @@
 import enum
-from typing import TYPE_CHECKING, Any, Callable, Coroutine, Type, Union
+from collections.abc import Callable, Coroutine
+from typing import TYPE_CHECKING, Any
 
 from varna.models import (
     VarnaCallbackQuery,
@@ -15,13 +16,11 @@ if TYPE_CHECKING:
 
 EventHandlerMethodType = Callable[
     [
-        Union[
-            VarnaMessage,
-            VarnaCallbackQuery,
-            VarnaInlineQuery,
-            VarnaChosenInlineResult,
-            VarnaChatJoinRequest,
-        ]
+        VarnaMessage
+        | VarnaCallbackQuery
+        | VarnaInlineQuery
+        | VarnaChosenInlineResult
+        | VarnaChatJoinRequest
     ],
     Coroutine[Any, Any, None],
 ]
@@ -29,6 +28,7 @@ EventHandlerMethodType = Callable[
 
 class EventType(enum.Enum):
     """Event type"""
+
     TEXT = 'TEXT'
     COMMAND = 'COMMAND'
     HASHTAG = 'HASHTAG'
@@ -53,6 +53,7 @@ class EventType(enum.Enum):
 
 class EventListener:
     """Event listener"""
+
     EVENT_TYPE_PROPERTY = '__event_type'
 
     def __init__(self, varna: 'VarnaBot') -> None:
@@ -79,10 +80,10 @@ class EventListener:
             EventType.NEW_CHAT_MEMBERS: {},
             EventType.INLINE_QUERY: {},
             EventType.CHOSEN_INLINE_RESULT: {},
-            EventType.CHAT_JOIN_REQUEST: {}
+            EventType.CHAT_JOIN_REQUEST: {},
         }
 
-    def register_listener(self, cls: Type[Any]) -> None:
+    def register_listener(self, cls: type[Any]) -> None:
         """Register listener class"""
         instance = cls(self.bot)
         for name in dir(instance):
@@ -100,6 +101,7 @@ class EventListener:
 
 class EventHandler:
     """Event handler"""
+
     def __init__(self, *event_type: EventType) -> None:
         """Set values"""
         self.type = event_type
@@ -111,4 +113,3 @@ class EventHandler:
         """Register the function"""
         setattr(function, EventListener.EVENT_TYPE_PROPERTY, self.type)
         return function
-

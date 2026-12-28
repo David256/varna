@@ -11,7 +11,6 @@ from varna.client import VarnaClient
 from varna.input_file import InputFile, to_input_file
 from varna.models import VarnaFile, VarnaMessage, VarnaPhotoSize
 
-
 PHOTO_SIZES = [
     {
         'file_id': 'small-id',
@@ -335,9 +334,7 @@ class TestVarnaMessagePhoto:
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
             assert result.bot is bot
-            assert calls == [
-                (message.chat, 'file-id', {'caption': 'hi'})
-            ]
+            assert calls == [(message.chat, 'file-id', {'caption': 'hi'})]
 
         asyncio.run(run())
 
@@ -443,7 +440,7 @@ class TestClientSendPhoto:
 
             assert result == {'message_id': 1}
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == 'https://api.telegram.org/botTOKEN/sendPhoto'
             assert client._post.call_args.kwargs == {}
             assert json.loads(body.decode('utf-8')) == {
@@ -474,7 +471,10 @@ class TestClientSendPhoto:
         async def run():
             client = self._client()
             client._post = MagicMock(
-                return_value=(200, '{"ok": true, "result": {"message_id": 10}}')
+                return_value=(
+                    200,
+                    '{"ok": true, "result": {"message_id": 10}}',
+                )
             )
 
             image = Image.new('RGB', (4, 4), color='green')
@@ -498,17 +498,16 @@ class TestClientSendPhoto:
 
             await client.send_photo(10, photo, caption='uploaded')
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             kwargs = client._post.call_args.kwargs
 
             assert url == 'https://api.telegram.org/botTOKEN/sendPhoto'
             assert 'multipart/form-data; boundary=' in kwargs['content_type']
 
             boundary = kwargs['content_type'].split('boundary=')[1]
-            body_text = body.decode('utf-8')
 
             assert b'IMAGEDATA' in body
-            assert f'name="photo"; filename="photo.jpg"'.encode() in body
+            assert b'name="photo"; filename="photo.jpg"' in body
             assert b'Content-Type: image/jpeg' in body
             assert f'--{boundary}--'.encode() in body
 
@@ -531,7 +530,7 @@ class TestClientSendPhoto:
             # The raw newline must reach Telegram as-is.
             assert b'line one\nline two' in body
             assert b'line one\\nline two' not in body
-            assert b'\"line one' not in body
+            assert b'"line one' not in body
 
         asyncio.run(run())
 
@@ -624,11 +623,8 @@ class TestClientDownloadFile:
             result = await client.download_file('photos/x.jpg')
 
             assert result == b'FILEDATA'
-            url, timeout = client._get.call_args[0]
-            assert (
-                url
-                == 'https://api.telegram.org/file/botTOKEN/photos/x.jpg'
-            )
+            url, _timeout = client._get.call_args[0]
+            assert url == 'https://api.telegram.org/file/botTOKEN/photos/x.jpg'
 
         asyncio.run(run())
 

@@ -13,7 +13,7 @@ import asyncio
 import http.client
 import json
 import uuid
-from typing import TYPE_CHECKING, Any, Optional, Required, TypedDict, Union
+from typing import TYPE_CHECKING, Any, Required, TypedDict, Union
 from urllib.parse import urlparse
 
 from varna.input_file import InputFile, PhotoInput, to_input_file
@@ -39,7 +39,7 @@ DEFAULT_BASE_URL = 'https://api.telegram.org'
 DEFAULT_REQUEST_TIMEOUT = 60.0
 
 # A ``chat_id`` accepts either a numeric chat id or a ``@username``.
-ChatIdOrUsername = Union[int, str]
+ChatIdOrUsername = int | str
 
 
 class MessageEntityDict(TypedDict, total=False):
@@ -133,7 +133,7 @@ def _contains_input_file(value: Any) -> bool:
 
 def _multipart_parts(
     params: dict[str, Any],
-) -> list[tuple[str, Optional[str], Optional[str], bytes]]:
+) -> list[tuple[str, str | None, str | None, bytes]]:
     """Encode request parameters as multipart/form-data parts.
 
     Top-level :class:`InputFile` values are sent as file parts using the
@@ -145,7 +145,7 @@ def _multipart_parts(
         A list of ``(name, filename, content_type, data)`` tuples. Field
         parts use ``None`` for ``filename`` and ``content_type``.
     """
-    parts: list[tuple[str, Optional[str], Optional[str], bytes]] = []
+    parts: list[tuple[str, str | None, str | None, bytes]] = []
     attach_counter = 0
 
     def transform(value: Any, field_prefix: str) -> Any:
@@ -153,7 +153,9 @@ def _multipart_parts(
         if isinstance(value, InputFile):
             name = f'{field_prefix}{attach_counter}'
             attach_counter += 1
-            parts.append((name, value.filename, value.content_type, value.read()))
+            parts.append(
+                (name, value.filename, value.content_type, value.read())
+            )
             return f'attach://{name}'
         if isinstance(value, dict):
             return {
@@ -170,7 +172,9 @@ def _multipart_parts(
         if value is None:
             continue
         if isinstance(value, InputFile):
-            parts.append((key, value.filename, value.content_type, value.read()))
+            parts.append(
+                (key, value.filename, value.content_type, value.read())
+            )
         else:
             transformed = transform(value, key)
             if isinstance(transformed, bool):
@@ -184,42 +188,38 @@ def _multipart_parts(
             elif transformed is None:
                 data = b''
             else:
-                data = json.dumps(
-                    transformed, ensure_ascii=False
-                ).encode('utf-8')
+                data = json.dumps(transformed, ensure_ascii=False).encode(
+                    'utf-8'
+                )
             parts.append((key, None, None, data))
 
     return parts
 
 
 def _encode_multipart(
-    parts: list[tuple[str, Optional[str], Optional[str], bytes]],
+    parts: list[tuple[str, str | None, str | None, bytes]],
     boundary: str,
 ) -> bytes:
     """Encode multipart parts into a single request body."""
     chunks: list[bytes] = []
 
     for name, filename, content_type, data in parts:
-        chunks.append(f'--{boundary}\r\n'.encode('utf-8'))
+        chunks.append(f'--{boundary}\r\n'.encode())
         if filename is not None:
             chunks.append(
                 (
-                    f'Content-Disposition: form-data; name="{name}"; '
-                    f'filename="{filename}"\r\n'
-                ).encode('utf-8')
+                    f'Content-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'
+                ).encode()
             )
-            chunks.append(
-                f'Content-Type: {content_type}\r\n\r\n'.encode('utf-8')
-            )
+            chunks.append(f'Content-Type: {content_type}\r\n\r\n'.encode())
         else:
             chunks.append(
-                f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
-                .encode('utf-8')
+                f'Content-Disposition: form-data; name="{name}"\r\n\r\n'.encode()
             )
         chunks.append(data)
         chunks.append(b'\r\n')
 
-    chunks.append(f'--{boundary}--\r\n'.encode('utf-8'))
+    chunks.append(f'--{boundary}--\r\n'.encode())
     return b''.join(chunks)
 
 
@@ -230,8 +230,8 @@ class TelegramError(Exception):
         self,
         message: str,
         *,
-        error_code: Optional[int] = None,
-        description: Optional[str] = None,
+        error_code: int | None = None,
+        description: str | None = None,
     ) -> None:
         super().__init__(message)
         self.error_code = error_code
@@ -386,9 +386,7 @@ class VarnaClient:
         """
         url = self._method_url(method)
         filtered = {
-            key: value
-            for key, value in params.items()
-            if value is not None
+            key: value for key, value in params.items() if value is not None
         }
 
         if _contains_input_file(filtered):
@@ -397,7 +395,10 @@ class VarnaClient:
             body = _encode_multipart(parts, boundary)
             content_type = f'multipart/form-data; boundary={boundary}'
             status, raw = await asyncio.to_thread(
-                self._post, url, body, request_timeout,
+                self._post,
+                url,
+                body,
+                request_timeout,
                 content_type=content_type,
             )
         else:
@@ -433,9 +434,9 @@ class VarnaClient:
         chat_id: ChatIdOrUsername,
         text: str,
         *,
-        reply_to_message_id: Optional[int] = None,
-        receiver_user_id: Optional[int] = None,
-        callback_query_id: Optional[str] = None,
+        reply_to_message_id: int | None = None,
+        receiver_user_id: int | None = None,
+        callback_query_id: str | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a text message.
@@ -461,23 +462,28 @@ class VarnaClient:
         chat_id: ChatIdOrUsername,
         photo: PhotoInput,
         *,
-        business_connection_id: Optional[str] = None,
-        message_thread_id: Optional[int] = None,
-        direct_messages_topic_id: Optional[int] = None,
-        receiver_user_id: Optional[int] = None,
-        callback_query_id: Optional[str] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[MessageEntityDict]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        has_spoiler: Optional[bool] = None,
-        disable_notification: Optional[bool] = None,
-        protect_content: Optional[bool] = None,
-        allow_paid_broadcast: Optional[bool] = None,
-        message_effect_id: Optional[str] = None,
-        suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
-        reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        receiver_user_id: int | None = None,
+        callback_query_id: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[MessageEntityDict] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParametersDict | None = None,
+        reply_parameters: ReplyParametersDict | None = None,
+        reply_markup: InlineKeyboardMarkup
+        | ReplyKeyboardMarkup
+        | ReplyKeyboardRemove
+        | ForceReply
+        | dict[str, Any]
+        | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a photo.
@@ -519,25 +525,30 @@ class VarnaClient:
     async def send_document(
         self,
         chat_id: ChatIdOrUsername,
-        document: Union[str, InputFile],
+        document: str | InputFile,
         *,
-        business_connection_id: Optional[str] = None,
-        message_thread_id: Optional[int] = None,
-        direct_messages_topic_id: Optional[int] = None,
-        receiver_user_id: Optional[int] = None,
-        callback_query_id: Optional[str] = None,
-        thumbnail: Optional[Union[str, InputFile]] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[MessageEntityDict]] = None,
-        disable_content_type_detection: Optional[bool] = None,
-        disable_notification: Optional[bool] = None,
-        protect_content: Optional[bool] = None,
-        allow_paid_broadcast: Optional[bool] = None,
-        message_effect_id: Optional[str] = None,
-        suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
-        reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        receiver_user_id: int | None = None,
+        callback_query_id: str | None = None,
+        thumbnail: str | InputFile | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[MessageEntityDict] | None = None,
+        disable_content_type_detection: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParametersDict | None = None,
+        reply_parameters: ReplyParametersDict | None = None,
+        reply_markup: InlineKeyboardMarkup
+        | ReplyKeyboardMarkup
+        | ReplyKeyboardRemove
+        | ForceReply
+        | dict[str, Any]
+        | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a general file (document).
@@ -575,27 +586,32 @@ class VarnaClient:
     async def send_audio(
         self,
         chat_id: ChatIdOrUsername,
-        audio: Union[str, InputFile],
+        audio: str | InputFile,
         *,
-        business_connection_id: Optional[str] = None,
-        message_thread_id: Optional[int] = None,
-        direct_messages_topic_id: Optional[int] = None,
-        receiver_user_id: Optional[int] = None,
-        callback_query_id: Optional[str] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[MessageEntityDict]] = None,
-        duration: Optional[int] = None,
-        performer: Optional[str] = None,
-        title: Optional[str] = None,
-        thumbnail: Optional[Union[str, InputFile]] = None,
-        disable_notification: Optional[bool] = None,
-        protect_content: Optional[bool] = None,
-        allow_paid_broadcast: Optional[bool] = None,
-        message_effect_id: Optional[str] = None,
-        suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
-        reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        receiver_user_id: int | None = None,
+        callback_query_id: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[MessageEntityDict] | None = None,
+        duration: int | None = None,
+        performer: str | None = None,
+        title: str | None = None,
+        thumbnail: str | InputFile | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParametersDict | None = None,
+        reply_parameters: ReplyParametersDict | None = None,
+        reply_markup: InlineKeyboardMarkup
+        | ReplyKeyboardMarkup
+        | ReplyKeyboardRemove
+        | ForceReply
+        | dict[str, Any]
+        | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send an audio file to be shown in the music player.
@@ -635,32 +651,37 @@ class VarnaClient:
     async def send_video(
         self,
         chat_id: ChatIdOrUsername,
-        video: Union[str, InputFile],
+        video: str | InputFile,
         *,
-        business_connection_id: Optional[str] = None,
-        message_thread_id: Optional[int] = None,
-        direct_messages_topic_id: Optional[int] = None,
-        receiver_user_id: Optional[int] = None,
-        callback_query_id: Optional[str] = None,
-        duration: Optional[int] = None,
-        width: Optional[int] = None,
-        height: Optional[int] = None,
-        thumbnail: Optional[Union[str, InputFile]] = None,
-        cover: Optional[Union[str, InputFile]] = None,
-        start_timestamp: Optional[int] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[MessageEntityDict]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        has_spoiler: Optional[bool] = None,
-        supports_streaming: Optional[bool] = None,
-        disable_notification: Optional[bool] = None,
-        protect_content: Optional[bool] = None,
-        allow_paid_broadcast: Optional[bool] = None,
-        message_effect_id: Optional[str] = None,
-        suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
-        reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        receiver_user_id: int | None = None,
+        callback_query_id: str | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: str | InputFile | None = None,
+        cover: str | InputFile | None = None,
+        start_timestamp: int | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[MessageEntityDict] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        supports_streaming: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParametersDict | None = None,
+        reply_parameters: ReplyParametersDict | None = None,
+        reply_markup: InlineKeyboardMarkup
+        | ReplyKeyboardMarkup
+        | ReplyKeyboardRemove
+        | ForceReply
+        | dict[str, Any]
+        | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a video file.
@@ -705,29 +726,34 @@ class VarnaClient:
     async def send_animation(
         self,
         chat_id: ChatIdOrUsername,
-        animation: Union[str, InputFile],
+        animation: str | InputFile,
         *,
-        business_connection_id: Optional[str] = None,
-        message_thread_id: Optional[int] = None,
-        direct_messages_topic_id: Optional[int] = None,
-        receiver_user_id: Optional[int] = None,
-        callback_query_id: Optional[str] = None,
-        duration: Optional[int] = None,
-        width: Optional[int] = None,
-        height: Optional[int] = None,
-        thumbnail: Optional[Union[str, InputFile]] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[MessageEntityDict]] = None,
-        show_caption_above_media: Optional[bool] = None,
-        has_spoiler: Optional[bool] = None,
-        disable_notification: Optional[bool] = None,
-        protect_content: Optional[bool] = None,
-        allow_paid_broadcast: Optional[bool] = None,
-        message_effect_id: Optional[str] = None,
-        suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
-        reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        receiver_user_id: int | None = None,
+        callback_query_id: str | None = None,
+        duration: int | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        thumbnail: str | InputFile | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[MessageEntityDict] | None = None,
+        show_caption_above_media: bool | None = None,
+        has_spoiler: bool | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParametersDict | None = None,
+        reply_parameters: ReplyParametersDict | None = None,
+        reply_markup: InlineKeyboardMarkup
+        | ReplyKeyboardMarkup
+        | ReplyKeyboardRemove
+        | ForceReply
+        | dict[str, Any]
+        | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send an animation file (GIF or H.264/MPEG-4 AVC video).
@@ -769,24 +795,29 @@ class VarnaClient:
     async def send_voice(
         self,
         chat_id: ChatIdOrUsername,
-        voice: Union[str, InputFile],
+        voice: str | InputFile,
         *,
-        business_connection_id: Optional[str] = None,
-        message_thread_id: Optional[int] = None,
-        direct_messages_topic_id: Optional[int] = None,
-        receiver_user_id: Optional[int] = None,
-        callback_query_id: Optional[str] = None,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[MessageEntityDict]] = None,
-        duration: Optional[int] = None,
-        disable_notification: Optional[bool] = None,
-        protect_content: Optional[bool] = None,
-        allow_paid_broadcast: Optional[bool] = None,
-        message_effect_id: Optional[str] = None,
-        suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
-        reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        receiver_user_id: int | None = None,
+        callback_query_id: str | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[MessageEntityDict] | None = None,
+        duration: int | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParametersDict | None = None,
+        reply_parameters: ReplyParametersDict | None = None,
+        reply_markup: InlineKeyboardMarkup
+        | ReplyKeyboardMarkup
+        | ReplyKeyboardRemove
+        | ForceReply
+        | dict[str, Any]
+        | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a voice note.
@@ -823,21 +854,26 @@ class VarnaClient:
     async def send_sticker(
         self,
         chat_id: ChatIdOrUsername,
-        sticker: Union[str, InputFile],
+        sticker: str | InputFile,
         *,
-        business_connection_id: Optional[str] = None,
-        message_thread_id: Optional[int] = None,
-        direct_messages_topic_id: Optional[int] = None,
-        receiver_user_id: Optional[int] = None,
-        callback_query_id: Optional[str] = None,
-        emoji: Optional[str] = None,
-        disable_notification: Optional[bool] = None,
-        protect_content: Optional[bool] = None,
-        allow_paid_broadcast: Optional[bool] = None,
-        message_effect_id: Optional[str] = None,
-        suggested_post_parameters: Optional[SuggestedPostParametersDict] = None,
-        reply_parameters: Optional[ReplyParametersDict] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, ForceReply, dict[str, Any]]] = None,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        receiver_user_id: int | None = None,
+        callback_query_id: str | None = None,
+        emoji: str | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        suggested_post_parameters: SuggestedPostParametersDict | None = None,
+        reply_parameters: ReplyParametersDict | None = None,
+        reply_markup: InlineKeyboardMarkup
+        | ReplyKeyboardMarkup
+        | ReplyKeyboardRemove
+        | ForceReply
+        | dict[str, Any]
+        | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Send a sticker.
@@ -872,16 +908,16 @@ class VarnaClient:
     async def send_media_group(
         self,
         chat_id: ChatIdOrUsername,
-        media: list[Union[InputMedia, dict[str, Any]]],
+        media: list[InputMedia | dict[str, Any]],
         *,
-        business_connection_id: Optional[str] = None,
-        message_thread_id: Optional[int] = None,
-        direct_messages_topic_id: Optional[int] = None,
-        disable_notification: Optional[bool] = None,
-        protect_content: Optional[bool] = None,
-        allow_paid_broadcast: Optional[bool] = None,
-        message_effect_id: Optional[str] = None,
-        reply_parameters: Optional[ReplyParametersDict] = None,
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        direct_messages_topic_id: int | None = None,
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        allow_paid_broadcast: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: ReplyParametersDict | None = None,
         **kwargs: Any,
     ) -> list[dict[str, Any]]:
         """Send a group of photos, videos, documents or audios as an album.
@@ -934,9 +970,7 @@ class VarnaClient:
             TelegramError: If the download request fails.
         """
         url = self._file_url(file_path)
-        status, data = await asyncio.to_thread(
-            self._get, url, request_timeout
-        )
+        status, data = await asyncio.to_thread(self._get, url, request_timeout)
         if status != 200:
             raise TelegramError(
                 f'HTTP {status}: unable to download file',
@@ -966,10 +1000,10 @@ class VarnaClient:
         self,
         callback_query_id: str,
         *,
-        text: Optional[str] = None,
-        show_alert: Optional[bool] = None,
-        url: Optional[str] = None,
-        cache_time: Optional[int] = None,
+        text: str | None = None,
+        show_alert: bool | None = None,
+        url: str | None = None,
+        cache_time: int | None = None,
     ) -> bool:
         """Answer a callback query.
 
@@ -990,10 +1024,10 @@ class VarnaClient:
         inline_query_id: str,
         results: list[InlineQueryResult],
         *,
-        cache_time: Optional[int] = None,
-        is_personal: Optional[bool] = None,
-        next_offset: Optional[str] = None,
-        button: Optional[InlineQueryResultsButton] = None,
+        cache_time: int | None = None,
+        is_personal: bool | None = None,
+        next_offset: str | None = None,
+        button: InlineQueryResultsButton | None = None,
     ) -> bool:
         """Answer an inline query.
 
@@ -1065,10 +1099,10 @@ class VarnaClient:
     async def edit_message_reply_markup(
         self,
         *,
-        chat_id: Optional[ChatIdOrUsername] = None,
-        message_id: Optional[int] = None,
-        inline_message_id: Optional[str] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        chat_id: ChatIdOrUsername | None = None,
+        message_id: int | None = None,
+        inline_message_id: str | None = None,
+        reply_markup: InlineKeyboardMarkup | dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Edit only the reply markup of a message.
 
@@ -1105,7 +1139,9 @@ class VarnaClient:
         )
         return response['result']
 
-    async def delete_message(self, chat_id: ChatIdOrUsername, message_id: int) -> bool:
+    async def delete_message(
+        self, chat_id: ChatIdOrUsername, message_id: int
+    ) -> bool:
         """Delete a message.
 
         See: https://core.telegram.org/bots/api#deletemessage
@@ -1121,9 +1157,9 @@ class VarnaClient:
         self,
         chat_id: ChatIdOrUsername,
         message_id: int,
-        reaction: Optional[list[ReactionType]] = None,
+        reaction: list[ReactionType] | None = None,
         *,
-        is_big: Optional[bool] = None,
+        is_big: bool | None = None,
     ) -> bool:
         """Change the chosen reactions on a message.
 
@@ -1161,10 +1197,10 @@ class VarnaClient:
         self,
         chat_id: ChatIdOrUsername,
         *,
-        name: Optional[str] = None,
-        expire_date: Optional[int] = None,
-        member_limit: Optional[int] = None,
-        creates_join_request: Optional[bool] = None,
+        name: str | None = None,
+        expire_date: int | None = None,
+        member_limit: int | None = None,
+        creates_join_request: bool | None = None,
     ) -> dict[str, Any]:
         """Create an additional invite link for a chat.
 
@@ -1196,10 +1232,10 @@ class VarnaClient:
         chat_id: ChatIdOrUsername,
         invite_link: str,
         *,
-        name: Optional[str] = None,
-        expire_date: Optional[int] = None,
-        member_limit: Optional[int] = None,
-        creates_join_request: Optional[bool] = None,
+        name: str | None = None,
+        expire_date: int | None = None,
+        member_limit: int | None = None,
+        creates_join_request: bool | None = None,
     ) -> dict[str, Any]:
         """Edit a non-primary invite link created by the bot.
 
@@ -1253,7 +1289,7 @@ class VarnaClient:
         self,
         chat_id: ChatIdOrUsername,
         *,
-        return_bots: Optional[bool] = None,
+        return_bots: bool | None = None,
     ) -> list[dict[str, Any]]:
         """Return a list of administrators in a chat.
 
@@ -1331,10 +1367,10 @@ class VarnaClient:
         ephemeral_message_id: int,
         text: str,
         *,
-        parse_mode: Optional[str] = None,
-        entities: Optional[list[MessageEntityDict]] = None,
-        link_preview_options: Optional[dict[str, Any]] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        parse_mode: str | None = None,
+        entities: list[MessageEntityDict] | None = None,
+        link_preview_options: dict[str, Any] | None = None,
+        reply_markup: InlineKeyboardMarkup | dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> bool:
         """Edit the text of an ephemeral message.
@@ -1362,7 +1398,7 @@ class VarnaClient:
         ephemeral_message_id: int,
         media: Any,
         *,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        reply_markup: InlineKeyboardMarkup | dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> bool:
         """Edit the media of an ephemeral message.
@@ -1390,10 +1426,10 @@ class VarnaClient:
         receiver_user_id: int,
         ephemeral_message_id: int,
         *,
-        caption: Optional[str] = None,
-        parse_mode: Optional[str] = None,
-        caption_entities: Optional[list[MessageEntityDict]] = None,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        caption_entities: list[MessageEntityDict] | None = None,
+        reply_markup: InlineKeyboardMarkup | dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> bool:
         """Edit the caption of an ephemeral message.
@@ -1419,7 +1455,7 @@ class VarnaClient:
         receiver_user_id: int,
         ephemeral_message_id: int,
         *,
-        reply_markup: Optional[Union[InlineKeyboardMarkup, dict[str, Any]]] = None,
+        reply_markup: InlineKeyboardMarkup | dict[str, Any] | None = None,
     ) -> bool:
         """Edit only the reply markup of an ephemeral message.
 
@@ -1463,21 +1499,21 @@ class VarnaClient:
     async def set_my_settings(
         self,
         *,
-        supports_inline_queries: Optional[bool] = None,
-        inline_query_placeholder: Optional[str] = None,
-        needs_inline_query_location: Optional[bool] = None,
-        inline_feedback_share_denominator: Optional[int] = None,
-        can_join_groups: Optional[bool] = None,
-        can_read_all_group_messages: Optional[bool] = None,
-        can_connect_to_business: Optional[bool] = None,
-        can_manage_bots: Optional[bool] = None,
-        supports_guest_queries: Optional[bool] = None,
-        supports_join_request_queries: Optional[bool] = None,
-        has_topics_enabled: Optional[bool] = None,
-        allows_users_to_create_topics: Optional[bool] = None,
-        has_topic_sidebar: Optional[bool] = None,
-        can_communicate_with_bots: Optional[bool] = None,
-        callback_query_mode: Optional[str] = None,
+        supports_inline_queries: bool | None = None,
+        inline_query_placeholder: str | None = None,
+        needs_inline_query_location: bool | None = None,
+        inline_feedback_share_denominator: int | None = None,
+        can_join_groups: bool | None = None,
+        can_read_all_group_messages: bool | None = None,
+        can_connect_to_business: bool | None = None,
+        can_manage_bots: bool | None = None,
+        supports_guest_queries: bool | None = None,
+        supports_join_request_queries: bool | None = None,
+        has_topics_enabled: bool | None = None,
+        allows_users_to_create_topics: bool | None = None,
+        has_topic_sidebar: bool | None = None,
+        can_communicate_with_bots: bool | None = None,
+        callback_query_mode: str | None = None,
     ) -> bool:
         """Change the settings of the bot.
 
@@ -1509,8 +1545,8 @@ class VarnaClient:
         self,
         commands: list[VarnaBotCommand],
         *,
-        scope: Optional[VarnaBotCommandScope] = None,
-        language_code: Optional[str] = None,
+        scope: VarnaBotCommandScope | None = None,
+        language_code: str | None = None,
     ) -> bool:
         """Change the list of the bot's commands.
 
@@ -1534,8 +1570,8 @@ class VarnaClient:
     async def delete_my_commands(
         self,
         *,
-        scope: Optional[VarnaBotCommandScope] = None,
-        language_code: Optional[str] = None,
+        scope: VarnaBotCommandScope | None = None,
+        language_code: str | None = None,
     ) -> bool:
         """Delete the bot's commands for a scope and language.
 
@@ -1551,8 +1587,8 @@ class VarnaClient:
     async def get_my_commands(
         self,
         *,
-        scope: Optional[VarnaBotCommandScope] = None,
-        language_code: Optional[str] = None,
+        scope: VarnaBotCommandScope | None = None,
+        language_code: str | None = None,
     ) -> list[dict[str, Any]]:
         """Return the bot's commands for a scope and language.
 
@@ -1568,8 +1604,8 @@ class VarnaClient:
     async def set_my_name(
         self,
         *,
-        name: Optional[str] = None,
-        language_code: Optional[str] = None,
+        name: str | None = None,
+        language_code: str | None = None,
     ) -> bool:
         """Change the bot's name.
 
@@ -1585,7 +1621,7 @@ class VarnaClient:
     async def get_my_name(
         self,
         *,
-        language_code: Optional[str] = None,
+        language_code: str | None = None,
     ) -> dict[str, Any]:
         """Return the current bot name for a language.
 
@@ -1600,8 +1636,8 @@ class VarnaClient:
     async def set_my_description(
         self,
         *,
-        description: Optional[str] = None,
-        language_code: Optional[str] = None,
+        description: str | None = None,
+        language_code: str | None = None,
     ) -> bool:
         """Change the bot's description.
 
@@ -1617,7 +1653,7 @@ class VarnaClient:
     async def get_my_description(
         self,
         *,
-        language_code: Optional[str] = None,
+        language_code: str | None = None,
     ) -> dict[str, Any]:
         """Return the current bot description for a language.
 
@@ -1632,8 +1668,8 @@ class VarnaClient:
     async def set_my_short_description(
         self,
         *,
-        short_description: Optional[str] = None,
-        language_code: Optional[str] = None,
+        short_description: str | None = None,
+        language_code: str | None = None,
     ) -> bool:
         """Change the bot's short description.
 
@@ -1649,7 +1685,7 @@ class VarnaClient:
     async def get_my_short_description(
         self,
         *,
-        language_code: Optional[str] = None,
+        language_code: str | None = None,
     ) -> dict[str, Any]:
         """Return the current bot short description for a language.
 
@@ -1691,10 +1727,10 @@ class VarnaClient:
     async def get_updates(
         self,
         *,
-        offset: Optional[int] = None,
-        limit: Optional[int] = None,
-        timeout: Optional[int] = None,
-        allowed_updates: Optional[list[str]] = None,
+        offset: int | None = None,
+        limit: int | None = None,
+        timeout: int | None = None,
+        allowed_updates: list[str] | None = None,
     ) -> list[dict[str, Any]]:
         """Receive incoming updates using long polling.
 
@@ -1769,8 +1805,8 @@ class VarnaClient:
         title: str,
         stickers: list[VarnaInputSticker],
         *,
-        sticker_type: Optional[str] = None,
-        needs_repainting: Optional[bool] = None,
+        sticker_type: str | None = None,
+        needs_repainting: bool | None = None,
     ) -> bool:
         """Create a new sticker set owned by a user.
 
@@ -1872,7 +1908,7 @@ class VarnaClient:
         self,
         sticker: str,
         *,
-        keywords: Optional[list[str]] = None,
+        keywords: list[str] | None = None,
     ) -> bool:
         """Change search keywords assigned to a sticker.
 
@@ -1889,7 +1925,7 @@ class VarnaClient:
         self,
         sticker: str,
         *,
-        mask_position: Optional[VarnaMaskPosition] = None,
+        mask_position: VarnaMaskPosition | None = None,
     ) -> bool:
         """Change the mask position of a mask sticker.
 
@@ -1922,7 +1958,7 @@ class VarnaClient:
         self,
         name: str,
         user_id: int,
-        thumbnail: Union[str, InputFile],
+        thumbnail: str | InputFile,
         format: str,
     ) -> bool:
         """Set the thumbnail of a regular or mask sticker set.
@@ -1942,7 +1978,7 @@ class VarnaClient:
         self,
         name: str,
         *,
-        custom_emoji_id: Optional[str] = None,
+        custom_emoji_id: str | None = None,
     ) -> bool:
         """Set the thumbnail of a custom emoji sticker set.
 

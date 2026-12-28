@@ -49,7 +49,12 @@ class TestVarnaMessageEntity:
             {'type': 'pre', 'offset': 0, 'length': 5, 'language': 'python'}
         )
         emoji = VarnaMessageEntity(
-            {'type': 'custom_emoji', 'offset': 0, 'length': 2, 'custom_emoji_id': 'e1'}
+            {
+                'type': 'custom_emoji',
+                'offset': 0,
+                'length': 2,
+                'custom_emoji_id': 'e1',
+            }
         )
 
         assert pre.language == 'python'
@@ -81,9 +86,7 @@ class TestVarnaMessageEntity:
         assert entity.text == '😀'
 
     def test_text_is_none_without_message_text(self):
-        entity = VarnaMessageEntity(
-            {'type': 'url', 'offset': 0, 'length': 10}
-        )
+        entity = VarnaMessageEntity({'type': 'url', 'offset': 0, 'length': 10})
 
         assert entity.text is None
 
@@ -106,9 +109,7 @@ class TestVarnaMessageEntity:
         assert getattr(entity, attribute) is True
 
     def test_type_helpers_false_for_other_types(self):
-        entity = VarnaMessageEntity(
-            {'type': 'bold', 'offset': 0, 'length': 1}
-        )
+        entity = VarnaMessageEntity({'type': 'bold', 'offset': 0, 'length': 1})
 
         assert entity.is_url is False
         assert entity.is_bot_command is False

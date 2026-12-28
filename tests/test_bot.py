@@ -336,7 +336,11 @@ class TestProcessUpdate:
                 {
                     'update_id': 3,
                     'chat_join_request': {
-                        'chat': {'id': -100123, 'type': 'supergroup', 'title': 'Devs'},
+                        'chat': {
+                            'id': -100123,
+                            'type': 'supergroup',
+                            'title': 'Devs',
+                        },
                         'from': {'id': 42, 'first_name': 'Ada'},
                         'user_chat_id': 999,
                         'date': 1600000000,
@@ -696,8 +700,16 @@ class TestSendMediaGroup:
             bot = VarnaBot(token='TOKEN')
             bot.client.send_media_group = AsyncMock(
                 return_value=[
-                    {'message_id': 1, 'date': 1, 'chat': {'id': 5, 'type': 'private'}},
-                    {'message_id': 2, 'date': 1, 'chat': {'id': 5, 'type': 'private'}},
+                    {
+                        'message_id': 1,
+                        'date': 1,
+                        'chat': {'id': 5, 'type': 'private'},
+                    },
+                    {
+                        'message_id': 2,
+                        'date': 1,
+                        'chat': {'id': 5, 'type': 'private'},
+                    },
                 ]
             )
 

@@ -4,7 +4,6 @@ import pytest
 
 from varna import docs_path, list_docs, read_doc
 
-
 EXPECTED_DOCS = {
     'index.md',
     'api.md',
@@ -47,5 +46,7 @@ class TestReadDoc:
         assert '# Varna' in content
 
     def test_missing_documentation_raises(self):
-        with pytest.raises(FileNotFoundError, match='documentation file not found'):
+        with pytest.raises(
+            FileNotFoundError, match='documentation file not found'
+        ):
             read_doc('does-not-exist.md')

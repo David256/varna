@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#file
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -22,7 +22,7 @@ class VarnaFile(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -31,12 +31,12 @@ class VarnaFile(VarnaObject):
         self.file_unique_id: str = data['file_unique_id']
 
         # Optional fields.
-        self.file_size: Optional[int] = data.get('file_size')
-        self.file_path: Optional[str] = data.get('file_path')
+        self.file_size: int | None = data.get('file_size')
+        self.file_path: str | None = data.get('file_path')
 
         # Object used to download the file. It must provide an async
         # ``download_file(file_path)`` method.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot
 
     @property
     def can_download(self) -> bool:

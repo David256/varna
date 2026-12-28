@@ -10,7 +10,6 @@ from varna.client import VarnaClient
 from varna.input_file import InputFile
 from varna.models import VarnaAudio, VarnaFile, VarnaMessage, VarnaPhotoSize
 
-
 AUDIO_JSON = {
     'file_id': 'audio-id',
     'file_unique_id': 'audio-unique',
@@ -185,9 +184,7 @@ class TestVarnaMessageAudio:
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
             assert result.bot is bot
-            assert calls == [
-                (message.chat, 'file-id', {'title': 'Song'})
-            ]
+            assert calls == [(message.chat, 'file-id', {'title': 'Song'})]
 
         asyncio.run(run())
 
@@ -286,7 +283,7 @@ class TestClientSendAudio:
 
             assert result == {'message_id': 1}
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == 'https://api.telegram.org/botTOKEN/sendAudio'
             assert client._post.call_args.kwargs == {}
             assert json.loads(body.decode('utf-8')) == {
@@ -307,7 +304,7 @@ class TestClientSendAudio:
             audio = InputFile(b'MP3DATA', filename='song.mp3')
             await client.send_audio(10, audio, caption='uploaded')
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             kwargs = client._post.call_args.kwargs
 
             assert url == 'https://api.telegram.org/botTOKEN/sendAudio'

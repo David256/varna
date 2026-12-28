@@ -6,7 +6,7 @@ See: https://core.telegram.org/bots/api#inputsticker
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -26,7 +26,7 @@ class VarnaStickerSet(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -39,7 +39,7 @@ class VarnaStickerSet(VarnaObject):
         ]
 
         # Optional fields.
-        self.thumbnail: Optional[VarnaPhotoSize] = (
+        self.thumbnail: VarnaPhotoSize | None = (
             VarnaPhotoSize(data['thumbnail'], bot=bot)
             if 'thumbnail' in data
             else None
@@ -47,7 +47,7 @@ class VarnaStickerSet(VarnaObject):
 
         # Object used to download sticker files. It must provide an async
         # ``get_file(file_id)`` method.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot
 
 
 class VarnaInputSticker:
@@ -68,8 +68,8 @@ class VarnaInputSticker:
         format: str,
         emoji_list: list[str],
         *,
-        mask_position: Optional[VarnaMaskPosition] = None,
-        keywords: Optional[list[str]] = None,
+        mask_position: VarnaMaskPosition | None = None,
+        keywords: list[str] | None = None,
     ) -> None:
         """Create an input sticker.
 
@@ -90,9 +90,7 @@ class VarnaInputSticker:
         if not sticker:
             raise ValueError('sticker must not be empty')
         if format not in ('static', 'animated', 'video'):
-            raise ValueError(
-                "format must be 'static', 'animated' or 'video'"
-            )
+            raise ValueError("format must be 'static', 'animated' or 'video'")
         if not emoji_list:
             raise ValueError('emoji_list must not be empty')
 

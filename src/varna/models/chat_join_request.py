@@ -3,7 +3,7 @@
 See: https://core.telegram.org/bots/api#chatjoinrequest
 """
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -18,7 +18,7 @@ class VarnaChatJoinRequest(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -29,11 +29,11 @@ class VarnaChatJoinRequest(VarnaObject):
         self.date: int = data['date']
 
         # Optional fields.
-        self.bio: Optional[str] = data.get('bio')
-        self.invite_link: Optional[dict[str, Any]] = data.get('invite_link')
+        self.bio: str | None = data.get('bio')
+        self.invite_link: dict[str, Any] | None = data.get('invite_link')
 
         # Object used to approve or decline the request.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot
 
     async def approve(self) -> bool:
         """Approve this chat join request.

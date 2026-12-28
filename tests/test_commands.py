@@ -32,10 +32,13 @@ class TestVarnaBotCommand:
             'is_ephemeral': True,
         }
 
-    @pytest.mark.parametrize('command,description', [
-        ('', 'desc'),
-        ('start', ''),
-    ])
+    @pytest.mark.parametrize(
+        'command,description',
+        [
+            ('', 'desc'),
+            ('start', ''),
+        ],
+    )
     def test_requires_command_and_description(self, command, description):
         with pytest.raises(ValueError):
             VarnaBotCommand(command, description)
@@ -98,7 +101,7 @@ class TestClientCommandMethods:
 
             assert result is True
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == 'https://api.telegram.org/botTOKEN/setMyCommands'
             assert json.loads(body.decode('utf-8')) == {
                 'commands': [
@@ -178,7 +181,7 @@ class TestClientCommandMethods:
 
             assert result is True
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == 'https://api.telegram.org/botTOKEN/setMySettings'
             assert json.loads(body.decode('utf-8')) == {
                 'supports_inline_queries': True,

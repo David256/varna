@@ -39,7 +39,7 @@ client) and polls updates forever.
 Example:
 
 ```python
-bot = VarnaBot(token="YOUR_BOT_TOKEN")
+bot = VarnaBot(token='YOUR_BOT_TOKEN')
 bot.add_listener(WelcomeListener)
 await bot.run()
 ```
@@ -64,11 +64,11 @@ Example listener:
 
 ```python
 class WelcomeCommand:
-    def __init__(self, varna: "VarnaBot"):
+    def __init__(self, varna: 'VarnaBot'):
         self.varna = varna
 
     @EventHandler(EventType.COMMAND)
-    @FilterForCommand(command="start", alias=["iniciar"])
+    @FilterForCommand(command='start', alias=['iniciar'])
     async def on_start(self, message: VarnaMessage) -> None:
         # Do something.
         pass

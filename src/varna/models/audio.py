@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#audio
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -20,7 +20,7 @@ class VarnaAudio(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -30,12 +30,12 @@ class VarnaAudio(VarnaObject):
         self.duration: int = data['duration']
 
         # Optional fields.
-        self.performer: Optional[str] = data.get('performer')
-        self.title: Optional[str] = data.get('title')
-        self.file_name: Optional[str] = data.get('file_name')
-        self.mime_type: Optional[str] = data.get('mime_type')
-        self.file_size: Optional[int] = data.get('file_size')
-        self.thumbnail: Optional[VarnaPhotoSize] = (
+        self.performer: str | None = data.get('performer')
+        self.title: str | None = data.get('title')
+        self.file_name: str | None = data.get('file_name')
+        self.mime_type: str | None = data.get('mime_type')
+        self.file_size: int | None = data.get('file_size')
+        self.thumbnail: VarnaPhotoSize | None = (
             VarnaPhotoSize(data['thumbnail'], bot=bot)
             if 'thumbnail' in data
             else None
@@ -43,7 +43,7 @@ class VarnaAudio(VarnaObject):
 
         # Object used to download the audio file. It must provide an async
         # ``get_file(file_id)`` method.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot
 
     async def get_file(self) -> VarnaFile:
         """Return information about this audio file.

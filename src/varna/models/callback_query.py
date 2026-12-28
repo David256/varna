@@ -3,7 +3,7 @@
 See: https://core.telegram.org/bots/api#callbackquery
 """
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -18,7 +18,7 @@ class VarnaCallbackQuery(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -28,10 +28,10 @@ class VarnaCallbackQuery(VarnaObject):
         self.chat_instance: str = data['chat_instance']
 
         # Optional fields.
-        self.data: Optional[str] = data.get('data')
-        self.inline_message_id: Optional[str] = data.get('inline_message_id')
-        self.game_short_name: Optional[str] = data.get('game_short_name')
-        self.message: Optional[VarnaMessage] = (
+        self.data: str | None = data.get('data')
+        self.inline_message_id: str | None = data.get('inline_message_id')
+        self.game_short_name: str | None = data.get('game_short_name')
+        self.message: VarnaMessage | None = (
             VarnaMessage(data['message'], bot=bot)
             if 'message' in data
             else None
@@ -39,15 +39,15 @@ class VarnaCallbackQuery(VarnaObject):
 
         # Object used to answer the callback query; it must provide an
         # async ``answer_callback_query(...)`` method.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot
 
     async def answer(
         self,
-        text: Optional[str] = None,
+        text: str | None = None,
         *,
         show_alert: bool = False,
-        url: Optional[str] = None,
-        cache_time: Optional[int] = None,
+        url: str | None = None,
+        cache_time: int | None = None,
     ) -> bool:
         """Answer this callback query.
 

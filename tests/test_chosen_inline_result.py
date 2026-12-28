@@ -8,7 +8,6 @@ from varna.bot import VarnaBot
 from varna.event import EventHandler, EventType
 from varna.models import VarnaChosenInlineResult, VarnaUpdate
 
-
 CHOSEN_INLINE_RESULT_JSON = {
     'result_id': 'r1',
     'from': {

@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#photosize
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -19,7 +19,7 @@ class VarnaPhotoSize(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -27,14 +27,14 @@ class VarnaPhotoSize(VarnaObject):
         # photo. The remaining fields are optional here so that partial
         # payloads (for example in tests) can still be wrapped.
         self.file_id: str = data['file_id']
-        self.file_unique_id: Optional[str] = data.get('file_unique_id')
-        self.width: Optional[int] = data.get('width')
-        self.height: Optional[int] = data.get('height')
-        self.file_size: Optional[int] = data.get('file_size')
+        self.file_unique_id: str | None = data.get('file_unique_id')
+        self.width: int | None = data.get('width')
+        self.height: int | None = data.get('height')
+        self.file_size: int | None = data.get('file_size')
 
         # Object used to download the photo. It must provide an async
         # ``get_file(file_id)`` method.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot
 
     @property
     def area(self) -> int:

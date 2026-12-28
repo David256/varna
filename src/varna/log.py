@@ -1,9 +1,10 @@
 """
 Some things for the logging
 """
+
 import logging
-from typing import Optional
-from colored import Fore, Style, Back
+
+from colored import Back, Fore, Style
 
 CODENAME = 'varna'
 
@@ -20,6 +21,7 @@ class ColorableFormatter(logging.Formatter):
     """
     ColoredFormatter class.
     """
+
     def __init__(self, use_color: bool) -> None:
         super().__init__()
         self.use_color = use_color
@@ -32,11 +34,11 @@ class ColorableFormatter(logging.Formatter):
             self.DEBUG_TAG = f'[{Fore.light_green}debug{Style.reset}]'
         else:
             self.VARNA_TAG = f'[{CODENAME}]'
-            self.INFO_TAG = f'[info]'
-            self.WARN_TAG = f'[warn]'
-            self.ERROR_TAG = f'[error]'
-            self.CRITICAL_TAG = f'[critical]'
-            self.DEBUG_TAG = f'[debug]'
+            self.INFO_TAG = '[info]'
+            self.WARN_TAG = '[warn]'
+            self.ERROR_TAG = '[error]'
+            self.CRITICAL_TAG = '[critical]'
+            self.DEBUG_TAG = '[debug]'
 
     def format(self, record):
         """Apply a format to a message.
@@ -65,7 +67,9 @@ class ColorableFormatter(logging.Formatter):
         elif record.levelname == 'ERROR':
             tag = self.ERROR_TAG
             if self.use_color:
-                text_message = f'{Style.blink}{Fore.light_red}{message}{Style.reset}'
+                text_message = (
+                    f'{Style.blink}{Fore.light_red}{message}{Style.reset}'
+                )
         elif record.levelname == 'CRITICAL':
             tag = self.CRITICAL_TAG
             if self.use_color:
@@ -80,7 +84,7 @@ class ColorableFormatter(logging.Formatter):
         text = f'{name} {tag}'
 
         # Set the date
-        current_date = self.formatTime(record, "%Y-%m-%d %H:%M:%S")
+        current_date = self.formatTime(record, '%Y-%m-%d %H:%M:%S')
         text += f' [{current_date}]'
 
         # Add the module
@@ -92,15 +96,16 @@ class ColorableFormatter(logging.Formatter):
         return text
 
 
-class VarnaLogger(logging.getLoggerClass()):
+class VarnaLogger(logging.getLoggerClass()):  # type: ignore[misc]
     """VarnaLogger"""
+
     def __init__(self, name: str, level: int | str = 0) -> None:
         super().__init__(name, level)
         formatter = ColorableFormatter(use_color=True)
         handler = logging.StreamHandler()
         handler.setFormatter(formatter)
         self.addHandler(handler)
-        self.file: Optional[logging.FileHandler] = None
+        self.file: logging.FileHandler | None = None
 
     def set_file(self, file_path: str | None):
         if self.file:

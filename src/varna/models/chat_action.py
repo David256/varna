@@ -8,8 +8,6 @@ Reference: https://core.telegram.org/bots/api#sendchataction
 
 from __future__ import annotations
 
-from typing import Optional
-
 from varna._protocols import BotLike
 from varna.client import ChatIdOrUsername
 
@@ -50,7 +48,7 @@ class VarnaChatAction:
     def __init__(
         self,
         chat_id: ChatIdOrUsername,
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         self.chat_id = chat_id
         self.bot = bot

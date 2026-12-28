@@ -3,7 +3,7 @@
 See: https://core.telegram.org/bots/api#chatmember
 """
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -30,7 +30,7 @@ class VarnaChatMember(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -39,9 +39,9 @@ class VarnaChatMember(VarnaObject):
         self.user: VarnaUser = VarnaUser(data['user'], bot=bot)
 
         # Optional fields shared by one or more chat member types.
-        self.tag: Optional[str] = data.get('tag')
-        self.custom_title: Optional[str] = data.get('custom_title')
-        self.until_date: Optional[int] = data.get('until_date')
+        self.tag: str | None = data.get('tag')
+        self.custom_title: str | None = data.get('custom_title')
+        self.until_date: int | None = data.get('until_date')
 
         # ChatMemberOwner / ChatMemberAdministrator flags.
         self.is_anonymous: bool = data.get('is_anonymous', False)

@@ -138,9 +138,13 @@ class TestInputMediaSerialization:
         ]
 
     def test_contains_input_file(self):
-        assert _contains_input_file(
-            {'media': [InputMediaPhoto(InputFile(b'X', filename='x.jpg'))]}
-        ) is True
-        assert _contains_input_file(
-            {'media': [InputMediaPhoto('file-id')]}
-        ) is False
+        assert (
+            _contains_input_file(
+                {'media': [InputMediaPhoto(InputFile(b'X', filename='x.jpg'))]}
+            )
+            is True
+        )
+        assert (
+            _contains_input_file({'media': [InputMediaPhoto('file-id')]})
+            is False
+        )

@@ -14,7 +14,6 @@ from varna.models import (
     emoji_reaction,
 )
 
-
 FULL_MESSAGE_JSON = {
     'message_id': 1234,
     'date': 1600000000,
@@ -152,9 +151,7 @@ class TestVarnaMessageParsing:
 
     def test_message_id_is_required(self):
         with pytest.raises(KeyError):
-            VarnaMessage(
-                {'date': 1, 'chat': {'id': 1, 'type': 'private'}}
-            )
+            VarnaMessage({'date': 1, 'chat': {'id': 1, 'type': 'private'}})
 
     def test_chat_is_required(self):
         with pytest.raises(KeyError):
@@ -223,7 +220,12 @@ class TestVarnaMessageUrls:
         message = self._message(
             'click here',
             [
-                {'type': 'text_link', 'offset': 0, 'length': 10, 'url': 'https://example.com'},
+                {
+                    'type': 'text_link',
+                    'offset': 0,
+                    'length': 10,
+                    'url': 'https://example.com',
+                },
             ],
         )
         assert message.urls == ['https://example.com']
@@ -453,7 +455,15 @@ class TestVarnaMessageSending:
 class TestSupportsCaption:
     @pytest.mark.parametrize(
         'key',
-        ['photo', 'video', 'animation', 'audio', 'document', 'voice', 'video_note'],
+        [
+            'photo',
+            'video',
+            'animation',
+            'audio',
+            'document',
+            'voice',
+            'video_note',
+        ],
     )
     def test_media_types_support_caption(self, key):
         message = VarnaMessage(
@@ -519,7 +529,9 @@ class TestVarnaMessageEditing:
             def __init__(self):
                 self.calls = []
 
-            async def edit_message_text(self, chat, message_id, text, **kwargs):
+            async def edit_message_text(
+                self, chat, message_id, text, **kwargs
+            ):
                 self.calls.append(('text', chat, message_id, text, kwargs))
                 return VarnaMessage(
                     {
@@ -531,8 +543,12 @@ class TestVarnaMessageEditing:
                     bot=self,
                 )
 
-            async def edit_message_caption(self, chat, message_id, caption, **kwargs):
-                self.calls.append(('caption', chat, message_id, caption, kwargs))
+            async def edit_message_caption(
+                self, chat, message_id, caption, **kwargs
+            ):
+                self.calls.append(
+                    ('caption', chat, message_id, caption, kwargs)
+                )
                 return VarnaMessage(
                     {
                         'message_id': 99,

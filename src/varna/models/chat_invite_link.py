@@ -3,7 +3,7 @@
 See: https://core.telegram.org/bots/api#chatinvitelink
 """
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -17,7 +17,7 @@ class VarnaChatInviteLink(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -29,19 +29,15 @@ class VarnaChatInviteLink(VarnaObject):
         self.is_revoked: bool = data['is_revoked']
 
         # Optional fields.
-        self.name: Optional[str] = data.get('name')
-        self.expire_date: Optional[int] = data.get('expire_date')
-        self.member_limit: Optional[int] = data.get('member_limit')
-        self.pending_join_request_count: Optional[int] = data.get(
+        self.name: str | None = data.get('name')
+        self.expire_date: int | None = data.get('expire_date')
+        self.member_limit: int | None = data.get('member_limit')
+        self.pending_join_request_count: int | None = data.get(
             'pending_join_request_count'
         )
-        self.subscription_period: Optional[int] = data.get(
-            'subscription_period'
-        )
-        self.subscription_price: Optional[int] = data.get(
-            'subscription_price'
-        )
-        self.description: Optional[str] = data.get('description')
+        self.subscription_period: int | None = data.get('subscription_period')
+        self.subscription_price: int | None = data.get('subscription_price')
+        self.description: str | None = data.get('description')
 
         # Object used to perform follow-up operations on the link.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot

@@ -3,7 +3,7 @@
 See: https://core.telegram.org/bots/api#chatfullinfo
 """
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -21,62 +21,52 @@ class VarnaChatFullInfo(VarnaChat):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
         # Fields specific to ChatFullInfo.
-        self.accent_color_id: Optional[int] = data.get('accent_color_id')
-        self.max_reaction_count: Optional[int] = data.get(
-            'max_reaction_count'
+        self.accent_color_id: int | None = data.get('accent_color_id')
+        self.max_reaction_count: int | None = data.get('max_reaction_count')
+        self.photo: VarnaChatPhoto | None = (
+            VarnaChatPhoto(data['photo'], bot=bot) if 'photo' in data else None
         )
-        self.photo: Optional[VarnaChatPhoto] = (
-            VarnaChatPhoto(data['photo'], bot=bot)
-            if 'photo' in data
-            else None
-        )
-        self.active_usernames: Optional[list[str]] = data.get(
-            'active_usernames'
-        )
-        self.birthdate: Optional[dict[str, Any]] = data.get('birthdate')
-        self.business_intro: Optional[dict[str, Any]] = data.get(
-            'business_intro'
-        )
-        self.business_location: Optional[dict[str, Any]] = data.get(
+        self.active_usernames: list[str] | None = data.get('active_usernames')
+        self.birthdate: dict[str, Any] | None = data.get('birthdate')
+        self.business_intro: dict[str, Any] | None = data.get('business_intro')
+        self.business_location: dict[str, Any] | None = data.get(
             'business_location'
         )
-        self.business_opening_hours: Optional[dict[str, Any]] = data.get(
+        self.business_opening_hours: dict[str, Any] | None = data.get(
             'business_opening_hours'
         )
-        self.personal_chat: Optional[VarnaChat] = (
+        self.personal_chat: VarnaChat | None = (
             VarnaChat(data['personal_chat'])
             if 'personal_chat' in data
             else None
         )
-        self.parent_chat: Optional[VarnaChat] = (
-            VarnaChat(data['parent_chat'])
-            if 'parent_chat' in data
-            else None
+        self.parent_chat: VarnaChat | None = (
+            VarnaChat(data['parent_chat']) if 'parent_chat' in data else None
         )
-        self.available_reactions: Optional[list[dict[str, Any]]] = data.get(
+        self.available_reactions: list[dict[str, Any]] | None = data.get(
             'available_reactions'
         )
-        self.background_custom_emoji_id: Optional[str] = data.get(
+        self.background_custom_emoji_id: str | None = data.get(
             'background_custom_emoji_id'
         )
-        self.profile_accent_color_id: Optional[int] = data.get(
+        self.profile_accent_color_id: int | None = data.get(
             'profile_accent_color_id'
         )
-        self.profile_background_custom_emoji_id: Optional[str] = data.get(
+        self.profile_background_custom_emoji_id: str | None = data.get(
             'profile_background_custom_emoji_id'
         )
-        self.emoji_status_custom_emoji_id: Optional[str] = data.get(
+        self.emoji_status_custom_emoji_id: str | None = data.get(
             'emoji_status_custom_emoji_id'
         )
-        self.emoji_status_expiration_date: Optional[int] = data.get(
+        self.emoji_status_expiration_date: int | None = data.get(
             'emoji_status_expiration_date'
         )
-        self.bio: Optional[str] = data.get('bio')
+        self.bio: str | None = data.get('bio')
         self.has_private_forwards: bool = data.get(
             'has_private_forwards', False
         )
@@ -87,23 +77,19 @@ class VarnaChatFullInfo(VarnaChat):
             'join_to_send_messages', False
         )
         self.join_by_request: bool = data.get('join_by_request', False)
-        self.description: Optional[str] = data.get('description')
-        self.invite_link: Optional[str] = data.get('invite_link')
-        self.pinned_message: Optional[dict[str, Any]] = data.get(
-            'pinned_message'
-        )
-        self.permissions: Optional[dict[str, Any]] = data.get('permissions')
-        self.accepted_gift_types: Optional[dict[str, Any]] = data.get(
+        self.description: str | None = data.get('description')
+        self.invite_link: str | None = data.get('invite_link')
+        self.pinned_message: dict[str, Any] | None = data.get('pinned_message')
+        self.permissions: dict[str, Any] | None = data.get('permissions')
+        self.accepted_gift_types: dict[str, Any] | None = data.get(
             'accepted_gift_types'
         )
-        self.can_send_paid_media: bool = data.get(
-            'can_send_paid_media', False
-        )
-        self.slow_mode_delay: Optional[int] = data.get('slow_mode_delay')
-        self.unrestrict_boost_count: Optional[int] = data.get(
+        self.can_send_paid_media: bool = data.get('can_send_paid_media', False)
+        self.slow_mode_delay: int | None = data.get('slow_mode_delay')
+        self.unrestrict_boost_count: int | None = data.get(
             'unrestrict_boost_count'
         )
-        self.message_auto_delete_time: Optional[int] = data.get(
+        self.message_auto_delete_time: int | None = data.get(
             'message_auto_delete_time'
         )
         self.has_aggressive_anti_spam_enabled: bool = data.get(
@@ -113,30 +99,26 @@ class VarnaChatFullInfo(VarnaChat):
         self.has_protected_content: bool = data.get(
             'has_protected_content', False
         )
-        self.has_visible_history: bool = data.get(
-            'has_visible_history', False
-        )
-        self.sticker_set_name: Optional[str] = data.get('sticker_set_name')
-        self.can_set_sticker_set: bool = data.get(
-            'can_set_sticker_set', False
-        )
-        self.custom_emoji_sticker_set_name: Optional[str] = data.get(
+        self.has_visible_history: bool = data.get('has_visible_history', False)
+        self.sticker_set_name: str | None = data.get('sticker_set_name')
+        self.can_set_sticker_set: bool = data.get('can_set_sticker_set', False)
+        self.custom_emoji_sticker_set_name: str | None = data.get(
             'custom_emoji_sticker_set_name'
         )
-        self.linked_chat_id: Optional[int] = data.get('linked_chat_id')
-        self.location: Optional[dict[str, Any]] = data.get('location')
-        self.rating: Optional[dict[str, Any]] = data.get('rating')
-        self.first_profile_audio: Optional[dict[str, Any]] = data.get(
+        self.linked_chat_id: int | None = data.get('linked_chat_id')
+        self.location: dict[str, Any] | None = data.get('location')
+        self.rating: dict[str, Any] | None = data.get('rating')
+        self.first_profile_audio: dict[str, Any] | None = data.get(
             'first_profile_audio'
         )
-        self.unique_gift_colors: Optional[dict[str, Any]] = data.get(
+        self.unique_gift_colors: dict[str, Any] | None = data.get(
             'unique_gift_colors'
         )
-        self.paid_message_star_count: Optional[int] = data.get(
+        self.paid_message_star_count: int | None = data.get(
             'paid_message_star_count'
         )
-        self.guard_bot: Optional[dict[str, Any]] = data.get('guard_bot')
-        self.community: Optional[dict[str, Any]] = data.get('community')
+        self.guard_bot: dict[str, Any] | None = data.get('guard_bot')
+        self.community: dict[str, Any] | None = data.get('community')
 
         # Object used to download the chat photo.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot

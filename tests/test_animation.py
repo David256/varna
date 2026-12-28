@@ -8,8 +8,12 @@ import pytest
 
 from varna.client import VarnaClient
 from varna.input_file import InputFile
-from varna.models import VarnaAnimation, VarnaFile, VarnaMessage, VarnaPhotoSize
-
+from varna.models import (
+    VarnaAnimation,
+    VarnaFile,
+    VarnaMessage,
+    VarnaPhotoSize,
+)
 
 ANIMATION_JSON = {
     'file_id': 'animation-id',
@@ -199,9 +203,7 @@ class TestVarnaMessageAnimation:
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
             assert result.bot is bot
-            assert calls == [
-                (message.chat, 'file-id', {'caption': 'here'})
-            ]
+            assert calls == [(message.chat, 'file-id', {'caption': 'here'})]
 
         asyncio.run(run())
 
@@ -296,11 +298,13 @@ class TestClientSendAnimation:
                 return_value=(200, '{"ok": true, "result": {"message_id": 1}}')
             )
 
-            result = await client.send_animation(10, 'file-id', caption='hello')
+            result = await client.send_animation(
+                10, 'file-id', caption='hello'
+            )
 
             assert result == {'message_id': 1}
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == 'https://api.telegram.org/botTOKEN/sendAnimation'
             assert client._post.call_args.kwargs == {}
             assert json.loads(body.decode('utf-8')) == {
@@ -321,7 +325,7 @@ class TestClientSendAnimation:
             animation = InputFile(b'GIFDATA', filename='cat.gif')
             await client.send_animation(10, animation, caption='uploaded')
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             kwargs = client._post.call_args.kwargs
 
             assert url == 'https://api.telegram.org/botTOKEN/sendAnimation'

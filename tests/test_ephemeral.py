@@ -8,7 +8,6 @@ import pytest
 from varna.client import VarnaClient
 from varna.models import VarnaMessage, VarnaUser
 
-
 OUTGOING_EPHEMERAL_JSON = {
     'message_id': 0,
     'date': 1600000000,
@@ -62,7 +61,11 @@ class TestVarnaMessageEphemeralParsing:
                 'message_id': 0,
                 'date': 1600000000,
                 'chat': {'id': -100123, 'type': 'supergroup'},
-                'receiver_user': {'id': 42, 'is_bot': False, 'first_name': 'Ada'},
+                'receiver_user': {
+                    'id': 42,
+                    'is_bot': False,
+                    'first_name': 'Ada',
+                },
                 'ephemeral_message_id': 1001,
                 'is_from_offline': True,
             }
@@ -238,16 +241,29 @@ class TestVarnaMessageEphemeralHelpers:
 
             class FakeBot:
                 async def edit_ephemeral_message_text(
-                    self, chat, receiver_user_id, ephemeral_message_id, text, **kwargs
+                    self,
+                    chat,
+                    receiver_user_id,
+                    ephemeral_message_id,
+                    text,
+                    **kwargs,
                 ):
                     calls.append(
-                        (chat, receiver_user_id, ephemeral_message_id, text, kwargs)
+                        (
+                            chat,
+                            receiver_user_id,
+                            ephemeral_message_id,
+                            text,
+                            kwargs,
+                        )
                     )
                     return True
 
             message = self._outgoing_message(FakeBot())
 
-            result = await message.edit_ephemeral_text('nuevo', parse_mode='HTML')
+            result = await message.edit_ephemeral_text(
+                'nuevo', parse_mode='HTML'
+            )
 
             assert result is True
             assert calls == [
@@ -262,7 +278,13 @@ class TestVarnaMessageEphemeralHelpers:
 
             class FakeBot:
                 async def edit_ephemeral_message_caption(
-                    self, chat, receiver_user_id, ephemeral_message_id, *, caption=None, **kwargs
+                    self,
+                    chat,
+                    receiver_user_id,
+                    ephemeral_message_id,
+                    *,
+                    caption=None,
+                    **kwargs,
                 ):
                     calls.append(
                         (chat, receiver_user_id, ephemeral_message_id, caption)
@@ -284,10 +306,20 @@ class TestVarnaMessageEphemeralHelpers:
 
             class FakeBot:
                 async def edit_ephemeral_message_reply_markup(
-                    self, chat, receiver_user_id, ephemeral_message_id, *, reply_markup=None
+                    self,
+                    chat,
+                    receiver_user_id,
+                    ephemeral_message_id,
+                    *,
+                    reply_markup=None,
                 ):
                     calls.append(
-                        (chat, receiver_user_id, ephemeral_message_id, reply_markup)
+                        (
+                            chat,
+                            receiver_user_id,
+                            ephemeral_message_id,
+                            reply_markup,
+                        )
                     )
                     return True
 
@@ -307,7 +339,9 @@ class TestVarnaMessageEphemeralHelpers:
                 async def delete_ephemeral_message(
                     self, chat, receiver_user_id, ephemeral_message_id
                 ):
-                    calls.append((chat, receiver_user_id, ephemeral_message_id))
+                    calls.append(
+                        (chat, receiver_user_id, ephemeral_message_id)
+                    )
                     return True
 
             message = self._outgoing_message(FakeBot())
@@ -333,7 +367,9 @@ class TestVarnaMessageEphemeralHelpers:
                             'chat': {'id': chat.id, 'type': 'supergroup'},
                             'text': text,
                             'receiver_user': {
-                                'id': 42, 'is_bot': False, 'first_name': 'Ada'
+                                'id': 42,
+                                'is_bot': False,
+                                'first_name': 'Ada',
                             },
                             'ephemeral_message_id': 1002,
                         },

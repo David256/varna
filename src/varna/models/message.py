@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#message
 
 from __future__ import annotations
 
-from typing import Any, Optional, Union
+from typing import Any
 
 from varna._protocols import BotLike
 from varna.command import VarnaCommand
@@ -36,20 +36,22 @@ from .voice import VarnaVoice
 class VarnaMessage(VarnaObject):
     """Represents a Telegram message."""
 
-    _CAPTION_MEDIA_TYPES = frozenset({
-        'animation',
-        'audio',
-        'document',
-        'photo',
-        'video',
-        'video_note',
-        'voice',
-    })
+    _CAPTION_MEDIA_TYPES = frozenset(
+        {
+            'animation',
+            'audio',
+            'document',
+            'photo',
+            'video',
+            'video_note',
+            'voice',
+        }
+    )
 
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -61,26 +63,26 @@ class VarnaMessage(VarnaObject):
         # The sender is optional (channel posts and messages sent on behalf
         # of a chat do not include it). The JSON key is the reserved word
         # ``from``, hence the ``from_user`` attribute name.
-        self.from_user: Optional[VarnaUser] = (
+        self.from_user: VarnaUser | None = (
             VarnaUser(data['from'], bot=bot) if 'from' in data else None
         )
 
         # Optional fields.
-        self.text: Optional[str] = data.get('text')
+        self.text: str | None = data.get('text')
         self.entities: list[dict[str, Any]] = data.get('entities', [])
-        self.caption: Optional[str] = data.get('caption')
+        self.caption: str | None = data.get('caption')
         self.caption_entities: list[dict[str, Any]] = data.get(
             'caption_entities', []
         )
-        self.media_group_id: Optional[str] = data.get('media_group_id')
+        self.media_group_id: str | None = data.get('media_group_id')
 
         # Ephemeral message fields.
-        self.receiver_user: Optional[VarnaUser] = (
+        self.receiver_user: VarnaUser | None = (
             VarnaUser(data['receiver_user'], bot=bot)
             if 'receiver_user' in data
             else None
         )
-        self.ephemeral_message_id: Optional[int] = data.get(
+        self.ephemeral_message_id: int | None = data.get(
             'ephemeral_message_id'
         )
         self.is_from_offline: bool = data.get('is_from_offline', False)
@@ -88,7 +90,7 @@ class VarnaMessage(VarnaObject):
         # Object used to send messages back. It must provide the high-level
         # methods defined by ``BotLike`` (send_message, edit_message_text,
         # delete_message, ...).
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot
 
         # Processed view of ``entities``.
         self.message_entities: VarnaMessageEntities = VarnaMessageEntities(
@@ -97,34 +99,34 @@ class VarnaMessage(VarnaObject):
         )
 
         # A command is only built when the text looks like one.
-        self.command: Optional[VarnaCommand] = VarnaCommand.from_text(self.text)
+        self.command: VarnaCommand | None = VarnaCommand.from_text(self.text)
 
         # Photo messages carry an array of PhotoSize objects (smallest to
         # largest). Each PhotoSize keeps a reference to the bot so it can
         # be downloaded.
-        self.photo: Optional[list[VarnaPhotoSize]] = self._build_photo()
+        self.photo: list[VarnaPhotoSize] | None = self._build_photo()
 
         # Document messages carry a single VarnaDocument.
-        self.document: Optional[VarnaDocument] = self._build_document()
+        self.document: VarnaDocument | None = self._build_document()
 
         # Audio messages carry a single VarnaAudio.
-        self.audio: Optional[VarnaAudio] = self._build_audio()
+        self.audio: VarnaAudio | None = self._build_audio()
 
         # Video messages carry a single VarnaVideo.
-        self.video: Optional[VarnaVideo] = self._build_video()
+        self.video: VarnaVideo | None = self._build_video()
 
         # Voice messages carry a single VarnaVoice.
-        self.voice: Optional[VarnaVoice] = self._build_voice()
+        self.voice: VarnaVoice | None = self._build_voice()
 
         # Animation messages carry a single VarnaAnimation.
-        self.animation: Optional[VarnaAnimation] = self._build_animation()
+        self.animation: VarnaAnimation | None = self._build_animation()
 
         # Sticker messages carry a single VarnaSticker.
-        self.sticker: Optional[VarnaSticker] = self._build_sticker()
+        self.sticker: VarnaSticker | None = self._build_sticker()
 
         # A message can be a reply to another message. The replied-to
         # message is exposed as a fully-formed VarnaMessage.
-        self.replied_message: Optional[VarnaMessage] = (
+        self.replied_message: VarnaMessage | None = (
             self._build_replied_message()
         )
 
@@ -134,56 +136,56 @@ class VarnaMessage(VarnaObject):
             self.bot,
         )
 
-    def _build_photo(self) -> Optional[list[VarnaPhotoSize]]:
+    def _build_photo(self) -> list[VarnaPhotoSize] | None:
         """Build PhotoSize objects from the raw ``photo`` array."""
         payload = self._raw.get('photo')
         if payload is None:
             return None
         return [VarnaPhotoSize(item, bot=self.bot) for item in payload]
 
-    def _build_document(self) -> Optional[VarnaDocument]:
+    def _build_document(self) -> VarnaDocument | None:
         """Build a VarnaDocument from the raw ``document`` field."""
         payload = self._raw.get('document')
         if not payload:
             return None
         return VarnaDocument(payload, bot=self.bot)
 
-    def _build_audio(self) -> Optional[VarnaAudio]:
+    def _build_audio(self) -> VarnaAudio | None:
         """Build a VarnaAudio from the raw ``audio`` field."""
         payload = self._raw.get('audio')
         if not payload:
             return None
         return VarnaAudio(payload, bot=self.bot)
 
-    def _build_video(self) -> Optional[VarnaVideo]:
+    def _build_video(self) -> VarnaVideo | None:
         """Build a VarnaVideo from the raw ``video`` field."""
         payload = self._raw.get('video')
         if not payload:
             return None
         return VarnaVideo(payload, bot=self.bot)
 
-    def _build_voice(self) -> Optional[VarnaVoice]:
+    def _build_voice(self) -> VarnaVoice | None:
         """Build a VarnaVoice from the raw ``voice`` field."""
         payload = self._raw.get('voice')
         if not payload:
             return None
         return VarnaVoice(payload, bot=self.bot)
 
-    def _build_animation(self) -> Optional[VarnaAnimation]:
+    def _build_animation(self) -> VarnaAnimation | None:
         """Build a VarnaAnimation from the raw ``animation`` field."""
         payload = self._raw.get('animation')
         if not payload:
             return None
         return VarnaAnimation(payload, bot=self.bot)
 
-    def _build_sticker(self) -> Optional[VarnaSticker]:
+    def _build_sticker(self) -> VarnaSticker | None:
         """Build a VarnaSticker from the raw ``sticker`` field."""
         payload = self._raw.get('sticker')
         if not payload:
             return None
         return VarnaSticker(payload, bot=self.bot)
 
-    def _build_replied_message(self) -> Optional[VarnaMessage]:
+    def _build_replied_message(self) -> VarnaMessage | None:
         """Build a VarnaMessage from the raw ``reply_to_message`` field."""
         payload = self._raw.get('reply_to_message')
         if payload is None:
@@ -231,7 +233,7 @@ class VarnaMessage(VarnaObject):
         return self.ephemeral_message_id is not None
 
     @property
-    def largest_photo(self) -> Optional[VarnaPhotoSize]:
+    def largest_photo(self) -> VarnaPhotoSize | None:
         """Return the largest available photo size."""
         if not self.photo:
             return None
@@ -255,16 +257,13 @@ class VarnaMessage(VarnaObject):
         self,
         text: str,
         *,
-        reply_to_message_id: Optional[int] = None,
-        reply_markup: Optional[
-            Union[
-                InlineKeyboardMarkup,
-                ReplyKeyboardMarkup,
-                ReplyKeyboardRemove,
-                ForceReply,
-                dict[str, Any],
-            ]
-        ] = None,
+        reply_to_message_id: int | None = None,
+        reply_markup: InlineKeyboardMarkup
+        | ReplyKeyboardMarkup
+        | ReplyKeyboardRemove
+        | ForceReply
+        | dict[str, Any]
+        | None = None,
     ) -> VarnaMessage:
         """Send a text message to this message's chat.
 
@@ -302,15 +301,12 @@ class VarnaMessage(VarnaObject):
         self,
         text: str,
         *,
-        reply_markup: Optional[
-            Union[
-                InlineKeyboardMarkup,
-                ReplyKeyboardMarkup,
-                ReplyKeyboardRemove,
-                ForceReply,
-                dict[str, Any],
-            ]
-        ] = None,
+        reply_markup: InlineKeyboardMarkup
+        | ReplyKeyboardMarkup
+        | ReplyKeyboardRemove
+        | ForceReply
+        | dict[str, Any]
+        | None = None,
     ) -> VarnaMessage:
         """Reply to this message in its chat."""
         return await self.send_text(
@@ -368,7 +364,7 @@ class VarnaMessage(VarnaObject):
 
     async def send_document(
         self,
-        document: Union[str, InputFile],
+        document: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send a document to this message's chat.
@@ -393,7 +389,7 @@ class VarnaMessage(VarnaObject):
 
     async def reply_document(
         self,
-        document: Union[str, InputFile],
+        document: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Reply with a document to this message in its chat."""
@@ -415,7 +411,7 @@ class VarnaMessage(VarnaObject):
 
     async def send_audio(
         self,
-        audio: Union[str, InputFile],
+        audio: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send an audio file to this message's chat.
@@ -440,7 +436,7 @@ class VarnaMessage(VarnaObject):
 
     async def reply_audio(
         self,
-        audio: Union[str, InputFile],
+        audio: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Reply with an audio file to this message in its chat."""
@@ -460,7 +456,7 @@ class VarnaMessage(VarnaObject):
 
     async def send_video(
         self,
-        video: Union[str, InputFile],
+        video: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send a video to this message's chat.
@@ -485,7 +481,7 @@ class VarnaMessage(VarnaObject):
 
     async def reply_video(
         self,
-        video: Union[str, InputFile],
+        video: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Reply with a video to this message in its chat."""
@@ -505,7 +501,7 @@ class VarnaMessage(VarnaObject):
 
     async def send_voice(
         self,
-        voice: Union[str, InputFile],
+        voice: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send a voice note to this message's chat.
@@ -530,7 +526,7 @@ class VarnaMessage(VarnaObject):
 
     async def reply_voice(
         self,
-        voice: Union[str, InputFile],
+        voice: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Reply with a voice note to this message in its chat."""
@@ -550,7 +546,7 @@ class VarnaMessage(VarnaObject):
 
     async def send_animation(
         self,
-        animation: Union[str, InputFile],
+        animation: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send an animation (GIF) to this message's chat.
@@ -575,7 +571,7 @@ class VarnaMessage(VarnaObject):
 
     async def reply_animation(
         self,
-        animation: Union[str, InputFile],
+        animation: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Reply with an animation (GIF) to this message in its chat."""
@@ -597,7 +593,7 @@ class VarnaMessage(VarnaObject):
 
     async def send_sticker(
         self,
-        sticker: Union[str, InputFile],
+        sticker: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Send a sticker to this message's chat.
@@ -622,7 +618,7 @@ class VarnaMessage(VarnaObject):
 
     async def reply_sticker(
         self,
-        sticker: Union[str, InputFile],
+        sticker: str | InputFile,
         **kwargs: Any,
     ) -> VarnaMessage:
         """Reply with a sticker to this message in its chat."""
@@ -644,7 +640,7 @@ class VarnaMessage(VarnaObject):
 
     async def send_media_group(
         self,
-        media: list[Union[InputMedia, dict[str, Any]]],
+        media: list[InputMedia | dict[str, Any]],
         **kwargs: Any,
     ) -> list[VarnaMessage]:
         """Send an album to this message's chat.
@@ -663,15 +659,14 @@ class VarnaMessage(VarnaObject):
         """
         if self.bot is None:
             raise RuntimeError(
-                'cannot send a media group: this VarnaMessage has no bot '
-                'attached'
+                'cannot send a media group: this VarnaMessage has no bot attached'
             )
 
         return await self.bot.send_media_group(self.chat, media, **kwargs)
 
     async def reply_media_group(
         self,
-        media: list[Union[InputMedia, dict[str, Any]]],
+        media: list[InputMedia | dict[str, Any]],
         **kwargs: Any,
     ) -> list[VarnaMessage]:
         """Reply with an album to this message in its chat."""
@@ -696,9 +691,9 @@ class VarnaMessage(VarnaObject):
 
     async def set_reaction(
         self,
-        reaction: Optional[list[Union[dict[str, Any], VarnaReactionType]]] = None,
+        reaction: list[dict[str, Any] | VarnaReactionType] | None = None,
         *,
-        is_big: Optional[bool] = None,
+        is_big: bool | None = None,
     ) -> bool:
         """Change the chosen reactions on this message.
 
@@ -757,7 +752,7 @@ class VarnaMessage(VarnaObject):
 
     async def edit_reply_markup(
         self,
-        reply_markup: Optional[InlineKeyboardMarkup] = None,
+        reply_markup: InlineKeyboardMarkup | None = None,
     ) -> VarnaMessage:
         """Edit only this message's reply markup.
 
@@ -818,8 +813,8 @@ class VarnaMessage(VarnaObject):
     # Ephemeral message helpers                                            #
     # ------------------------------------------------------------------ #
 
-    def _ephemeral_receiver_user_id(self, action: str) -> int:
-        """Return the receiver user id required for an ephemeral action.
+    def _ephemeral_ids(self, action: str) -> tuple[int, int]:
+        """Return the receiver user id and ephemeral message id.
 
         Raises:
             TypeError: If this message is not an ephemeral message sent by
@@ -828,10 +823,9 @@ class VarnaMessage(VarnaObject):
         """
         if self.ephemeral_message_id is None or self.receiver_user is None:
             raise TypeError(
-                f'cannot {action}: this message is not an ephemeral message '
-                'sent by the bot'
+                f'cannot {action}: this message is not an ephemeral message sent by the bot'
             )
-        return self.receiver_user.id
+        return self.receiver_user.id, self.ephemeral_message_id
 
     async def edit_ephemeral_text(
         self,
@@ -857,11 +851,11 @@ class VarnaMessage(VarnaObject):
                 'cannot edit: this VarnaMessage has no bot attached'
             )
 
-        receiver_user_id = self._ephemeral_receiver_user_id('edit')
+        receiver_user_id, ephemeral_message_id = self._ephemeral_ids('edit')
         return await self.bot.edit_ephemeral_message_text(
             self.chat,
             receiver_user_id,
-            self.ephemeral_message_id,
+            ephemeral_message_id,
             text,
             **kwargs,
         )
@@ -891,11 +885,11 @@ class VarnaMessage(VarnaObject):
                 'cannot edit: this VarnaMessage has no bot attached'
             )
 
-        receiver_user_id = self._ephemeral_receiver_user_id('edit')
+        receiver_user_id, ephemeral_message_id = self._ephemeral_ids('edit')
         return await self.bot.edit_ephemeral_message_media(
             self.chat,
             receiver_user_id,
-            self.ephemeral_message_id,
+            ephemeral_message_id,
             media,
             **kwargs,
         )
@@ -924,18 +918,18 @@ class VarnaMessage(VarnaObject):
                 'cannot edit: this VarnaMessage has no bot attached'
             )
 
-        receiver_user_id = self._ephemeral_receiver_user_id('edit')
+        receiver_user_id, ephemeral_message_id = self._ephemeral_ids('edit')
         return await self.bot.edit_ephemeral_message_caption(
             self.chat,
             receiver_user_id,
-            self.ephemeral_message_id,
+            ephemeral_message_id,
             caption=caption,
             **kwargs,
         )
 
     async def edit_ephemeral_reply_markup(
         self,
-        reply_markup: Optional[InlineKeyboardMarkup] = None,
+        reply_markup: InlineKeyboardMarkup | None = None,
     ) -> bool:
         """Edit only this ephemeral message's reply markup.
 
@@ -955,11 +949,11 @@ class VarnaMessage(VarnaObject):
                 'cannot edit reply markup: this VarnaMessage has no bot attached'
             )
 
-        receiver_user_id = self._ephemeral_receiver_user_id('edit')
+        receiver_user_id, ephemeral_message_id = self._ephemeral_ids('edit')
         return await self.bot.edit_ephemeral_message_reply_markup(
             self.chat,
             receiver_user_id,
-            self.ephemeral_message_id,
+            ephemeral_message_id,
             reply_markup=reply_markup,
         )
 
@@ -979,26 +973,23 @@ class VarnaMessage(VarnaObject):
                 'cannot delete: this VarnaMessage has no bot attached'
             )
 
-        receiver_user_id = self._ephemeral_receiver_user_id('delete')
+        receiver_user_id, ephemeral_message_id = self._ephemeral_ids('delete')
         return await self.bot.delete_ephemeral_message(
             self.chat,
             receiver_user_id,
-            self.ephemeral_message_id,
+            ephemeral_message_id,
         )
 
     async def reply_ephemeral(
         self,
         text: str,
         *,
-        reply_markup: Optional[
-            Union[
-                InlineKeyboardMarkup,
-                ReplyKeyboardMarkup,
-                ReplyKeyboardRemove,
-                ForceReply,
-                dict[str, Any],
-            ]
-        ] = None,
+        reply_markup: InlineKeyboardMarkup
+        | ReplyKeyboardMarkup
+        | ReplyKeyboardRemove
+        | ForceReply
+        | dict[str, Any]
+        | None = None,
     ) -> VarnaMessage:
         """Reply to this ephemeral message with another ephemeral message.
 

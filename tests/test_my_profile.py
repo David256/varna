@@ -80,7 +80,7 @@ class TestClientProfileMethods:
             )
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == 'https://api.telegram.org/botTOKEN/setMyName'
             assert json.loads(body.decode('utf-8')) == {
                 'name': 'Varna',
@@ -174,9 +174,7 @@ class TestClientProfileMethods:
                 }
             )
 
-            result = await client.get_my_short_description(
-                language_code='en'
-            )
+            result = await client.get_my_short_description(language_code='en')
 
             assert result == {'short_description': 'A bot'}
             assert client.api_request.call_args.kwargs == {
@@ -193,18 +191,14 @@ class TestClientProfileMethods:
             )
 
             result = await client.set_my_profile_photo(
-                InputProfilePhotoStatic(
-                    InputFile(b'JPG', filename='a.jpg')
-                )
+                InputProfilePhotoStatic(InputFile(b'JPG', filename='a.jpg'))
             )
 
             assert result is True
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             kwargs = client._post.call_args.kwargs
-            assert (
-                url == 'https://api.telegram.org/botTOKEN/setMyProfilePhoto'
-            )
+            assert url == 'https://api.telegram.org/botTOKEN/setMyProfilePhoto'
             assert 'multipart/form-data; boundary=' in kwargs['content_type']
             assert b'JPG' in body
             assert b'name="photo0"; filename="a.jpg"' in body
@@ -228,10 +222,8 @@ class TestClientProfileMethods:
             )
 
             assert result is True
-            url, body, timeout = client._post.call_args[0]
-            assert (
-                url == 'https://api.telegram.org/botTOKEN/setMyProfilePhoto'
-            )
+            url, body, _timeout = client._post.call_args[0]
+            assert url == 'https://api.telegram.org/botTOKEN/setMyProfilePhoto'
             assert b'MP4' in body
             assert b'name="photo0"; filename="a.mp4"' in body
             assert b'attach://photo0' in body
@@ -278,9 +270,7 @@ class TestBotProfileMethods:
     def test_get_my_name_wraps(self):
         async def run():
             bot = self._bot()
-            bot.client.get_my_name = AsyncMock(
-                return_value={'name': 'Varna'}
-            )
+            bot.client.get_my_name = AsyncMock(return_value={'name': 'Varna'})
 
             result = await bot.get_my_name(language_code='es')
 
@@ -321,22 +311,17 @@ class TestBotProfileMethods:
     def test_set_my_short_description_delegates(self):
         async def run():
             bot = self._bot()
-            bot.client.set_my_short_description = AsyncMock(
-                return_value=True
-            )
+            bot.client.set_my_short_description = AsyncMock(return_value=True)
 
             result = await bot.set_my_short_description(
                 short_description='A bot'
             )
 
             assert result is True
-            assert (
-                bot.client.set_my_short_description.call_args.kwargs
-                == {
-                    'short_description': 'A bot',
-                    'language_code': None,
-                }
-            )
+            assert bot.client.set_my_short_description.call_args.kwargs == {
+                'short_description': 'A bot',
+                'language_code': None,
+            }
 
         asyncio.run(run())
 
@@ -366,9 +351,7 @@ class TestBotProfileMethods:
 
             assert result is True
             bot.client.set_my_profile_photo.assert_awaited_once()
-            assert bot.client.set_my_profile_photo.call_args.args == (
-                photo,
-            )
+            assert bot.client.set_my_profile_photo.call_args.args == (photo,)
 
         asyncio.run(run())
 

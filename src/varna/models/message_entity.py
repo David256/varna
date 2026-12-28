@@ -8,7 +8,8 @@ See: https://core.telegram.org/bots/api#messageentity
 
 from __future__ import annotations
 
-from typing import Any, Iterator, Optional, Sequence, Union
+from collections.abc import Iterator, Sequence
+from typing import Any
 
 from varna.command import VarnaCommand
 
@@ -17,10 +18,10 @@ from .user import VarnaUser
 
 
 def _extract_entity_text(
-    text: Optional[str],
+    text: str | None,
     offset: int,
     length: int,
-) -> Optional[str]:
+) -> str | None:
     """Extract an entity's text using UTF-16 code unit offsets.
 
     Telegram measures ``offset`` and ``length`` in UTF-16 code units, so a
@@ -35,14 +36,14 @@ def _extract_entity_text(
         encoded = text.encode('utf-16-le')
     except UnicodeEncodeError:
         # Lone surrogates cannot be encoded; fall back to a plain slice.
-        return text[offset:offset + length]
+        return text[offset : offset + length]
 
     start = offset * 2
     end = start + length * 2
     try:
         return encoded[start:end].decode('utf-16-le')
     except UnicodeDecodeError:
-        return text[offset:offset + length]
+        return text[offset : offset + length]
 
 
 class VarnaMessageEntity(VarnaObject):
@@ -72,7 +73,7 @@ class VarnaMessageEntity(VarnaObject):
         self,
         data: dict[str, Any],
         *,
-        text: Optional[str] = None,
+        text: str | None = None,
     ) -> None:
         """Wrap one entity payload.
 
@@ -89,17 +90,17 @@ class VarnaMessageEntity(VarnaObject):
         self.length: int = data['length']
 
         # Optional fields.
-        self.url: Optional[str] = data.get('url')
-        self.language: Optional[str] = data.get('language')
-        self.custom_emoji_id: Optional[str] = data.get('custom_emoji_id')
-        self.user: Optional[VarnaUser] = (
+        self.url: str | None = data.get('url')
+        self.language: str | None = data.get('language')
+        self.custom_emoji_id: str | None = data.get('custom_emoji_id')
+        self.user: VarnaUser | None = (
             VarnaUser(data['user']) if 'user' in data else None
         )
 
-        self._text: Optional[str] = text
+        self._text: str | None = text
 
     @property
-    def text(self) -> Optional[str]:
+    def text(self) -> str | None:
         """Return the message text covered by this entity."""
         return _extract_entity_text(self._text, self.offset, self.length)
 
@@ -134,11 +135,7 @@ class VarnaMessageEntity(VarnaObject):
         return self.type == self.BOT_COMMAND
 
     def __repr__(self) -> str:
-        return (
-            f'{type(self).__name__}('
-            f'type={self.type!r}, text={self.text!r}'
-            f')'
-        )
+        return f'{type(self).__name__}(type={self.type!r}, text={self.text!r})'
 
 
 class VarnaMessageEntities:
@@ -151,11 +148,9 @@ class VarnaMessageEntities:
 
     def __init__(
         self,
-        entities: Optional[
-            Sequence[Union[dict[str, Any], VarnaMessageEntity]]
-        ] = None,
+        entities: Sequence[dict[str, Any] | VarnaMessageEntity] | None = None,
         *,
-        text: Optional[str] = None,
+        text: str | None = None,
     ) -> None:
         """Build a processed entity collection.
 
@@ -170,9 +165,7 @@ class VarnaMessageEntities:
             if isinstance(entity, VarnaMessageEntity):
                 self._entities.append(entity)
             else:
-                self._entities.append(
-                    VarnaMessageEntity(entity, text=text)
-                )
+                self._entities.append(VarnaMessageEntity(entity, text=text))
 
     def __iter__(self) -> Iterator[VarnaMessageEntity]:
         return iter(self._entities)
@@ -182,8 +175,8 @@ class VarnaMessageEntities:
 
     def __getitem__(
         self,
-        index: Union[int, slice],
-    ) -> Union[VarnaMessageEntity, list[VarnaMessageEntity]]:
+        index: int | slice,
+    ) -> VarnaMessageEntity | list[VarnaMessageEntity]:
         return self._entities[index]
 
     def __bool__(self) -> bool:
@@ -195,8 +188,7 @@ class VarnaMessageEntities:
     def of_type(self, entity_type: str) -> list[VarnaMessageEntity]:
         """Return every entity of the given type."""
         return [
-            entity for entity in self._entities
-            if entity.type == entity_type
+            entity for entity in self._entities if entity.type == entity_type
         ]
 
     @property
@@ -204,12 +196,10 @@ class VarnaMessageEntities:
         """Return every URL (``url`` and ``text_link`` entities)."""
         urls: list[str] = []
         for entity in self._entities:
-            if entity.type == VarnaMessageEntity.URL:
-                if entity.text:
-                    urls.append(entity.text)
-            elif entity.type == VarnaMessageEntity.TEXT_LINK:
-                if entity.url:
-                    urls.append(entity.url)
+            if entity.type == VarnaMessageEntity.URL and entity.text:
+                urls.append(entity.text)
+            elif entity.type == VarnaMessageEntity.TEXT_LINK and entity.url:
+                urls.append(entity.url)
         return urls
 
     @property
@@ -232,8 +222,7 @@ class VarnaMessageEntities:
             if entity.type == VarnaMessageEntity.MENTION and entity.text:
                 mentions.append(entity.text.lstrip('@'))
             elif (
-                entity.type == VarnaMessageEntity.TEXT_MENTION
-                and entity.text
+                entity.type == VarnaMessageEntity.TEXT_MENTION and entity.text
             ):
                 mentions.append(entity.text)
         return mentions

@@ -3,7 +3,7 @@
 See: https://core.telegram.org/bots/api#update
 """
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -21,58 +21,60 @@ class VarnaUpdate(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
         # Required field.
         self.update_id: int = data['update_id']
 
-        self.bot: Optional[BotLike] = bot
-        self.message: Optional[VarnaMessage] = self._build_message('message')
-        self.edited_message: Optional[VarnaMessage] = self._build_message(
+        self.bot: BotLike | None = bot
+        self.message: VarnaMessage | None = self._build_message('message')
+        self.edited_message: VarnaMessage | None = self._build_message(
             'edited_message'
         )
-        self.channel_post: Optional[VarnaMessage] = self._build_message(
+        self.channel_post: VarnaMessage | None = self._build_message(
             'channel_post'
         )
-        self.edited_channel_post: Optional[VarnaMessage] = self._build_message(
+        self.edited_channel_post: VarnaMessage | None = self._build_message(
             'edited_channel_post'
         )
-        self.callback_query: Optional[VarnaCallbackQuery] = self._build_callback_query()
-        self.inline_query: Optional[VarnaInlineQuery] = self._build_inline_query()
-        self.chosen_inline_result: Optional[VarnaChosenInlineResult] = (
+        self.callback_query: VarnaCallbackQuery | None = (
+            self._build_callback_query()
+        )
+        self.inline_query: VarnaInlineQuery | None = self._build_inline_query()
+        self.chosen_inline_result: VarnaChosenInlineResult | None = (
             self._build_chosen_inline_result()
         )
-        self.chat_join_request: Optional[VarnaChatJoinRequest] = (
+        self.chat_join_request: VarnaChatJoinRequest | None = (
             self._build_chat_join_request()
         )
 
-    def _build_message(self, key: str) -> Optional[VarnaMessage]:
+    def _build_message(self, key: str) -> VarnaMessage | None:
         payload = self._raw.get(key)
         if payload is None:
             return None
         return VarnaMessage(payload, bot=self.bot)
 
-    def _build_callback_query(self) -> Optional[VarnaCallbackQuery]:
+    def _build_callback_query(self) -> VarnaCallbackQuery | None:
         payload = self._raw.get('callback_query')
         if payload is None:
             return None
         return VarnaCallbackQuery(payload, bot=self.bot)
 
-    def _build_inline_query(self) -> Optional[VarnaInlineQuery]:
+    def _build_inline_query(self) -> VarnaInlineQuery | None:
         payload = self._raw.get('inline_query')
         if payload is None:
             return None
         return VarnaInlineQuery(payload, bot=self.bot)
 
-    def _build_chosen_inline_result(self) -> Optional[VarnaChosenInlineResult]:
+    def _build_chosen_inline_result(self) -> VarnaChosenInlineResult | None:
         payload = self._raw.get('chosen_inline_result')
         if payload is None:
             return None
         return VarnaChosenInlineResult(payload, bot=self.bot)
 
-    def _build_chat_join_request(self) -> Optional[VarnaChatJoinRequest]:
+    def _build_chat_join_request(self) -> VarnaChatJoinRequest | None:
         payload = self._raw.get('chat_join_request')
         if payload is None:
             return None

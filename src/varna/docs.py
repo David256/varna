@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import sysconfig
 from pathlib import Path
+from types import ModuleType
 
+site: ModuleType | None
 try:
     import site
 except ImportError:  # pragma: no cover
@@ -33,10 +35,11 @@ def docs_path() -> Path:
     package_root = Path(__file__).resolve().parent
     project_root = package_root.parent.parent
 
-    candidates = [
-        project_root / 'docs',
-        Path(sysconfig.get_path('data')) / 'share' / 'doc' / 'varna',
-    ]
+    candidates: list[Path] = [project_root / 'docs']
+
+    data_path = sysconfig.get_path('data')
+    if data_path is not None:
+        candidates.append(Path(data_path) / 'share' / 'doc' / 'varna')
 
     if site is not None:
         candidates.append(Path(site.USER_BASE) / 'share' / 'doc' / 'varna')

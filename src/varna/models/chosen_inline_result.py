@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#choseninlineresult
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -25,7 +25,7 @@ class VarnaChosenInlineResult(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -35,10 +35,10 @@ class VarnaChosenInlineResult(VarnaObject):
         self.query: str = data['query']
 
         # Optional fields.
-        self.location: Optional[dict[str, Any]] = data.get('location')
-        self.inline_message_id: Optional[str] = data.get('inline_message_id')
+        self.location: dict[str, Any] | None = data.get('location')
+        self.inline_message_id: str | None = data.get('inline_message_id')
 
         # Object used to act on the sent inline message (for example via
         # ``inline_message_id``). It must provide the high-level methods
         # defined by ``BotLike``.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot

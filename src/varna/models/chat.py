@@ -3,7 +3,7 @@
 See: https://core.telegram.org/bots/api#chat
 """
 
-from typing import Any, Optional
+from typing import Any
 
 from .base import VarnaObject
 
@@ -24,14 +24,12 @@ class VarnaChat(VarnaObject):
         self.type: str = data['type']
 
         # Optional fields.
-        self.title: Optional[str] = data.get('title')
-        self.username: Optional[str] = data.get('username')
-        self.first_name: Optional[str] = data.get('first_name')
-        self.last_name: Optional[str] = data.get('last_name')
-        self.is_forum: Optional[bool] = data.get('is_forum')
-        self.is_direct_messages: Optional[bool] = data.get(
-            'is_direct_messages'
-        )
+        self.title: str | None = data.get('title')
+        self.username: str | None = data.get('username')
+        self.first_name: str | None = data.get('first_name')
+        self.last_name: str | None = data.get('last_name')
+        self.is_forum: bool | None = data.get('is_forum')
+        self.is_direct_messages: bool | None = data.get('is_direct_messages')
 
     @property
     def full_name(self) -> str:

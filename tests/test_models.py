@@ -1,6 +1,7 @@
 """Tests for the Telegram API object models (offline parsing)."""
 
 import asyncio
+from typing import ClassVar
 
 import pytest
 
@@ -17,7 +18,6 @@ from varna.models import (
     VarnaUpdate,
     VarnaUser,
 )
-
 
 FULL_USER_JSON = {
     'id': 123456789,
@@ -89,7 +89,10 @@ class TestVarnaUser:
     @pytest.mark.parametrize(
         'payload,expected',
         [
-            ({'id': 1, 'first_name': 'Ada', 'last_name': 'Lovelace'}, 'Ada Lovelace'),
+            (
+                {'id': 1, 'first_name': 'Ada', 'last_name': 'Lovelace'},
+                'Ada Lovelace',
+            ),
             ({'id': 1, 'first_name': 'Ada'}, 'Ada'),
             ({'id': 1}, '1'),
         ],
@@ -102,7 +105,10 @@ class TestVarnaUser:
         'payload,expected',
         [
             ({'id': 1, 'first_name': 'Ada', 'username': 'ada'}, '@ada'),
-            ({'id': 1, 'first_name': 'Ada', 'last_name': 'Lovelace'}, 'Ada Lovelace'),
+            (
+                {'id': 1, 'first_name': 'Ada', 'last_name': 'Lovelace'},
+                'Ada Lovelace',
+            ),
         ],
     )
     def test_mention(self, payload, expected):
@@ -325,7 +331,7 @@ class TestVarnaChatFullInfo:
 
 
 class TestVarnaChatPhoto:
-    CHAT_PHOTO_JSON = {
+    CHAT_PHOTO_JSON: ClassVar[dict[str, str]] = {
         'small_file_id': 'small-id',
         'small_file_unique_id': 'small-u',
         'big_file_id': 'big-id',
@@ -341,8 +347,12 @@ class TestVarnaChatPhoto:
         assert photo.big_file_unique_id == 'big-u'
 
     def test_file_ids_are_required(self):
-        for missing in ('small_file_id', 'small_file_unique_id',
-                        'big_file_id', 'big_file_unique_id'):
+        for missing in (
+            'small_file_id',
+            'small_file_unique_id',
+            'big_file_id',
+            'big_file_unique_id',
+        ):
             payload = dict(self.CHAT_PHOTO_JSON)
             del payload[missing]
             with pytest.raises(KeyError):
@@ -353,8 +363,11 @@ class TestVarnaChatPhoto:
             class FakeBot:
                 async def get_file(self, file_id):
                     return VarnaFile(
-                        {'file_id': file_id, 'file_unique_id': 'u',
-                         'file_path': 'photos/small.jpg'},
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'photos/small.jpg',
+                        },
                         bot=self,
                     )
 
@@ -374,8 +387,11 @@ class TestVarnaChatPhoto:
             class FakeBot:
                 async def get_file(self, file_id):
                     return VarnaFile(
-                        {'file_id': file_id, 'file_unique_id': 'u',
-                         'file_path': 'photos/big.jpg'},
+                        {
+                            'file_id': file_id,
+                            'file_unique_id': 'u',
+                            'file_path': 'photos/big.jpg',
+                        },
                         bot=self,
                     )
 
@@ -492,7 +508,11 @@ class TestVarnaUpdate:
             {
                 'update_id': 12,
                 'chat_join_request': {
-                    'chat': {'id': -100123, 'type': 'supergroup', 'title': 'Devs'},
+                    'chat': {
+                        'id': -100123,
+                        'type': 'supergroup',
+                        'title': 'Devs',
+                    },
                     'from': {'id': 42, 'first_name': 'Ada'},
                     'user_chat_id': 999,
                     'date': 1600000000,
@@ -1129,7 +1149,11 @@ class TestVarnaChatMember:
         member = VarnaChatMember(
             {
                 'status': 'member',
-                'user': {'id': 42, 'first_name': 'Ada', 'last_name': 'Lovelace'},
+                'user': {
+                    'id': 42,
+                    'first_name': 'Ada',
+                    'last_name': 'Lovelace',
+                },
             }
         )
         assert str(member) == 'Ada Lovelace'

@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#sticker
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -25,7 +25,7 @@ class VarnaSticker(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -39,30 +39,30 @@ class VarnaSticker(VarnaObject):
         self.is_video: bool = data['is_video']
 
         # Optional fields.
-        self.thumbnail: Optional[VarnaPhotoSize] = (
+        self.thumbnail: VarnaPhotoSize | None = (
             VarnaPhotoSize(data['thumbnail'], bot=bot)
             if 'thumbnail' in data
             else None
         )
-        self.emoji: Optional[str] = data.get('emoji')
-        self.set_name: Optional[str] = data.get('set_name')
-        self.premium_animation: Optional[VarnaFile] = (
+        self.emoji: str | None = data.get('emoji')
+        self.set_name: str | None = data.get('set_name')
+        self.premium_animation: VarnaFile | None = (
             VarnaFile(data['premium_animation'], bot=bot)
             if 'premium_animation' in data
             else None
         )
-        self.mask_position: Optional[VarnaMaskPosition] = (
+        self.mask_position: VarnaMaskPosition | None = (
             VarnaMaskPosition(data['mask_position'])
             if 'mask_position' in data
             else None
         )
-        self.custom_emoji_id: Optional[str] = data.get('custom_emoji_id')
-        self.needs_repainting: Optional[bool] = data.get('needs_repainting')
-        self.file_size: Optional[int] = data.get('file_size')
+        self.custom_emoji_id: str | None = data.get('custom_emoji_id')
+        self.needs_repainting: bool | None = data.get('needs_repainting')
+        self.file_size: int | None = data.get('file_size')
 
         # Object used to download the sticker file. It must provide an async
         # ``get_file(file_id)`` method.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot
 
     async def get_file(self) -> VarnaFile:
         """Return information about this sticker file.

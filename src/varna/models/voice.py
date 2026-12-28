@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#voice
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -19,7 +19,7 @@ class VarnaVoice(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -29,12 +29,12 @@ class VarnaVoice(VarnaObject):
         self.duration: int = data['duration']
 
         # Optional fields.
-        self.mime_type: Optional[str] = data.get('mime_type')
-        self.file_size: Optional[int] = data.get('file_size')
+        self.mime_type: str | None = data.get('mime_type')
+        self.file_size: int | None = data.get('file_size')
 
         # Object used to download the voice note. It must provide an async
         # ``get_file(file_id)`` method.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot
 
     async def get_file(self) -> VarnaFile:
         """Return information about this voice note file.

@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import (
     TYPE_CHECKING,
     Any,
-    Optional,
     Protocol,
     Union,
     runtime_checkable,
@@ -20,7 +19,7 @@ if TYPE_CHECKING:
     from varna.models import VarnaChat, VarnaUser
 
 # Local alias so this module does not need to import ``varna.client``.
-ChatIdOrUsername = Union[int, str]
+ChatIdOrUsername = int | str
 
 # A chat accepted by the high-level facade: a ``VarnaChat`` or a raw chat id.
 Chat = Union[ChatIdOrUsername, 'VarnaChat']
@@ -88,9 +87,9 @@ class BotLike(Protocol):
     async def edit_message_reply_markup(
         self,
         *,
-        chat_id: Optional[Chat] = None,
-        message_id: Optional[int] = None,
-        inline_message_id: Optional[str] = None,
+        chat_id: Chat | None = None,
+        message_id: int | None = None,
+        inline_message_id: str | None = None,
         reply_markup: Any = None,
     ) -> Any: ...
 
@@ -102,9 +101,7 @@ class BotLike(Protocol):
         **kwargs: Any,
     ) -> Any: ...
 
-    async def delete_message(
-        self, chat: Chat, message_id: int
-    ) -> bool: ...
+    async def delete_message(self, chat: Chat, message_id: int) -> bool: ...
 
     async def set_message_reaction(
         self,
@@ -112,17 +109,17 @@ class BotLike(Protocol):
         message_id: int,
         reaction: Any = None,
         *,
-        is_big: Optional[bool] = None,
+        is_big: bool | None = None,
     ) -> bool: ...
 
     async def answer_callback_query(
         self,
         callback_query_id: str,
         *,
-        text: Optional[str] = None,
-        show_alert: Optional[bool] = None,
-        url: Optional[str] = None,
-        cache_time: Optional[int] = None,
+        text: str | None = None,
+        show_alert: bool | None = None,
+        url: str | None = None,
+        cache_time: int | None = None,
     ) -> bool: ...
 
     async def answer_inline_query(
@@ -130,9 +127,9 @@ class BotLike(Protocol):
         inline_query_id: str,
         results: Any,
         *,
-        cache_time: Optional[int] = None,
-        is_personal: Optional[bool] = None,
-        next_offset: Optional[str] = None,
+        cache_time: int | None = None,
+        is_personal: bool | None = None,
+        next_offset: str | None = None,
         button: Any = None,
     ) -> bool: ...
 
@@ -148,9 +145,7 @@ class BotLike(Protocol):
         self, chat: Chat, action: str, **kwargs: Any
     ) -> bool: ...
 
-    async def get_chat_member(
-        self, chat: Chat, user: User
-    ) -> Any: ...
+    async def get_chat_member(self, chat: Chat, user: User) -> Any: ...
 
     async def get_file(self, file_id: str) -> Any: ...
 

@@ -11,8 +11,6 @@ Command names are case-insensitive and are normalized to lowercase.
 
 from __future__ import annotations
 
-from typing import Optional
-
 
 class VarnaCommand:
     """Parsed representation of a Telegram bot command.
@@ -49,8 +47,8 @@ class VarnaCommand:
         remainder = parts[1] if len(parts) > 1 else ''
 
         # Drop the leading prefix and optional bot username suffix.
-        name = token[len(self.PREFIX):]
-        bot_username: Optional[str] = None
+        name = token[len(self.PREFIX) :]
+        bot_username: str | None = None
         if '@' in name:
             name, bot_username = name.split('@', 1)
 
@@ -59,12 +57,12 @@ class VarnaCommand:
             raise ValueError(f'invalid command: {text!r}')
 
         self.command: str = name
-        self.bot_username: Optional[str] = bot_username
+        self.bot_username: str | None = bot_username
         self.text: str = remainder.strip()
         self.args: list[str] = self.text.split() if self.text else []
 
     @classmethod
-    def from_text(cls, text: Optional[str]) -> Optional[VarnaCommand]:
+    def from_text(cls, text: str | None) -> VarnaCommand | None:
         """Build a command from text, returning ``None`` if it is not one.
 
         Args:
@@ -86,8 +84,4 @@ class VarnaCommand:
         return self.raw_text
 
     def __repr__(self) -> str:
-        return (
-            f'{type(self).__name__}('
-            f'command={self.command!r}, args={self.args!r}'
-            f')'
-        )
+        return f'{type(self).__name__}(command={self.command!r}, args={self.args!r})'

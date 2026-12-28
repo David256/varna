@@ -48,7 +48,9 @@ class TestVarnaReactionTypePaid:
 
 class TestVarnaReactionTypeFromDict:
     def test_emoji(self):
-        reaction = VarnaReactionType.from_dict({'type': 'emoji', 'emoji': '👍'})
+        reaction = VarnaReactionType.from_dict(
+            {'type': 'emoji', 'emoji': '👍'}
+        )
 
         assert isinstance(reaction, VarnaReactionTypeEmoji)
         assert reaction.emoji == '👍'
@@ -73,7 +75,10 @@ class TestVarnaReactionTypeFromDict:
 
 class TestReactionHelpers:
     def test_emoji_reaction(self):
-        assert emoji_reaction('🔥').to_dict() == {'type': 'emoji', 'emoji': '🔥'}
+        assert emoji_reaction('🔥').to_dict() == {
+            'type': 'emoji',
+            'emoji': '🔥',
+        }
 
     def test_custom_emoji_reaction(self):
         assert custom_emoji_reaction('id').to_dict() == {

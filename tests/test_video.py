@@ -10,7 +10,6 @@ from varna.client import VarnaClient
 from varna.input_file import InputFile
 from varna.models import VarnaFile, VarnaMessage, VarnaPhotoSize, VarnaVideo
 
-
 VIDEO_JSON = {
     'file_id': 'video-id',
     'file_unique_id': 'video-unique',
@@ -96,7 +95,12 @@ class TestVarnaVideo:
     def test_width_is_required(self):
         with pytest.raises(KeyError):
             VarnaVideo(
-                {'file_id': 'a', 'file_unique_id': 'u', 'height': 1, 'duration': 1}
+                {
+                    'file_id': 'a',
+                    'file_unique_id': 'u',
+                    'height': 1,
+                    'duration': 1,
+                }
             )
 
     def test_get_file_returns_varna_file(self):
@@ -203,9 +207,7 @@ class TestVarnaMessageVideo:
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
             assert result.bot is bot
-            assert calls == [
-                (message.chat, 'file-id', {'caption': 'here'})
-            ]
+            assert calls == [(message.chat, 'file-id', {'caption': 'here'})]
 
         asyncio.run(run())
 
@@ -304,7 +306,7 @@ class TestClientSendVideo:
 
             assert result == {'message_id': 1}
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == 'https://api.telegram.org/botTOKEN/sendVideo'
             assert client._post.call_args.kwargs == {}
             assert json.loads(body.decode('utf-8')) == {
@@ -325,7 +327,7 @@ class TestClientSendVideo:
             video = InputFile(b'MP4DATA', filename='movie.mp4')
             await client.send_video(10, video, caption='uploaded')
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             kwargs = client._post.call_args.kwargs
 
             assert url == 'https://api.telegram.org/botTOKEN/sendVideo'

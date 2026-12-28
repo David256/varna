@@ -5,7 +5,7 @@ See: https://core.telegram.org/bots/api#chatphoto
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from varna._protocols import BotLike
 
@@ -23,7 +23,7 @@ class VarnaChatPhoto(VarnaObject):
     def __init__(
         self,
         data: dict[str, Any],
-        bot: Optional[BotLike] = None,
+        bot: BotLike | None = None,
     ) -> None:
         super().__init__(data)
 
@@ -35,7 +35,7 @@ class VarnaChatPhoto(VarnaObject):
 
         # Object used to download the photo files. It must provide an async
         # ``get_file(file_id)`` method.
-        self.bot: Optional[BotLike] = bot
+        self.bot: BotLike | None = bot
 
     async def _get_file(self, file_id: str) -> VarnaFile:
         """Return the :class:`VarnaFile` for ``file_id`` via the bot."""

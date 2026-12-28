@@ -8,8 +8,12 @@ import pytest
 
 from varna.client import VarnaClient
 from varna.input_file import InputFile
-from varna.models import VarnaFile, VarnaMaskPosition, VarnaMessage, VarnaSticker
-
+from varna.models import (
+    VarnaFile,
+    VarnaMaskPosition,
+    VarnaMessage,
+    VarnaSticker,
+)
 
 STICKER_JSON = {
     'file_id': 'sticker-id',
@@ -220,9 +224,7 @@ class TestVarnaMessageSticker:
             assert isinstance(result, VarnaMessage)
             assert result.message_id == 99
             assert result.bot is bot
-            assert calls == [
-                (message.chat, 'file-id', {'emoji': '👍'})
-            ]
+            assert calls == [(message.chat, 'file-id', {'emoji': '👍'})]
 
         asyncio.run(run())
 
@@ -321,7 +323,7 @@ class TestClientSendSticker:
 
             assert result == {'message_id': 1}
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             assert url == 'https://api.telegram.org/botTOKEN/sendSticker'
             assert client._post.call_args.kwargs == {}
             assert json.loads(body.decode('utf-8')) == {
@@ -342,7 +344,7 @@ class TestClientSendSticker:
             sticker = InputFile(b'WEBPDATA', filename='sticker.webp')
             await client.send_sticker(10, sticker, emoji='🎉')
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             kwargs = client._post.call_args.kwargs
 
             assert url == 'https://api.telegram.org/botTOKEN/sendSticker'

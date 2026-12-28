@@ -27,14 +27,13 @@ from varna.models import (
     InlineQueryResultLocation,
     InlineQueryResultMpeg4Gif,
     InlineQueryResultPhoto,
+    InlineQueryResultsButton,
     InlineQueryResultVenue,
     InlineQueryResultVideo,
     InlineQueryResultVoice,
-    InlineQueryResultsButton,
     VarnaInlineQuery,
     VarnaUpdate,
 )
-
 
 FULL_INLINE_JSON = {
     'id': 'iq1',
@@ -123,11 +122,13 @@ class TestVarnaInlineQuery:
                 FULL_INLINE_JSON,
                 bot=FakeBot(),
             )
-            results = [InlineQueryResultArticle(
-                '1',
-                'Title',
-                {'message_text': 'hi'},
-            )]
+            results = [
+                InlineQueryResultArticle(
+                    '1',
+                    'Title',
+                    {'message_text': 'hi'},
+                )
+            ]
             button = InlineQueryResultsButton('Go', start_parameter='s')
 
             result = await inline_query.answer(
@@ -197,26 +198,147 @@ class TestInlineQueryResultsButton:
 
 
 ALL_RESULT_CASES = [
-    (InlineQueryResultCachedAudio, {'id': '1', 'audio_file_id': 'a'}, 'audio', {'audio_file_id'}),
-    (InlineQueryResultCachedDocument, {'id': '1', 'title': 't', 'document_file_id': 'd'}, 'document', {'title', 'document_file_id'}),
-    (InlineQueryResultCachedGif, {'id': '1', 'gif_file_id': 'g'}, 'gif', {'gif_file_id'}),
-    (InlineQueryResultCachedMpeg4Gif, {'id': '1', 'mpeg4_file_id': 'm'}, 'mpeg4_gif', {'mpeg4_file_id'}),
-    (InlineQueryResultCachedPhoto, {'id': '1', 'photo_file_id': 'p'}, 'photo', {'photo_file_id'}),
-    (InlineQueryResultCachedSticker, {'id': '1', 'sticker_file_id': 's'}, 'sticker', {'sticker_file_id'}),
-    (InlineQueryResultCachedVideo, {'id': '1', 'video_file_id': 'v', 'title': 't'}, 'video', {'video_file_id', 'title'}),
-    (InlineQueryResultCachedVoice, {'id': '1', 'voice_file_id': 'v', 'title': 't'}, 'voice', {'voice_file_id', 'title'}),
-    (InlineQueryResultArticle, {'id': '1', 'title': 't', 'input_message_content': {'message_text': 'hi'}}, 'article', {'title', 'input_message_content'}),
-    (InlineQueryResultAudio, {'id': '1', 'audio_url': 'u', 'title': 't'}, 'audio', {'audio_url', 'title'}),
-    (InlineQueryResultContact, {'id': '1', 'phone_number': '+1', 'first_name': 'A'}, 'contact', {'phone_number', 'first_name'}),
-    (InlineQueryResultGame, {'id': '1', 'game_short_name': 'g'}, 'game', {'game_short_name'}),
-    (InlineQueryResultDocument, {'id': '1', 'title': 't', 'document_url': 'u', 'mime_type': 'application/pdf'}, 'document', {'title', 'document_url', 'mime_type'}),
-    (InlineQueryResultGif, {'id': '1', 'gif_url': 'u', 'thumbnail_url': 't'}, 'gif', {'gif_url', 'thumbnail_url'}),
-    (InlineQueryResultLocation, {'id': '1', 'latitude': 1.0, 'longitude': 2.0, 'title': 't'}, 'location', {'latitude', 'longitude', 'title'}),
-    (InlineQueryResultMpeg4Gif, {'id': '1', 'mpeg4_url': 'u', 'thumbnail_url': 't'}, 'mpeg4_gif', {'mpeg4_url', 'thumbnail_url'}),
-    (InlineQueryResultPhoto, {'id': '1', 'photo_url': 'u', 'thumbnail_url': 't'}, 'photo', {'photo_url', 'thumbnail_url'}),
-    (InlineQueryResultVenue, {'id': '1', 'latitude': 1.0, 'longitude': 2.0, 'title': 't', 'address': 'a'}, 'venue', {'latitude', 'longitude', 'title', 'address'}),
-    (InlineQueryResultVideo, {'id': '1', 'video_url': 'u', 'mime_type': 'video/mp4', 'thumbnail_url': 't', 'title': 'T'}, 'video', {'video_url', 'mime_type', 'thumbnail_url', 'title'}),
-    (InlineQueryResultVoice, {'id': '1', 'voice_url': 'u', 'title': 't'}, 'voice', {'voice_url', 'title'}),
+    (
+        InlineQueryResultCachedAudio,
+        {'id': '1', 'audio_file_id': 'a'},
+        'audio',
+        {'audio_file_id'},
+    ),
+    (
+        InlineQueryResultCachedDocument,
+        {'id': '1', 'title': 't', 'document_file_id': 'd'},
+        'document',
+        {'title', 'document_file_id'},
+    ),
+    (
+        InlineQueryResultCachedGif,
+        {'id': '1', 'gif_file_id': 'g'},
+        'gif',
+        {'gif_file_id'},
+    ),
+    (
+        InlineQueryResultCachedMpeg4Gif,
+        {'id': '1', 'mpeg4_file_id': 'm'},
+        'mpeg4_gif',
+        {'mpeg4_file_id'},
+    ),
+    (
+        InlineQueryResultCachedPhoto,
+        {'id': '1', 'photo_file_id': 'p'},
+        'photo',
+        {'photo_file_id'},
+    ),
+    (
+        InlineQueryResultCachedSticker,
+        {'id': '1', 'sticker_file_id': 's'},
+        'sticker',
+        {'sticker_file_id'},
+    ),
+    (
+        InlineQueryResultCachedVideo,
+        {'id': '1', 'video_file_id': 'v', 'title': 't'},
+        'video',
+        {'video_file_id', 'title'},
+    ),
+    (
+        InlineQueryResultCachedVoice,
+        {'id': '1', 'voice_file_id': 'v', 'title': 't'},
+        'voice',
+        {'voice_file_id', 'title'},
+    ),
+    (
+        InlineQueryResultArticle,
+        {
+            'id': '1',
+            'title': 't',
+            'input_message_content': {'message_text': 'hi'},
+        },
+        'article',
+        {'title', 'input_message_content'},
+    ),
+    (
+        InlineQueryResultAudio,
+        {'id': '1', 'audio_url': 'u', 'title': 't'},
+        'audio',
+        {'audio_url', 'title'},
+    ),
+    (
+        InlineQueryResultContact,
+        {'id': '1', 'phone_number': '+1', 'first_name': 'A'},
+        'contact',
+        {'phone_number', 'first_name'},
+    ),
+    (
+        InlineQueryResultGame,
+        {'id': '1', 'game_short_name': 'g'},
+        'game',
+        {'game_short_name'},
+    ),
+    (
+        InlineQueryResultDocument,
+        {
+            'id': '1',
+            'title': 't',
+            'document_url': 'u',
+            'mime_type': 'application/pdf',
+        },
+        'document',
+        {'title', 'document_url', 'mime_type'},
+    ),
+    (
+        InlineQueryResultGif,
+        {'id': '1', 'gif_url': 'u', 'thumbnail_url': 't'},
+        'gif',
+        {'gif_url', 'thumbnail_url'},
+    ),
+    (
+        InlineQueryResultLocation,
+        {'id': '1', 'latitude': 1.0, 'longitude': 2.0, 'title': 't'},
+        'location',
+        {'latitude', 'longitude', 'title'},
+    ),
+    (
+        InlineQueryResultMpeg4Gif,
+        {'id': '1', 'mpeg4_url': 'u', 'thumbnail_url': 't'},
+        'mpeg4_gif',
+        {'mpeg4_url', 'thumbnail_url'},
+    ),
+    (
+        InlineQueryResultPhoto,
+        {'id': '1', 'photo_url': 'u', 'thumbnail_url': 't'},
+        'photo',
+        {'photo_url', 'thumbnail_url'},
+    ),
+    (
+        InlineQueryResultVenue,
+        {
+            'id': '1',
+            'latitude': 1.0,
+            'longitude': 2.0,
+            'title': 't',
+            'address': 'a',
+        },
+        'venue',
+        {'latitude', 'longitude', 'title', 'address'},
+    ),
+    (
+        InlineQueryResultVideo,
+        {
+            'id': '1',
+            'video_url': 'u',
+            'mime_type': 'video/mp4',
+            'thumbnail_url': 't',
+            'title': 'T',
+        },
+        'video',
+        {'video_url', 'mime_type', 'thumbnail_url', 'title'},
+    ),
+    (
+        InlineQueryResultVoice,
+        {'id': '1', 'voice_url': 'u', 'title': 't'},
+        'voice',
+        {'voice_url', 'title'},
+    ),
 ]
 
 
@@ -277,11 +399,13 @@ class TestClientAnswerInlineQuery:
                 return_value={'ok': True, 'result': True}
             )
 
-            results = [InlineQueryResultArticle(
-                '1',
-                'Title',
-                {'message_text': 'hi'},
-            )]
+            results = [
+                InlineQueryResultArticle(
+                    '1',
+                    'Title',
+                    {'message_text': 'hi'},
+                )
+            ]
             button = InlineQueryResultsButton('Go', start_parameter='s')
 
             result = await client.answer_inline_query(

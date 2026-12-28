@@ -9,7 +9,7 @@ Reference: https://core.telegram.org/bots/api#inputprofilephoto
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from varna.input_file import InputFile
 
@@ -54,7 +54,7 @@ class InputProfilePhotoAnimated(InputProfilePhoto):
         self,
         animation: InputFile,
         *,
-        main_frame_timestamp: Optional[float] = None,
+        main_frame_timestamp: float | None = None,
     ) -> None:
         """Create an animated profile photo.
 

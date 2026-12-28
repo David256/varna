@@ -26,8 +26,7 @@ class TestVarnaClientInit:
     def test_base_url_trailing_slash_is_stripped(self):
         client = VarnaClient('TOKEN', base_url='https://example.com/')
         assert (
-            client._method_url('getMe')
-            == 'https://example.com/botTOKEN/getMe'
+            client._method_url('getMe') == 'https://example.com/botTOKEN/getMe'
         )
 
 
@@ -96,9 +95,7 @@ class TestApiRequest:
 
             body = json.loads(client._post.call_args[0][1].decode('utf-8'))
             assert body['reply_markup'] == {
-                'inline_keyboard': [
-                    [{'text': 'A', 'callback_data': 'a'}]
-                ]
+                'inline_keyboard': [[{'text': 'A', 'callback_data': 'a'}]]
             }
 
         asyncio.run(run())
@@ -109,8 +106,9 @@ class TestApiRequest:
             client._post = MagicMock(
                 return_value=(
                     200,
-                    '{"ok": false, "error_code": 400, '
-                    '"description": "Bad Request"}',
+                    (
+                        '{"ok": false, "error_code": 400, "description": "Bad Request"}'
+                    ),
                 )
             )
 
@@ -182,7 +180,10 @@ class TestSendMessage:
             kwargs = client.api_request.call_args.kwargs
             assert kwargs['chat_id'] == 123
             assert kwargs['text'] == 'hello'
-            assert 'reply_to_message_id' not in kwargs or kwargs['reply_to_message_id'] is None
+            assert (
+                'reply_to_message_id' not in kwargs
+                or kwargs['reply_to_message_id'] is None
+            )
 
         asyncio.run(run())
 
@@ -211,7 +212,10 @@ class TestGetMe:
         async def run():
             client = VarnaClient('TOKEN')
             client.api_request = AsyncMock(
-                return_value={'ok': True, 'result': {'id': 1, 'username': 'bot'}}
+                return_value={
+                    'ok': True,
+                    'result': {'id': 1, 'username': 'bot'},
+                }
             )
 
             result = await client.get_me()
@@ -478,7 +482,7 @@ class TestSendMediaGroup:
             ]
             await client.send_media_group(5, media)
 
-            url, body, timeout = client._post.call_args[0]
+            url, body, _timeout = client._post.call_args[0]
             kwargs = client._post.call_args.kwargs
 
             assert url == 'https://api.telegram.org/botTOKEN/sendMediaGroup'
