@@ -1045,6 +1045,49 @@ class VarnaBot:
         """
         return VarnaBotFullInfo(await self.client.get_me(), bot=self)
 
+    async def set_my_settings(
+        self,
+        *,
+        supports_inline_queries: Optional[bool] = None,
+        inline_query_placeholder: Optional[str] = None,
+        needs_inline_query_location: Optional[bool] = None,
+        inline_feedback_share_denominator: Optional[int] = None,
+        can_join_groups: Optional[bool] = None,
+        can_read_all_group_messages: Optional[bool] = None,
+        can_connect_to_business: Optional[bool] = None,
+        can_manage_bots: Optional[bool] = None,
+        supports_guest_queries: Optional[bool] = None,
+        supports_join_request_queries: Optional[bool] = None,
+        has_topics_enabled: Optional[bool] = None,
+        allows_users_to_create_topics: Optional[bool] = None,
+        has_topic_sidebar: Optional[bool] = None,
+        can_communicate_with_bots: Optional[bool] = None,
+        callback_query_mode: Optional[str] = None,
+    ) -> bool:
+        """Change the bot's settings.
+
+        Settings that aren't specified remain unchanged.
+
+        See: https://core.telegram.org/bots/api#setmysettings
+        """
+        return await self.client.set_my_settings(
+            supports_inline_queries=supports_inline_queries,
+            inline_query_placeholder=inline_query_placeholder,
+            needs_inline_query_location=needs_inline_query_location,
+            inline_feedback_share_denominator=inline_feedback_share_denominator,
+            can_join_groups=can_join_groups,
+            can_read_all_group_messages=can_read_all_group_messages,
+            can_connect_to_business=can_connect_to_business,
+            can_manage_bots=can_manage_bots,
+            supports_guest_queries=supports_guest_queries,
+            supports_join_request_queries=supports_join_request_queries,
+            has_topics_enabled=has_topics_enabled,
+            allows_users_to_create_topics=allows_users_to_create_topics,
+            has_topic_sidebar=has_topic_sidebar,
+            can_communicate_with_bots=can_communicate_with_bots,
+            callback_query_mode=callback_query_mode,
+        )
+
     async def set_my_commands(
         self,
         commands: list[VarnaBotCommand],

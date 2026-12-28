@@ -151,6 +151,86 @@ class TestClientCommandMethods:
 
         asyncio.run(run())
 
+    def test_set_my_settings_serializes_payload(self):
+        async def run():
+            client = self._client()
+            client._post = MagicMock(
+                return_value=(200, '{"ok": true, "result": true}')
+            )
+
+            result = await client.set_my_settings(
+                supports_inline_queries=True,
+                inline_query_placeholder='Search...',
+                needs_inline_query_location=True,
+                inline_feedback_share_denominator=10,
+                can_join_groups=False,
+                can_read_all_group_messages=True,
+                can_connect_to_business=False,
+                can_manage_bots=True,
+                supports_guest_queries=False,
+                supports_join_request_queries=True,
+                has_topics_enabled=False,
+                allows_users_to_create_topics=True,
+                has_topic_sidebar=False,
+                can_communicate_with_bots=True,
+                callback_query_mode='auto',
+            )
+
+            assert result is True
+
+            url, body, timeout = client._post.call_args[0]
+            assert url == 'https://api.telegram.org/botTOKEN/setMySettings'
+            assert json.loads(body.decode('utf-8')) == {
+                'supports_inline_queries': True,
+                'inline_query_placeholder': 'Search...',
+                'needs_inline_query_location': True,
+                'inline_feedback_share_denominator': 10,
+                'can_join_groups': False,
+                'can_read_all_group_messages': True,
+                'can_connect_to_business': False,
+                'can_manage_bots': True,
+                'supports_guest_queries': False,
+                'supports_join_request_queries': True,
+                'has_topics_enabled': False,
+                'allows_users_to_create_topics': True,
+                'has_topic_sidebar': False,
+                'can_communicate_with_bots': True,
+                'callback_query_mode': 'auto',
+            }
+
+        asyncio.run(run())
+
+    def test_set_my_settings_omits_unset_fields(self):
+        async def run():
+            client = self._client()
+            client.api_request = AsyncMock(
+                return_value={'ok': True, 'result': True}
+            )
+
+            await client.set_my_settings(supports_inline_queries=False)
+
+            kwargs = client.api_request.call_args.kwargs
+            assert kwargs['supports_inline_queries'] is False
+            for key in (
+                'inline_query_placeholder',
+                'needs_inline_query_location',
+                'inline_feedback_share_denominator',
+                'can_join_groups',
+                'can_read_all_group_messages',
+                'can_connect_to_business',
+                'can_manage_bots',
+                'supports_guest_queries',
+                'supports_join_request_queries',
+                'has_topics_enabled',
+                'allows_users_to_create_topics',
+                'has_topic_sidebar',
+                'can_communicate_with_bots',
+                'callback_query_mode',
+            ):
+                assert kwargs[key] is None
+
+        asyncio.run(run())
+
     def test_get_my_commands_returns_result(self):
         async def run():
             client = self._client()
@@ -196,6 +276,38 @@ class TestBotCommandMethods:
                 {'command': 'start', 'description': 'Start'}
             ]
             assert kwargs['scope'].to_dict() == {'type': 'default'}
+
+        asyncio.run(run())
+
+    def test_set_my_settings_delegates_to_client(self):
+        async def run():
+            bot = self._bot()
+            bot.client.set_my_settings = AsyncMock(return_value=True)
+
+            result = await bot.set_my_settings(
+                can_join_groups=True,
+                callback_query_mode='inline',
+            )
+
+            assert result is True
+            bot.client.set_my_settings.assert_awaited_once()
+            assert bot.client.set_my_settings.call_args.kwargs == {
+                'supports_inline_queries': None,
+                'inline_query_placeholder': None,
+                'needs_inline_query_location': None,
+                'inline_feedback_share_denominator': None,
+                'can_join_groups': True,
+                'can_read_all_group_messages': None,
+                'can_connect_to_business': None,
+                'can_manage_bots': None,
+                'supports_guest_queries': None,
+                'supports_join_request_queries': None,
+                'has_topics_enabled': None,
+                'allows_users_to_create_topics': None,
+                'has_topic_sidebar': None,
+                'can_communicate_with_bots': None,
+                'callback_query_mode': 'inline',
+            }
 
         asyncio.run(run())
 
