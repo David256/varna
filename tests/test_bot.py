@@ -210,7 +210,10 @@ class TestEventTypes:
             (make_message('/start'), [EventType.MESSAGE, EventType.COMMAND]),
             (make_message('hola'), [EventType.MESSAGE, EventType.TEXT]),
             (make_message('#hola'), [EventType.MESSAGE, EventType.HASHTAG]),
-            (make_message(photo=[{'file_id': 'x'}]), [EventType.MESSAGE, EventType.PHOTO]),
+            (
+                make_message(photo=[{'file_id': 'x'}]),
+                [EventType.MESSAGE, EventType.PHOTO],
+            ),
             (
                 make_message(
                     video={
@@ -280,7 +283,10 @@ class TestEventTypes:
                 ),
                 [EventType.MESSAGE, EventType.STICKER],
             ),
-            (make_message(dice={'emoji': '🎲'}), [EventType.MESSAGE, EventType.DICE]),
+            (
+                make_message(dice={'emoji': '🎲'}),
+                [EventType.MESSAGE, EventType.DICE],
+            ),
             (
                 make_message(new_chat_members=[{'id': 1}]),
                 [EventType.MESSAGE, EventType.NEW_CHAT_MEMBERS],

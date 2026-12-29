@@ -9,7 +9,7 @@ for advanced use).
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from typing import Any, cast
 
 from varna._protocols import Chat, ChatIdOrUsername, User
 from varna.client import (
@@ -19,7 +19,15 @@ from varna.client import (
     TelegramError,
     VarnaClient,
 )
-from varna.event import EventListener, EventType
+from varna.event import (
+    CallbackQueryHandlerType,
+    ChatJoinRequestHandlerType,
+    ChosenInlineResultHandlerType,
+    EventListener,
+    EventType,
+    InlineQueryHandlerType,
+    MessageHandlerType,
+)
 from varna.input_file import InputFile, PhotoInput
 from varna.log import logger
 from varna.models import (
@@ -188,7 +196,7 @@ class VarnaBot:
             for handler in self.event_listener.listeners.get(
                 event_type, {}
             ).values():
-                await handler(message)
+                await cast(MessageHandlerType, handler)(message)
 
     async def process_callback_query(
         self,
@@ -198,7 +206,7 @@ class VarnaBot:
         for handler in self.event_listener.listeners.get(
             EventType.CALLBACK_QUERY, {}
         ).values():
-            await handler(callback_query)
+            await cast(CallbackQueryHandlerType, handler)(callback_query)
 
     async def process_inline_query(
         self,
@@ -208,7 +216,7 @@ class VarnaBot:
         for handler in self.event_listener.listeners.get(
             EventType.INLINE_QUERY, {}
         ).values():
-            await handler(inline_query)
+            await cast(InlineQueryHandlerType, handler)(inline_query)
 
     async def process_chosen_inline_result(
         self,
@@ -218,7 +226,9 @@ class VarnaBot:
         for handler in self.event_listener.listeners.get(
             EventType.CHOSEN_INLINE_RESULT, {}
         ).values():
-            await handler(chosen_inline_result)
+            await cast(ChosenInlineResultHandlerType, handler)(
+                chosen_inline_result
+            )
 
     async def process_chat_join_request(
         self,
@@ -228,7 +238,7 @@ class VarnaBot:
         for handler in self.event_listener.listeners.get(
             EventType.CHAT_JOIN_REQUEST, {}
         ).values():
-            await handler(chat_join_request)
+            await cast(ChatJoinRequestHandlerType, handler)(chat_join_request)
 
     async def process_update(self, raw_update: dict) -> None:
         """Build a :class:`VarnaUpdate` and dispatch its contents."""
