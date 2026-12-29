@@ -14,16 +14,37 @@ if TYPE_CHECKING:
     from varna.bot import VarnaBot
 
 
-EventHandlerMethodType = Callable[
-    [
-        VarnaMessage
-        | VarnaCallbackQuery
-        | VarnaInlineQuery
-        | VarnaChosenInlineResult
-        | VarnaChatJoinRequest
-    ],
-    Coroutine[Any, Any, None],
+MessageHandlerType = Callable[[VarnaMessage], Coroutine[Any, Any, None]]
+CallbackQueryHandlerType = Callable[
+    [VarnaCallbackQuery], Coroutine[Any, Any, None]
 ]
+InlineQueryHandlerType = Callable[
+    [VarnaInlineQuery], Coroutine[Any, Any, None]
+]
+ChosenInlineResultHandlerType = Callable[
+    [VarnaChosenInlineResult], Coroutine[Any, Any, None]
+]
+ChatJoinRequestHandlerType = Callable[
+    [VarnaChatJoinRequest], Coroutine[Any, Any, None]
+]
+
+EventHandlerMethodType = (
+    MessageHandlerType
+    | CallbackQueryHandlerType
+    | InlineQueryHandlerType
+    | ChosenInlineResultHandlerType
+    | ChatJoinRequestHandlerType
+    | Callable[
+        [
+            VarnaMessage
+            | VarnaCallbackQuery
+            | VarnaInlineQuery
+            | VarnaChosenInlineResult
+            | VarnaChatJoinRequest
+        ],
+        Coroutine[Any, Any, None],
+    ]
+)
 
 
 class EventType(enum.Enum):
